@@ -13,8 +13,10 @@ import {
   undoHistory,
 } from "../../src/application/commands/handlers/history-undo-redo.ts";
 import type { MutationHandler } from "../../src/application/commands/handlers/mutation-handler.ts";
+import type { QueryHandler } from "../../src/application/queries/query-handler.ts";
 import { createCommandDispatcher } from "../../src/application/transactions/command-dispatcher.ts";
 import type { CommandDiagnostic } from "../../src/application/commands/command-validation.ts";
+import type { CommandResponse } from "../../src/application/transactions/command-response.ts";
 import { canonicalByteLength } from "../../src/application/transactions/canonical-json-string.ts";
 import type { ChangeSet } from "../../src/application/events/change-set.ts";
 import { findDescriptor } from "../contracts/contract-test-helpers.ts";
@@ -525,5 +527,52 @@ describe("gate de medição ADR-004: byte cost real das entradas produzidas pelo
     expect(replaceEntry?.byteCost).toBe(canonicalByteLength(replaceEntry?.patch));
     expect(addEntry?.byteCost).toBeGreaterThan(0);
     expect(replaceEntry?.byteCost).toBeGreaterThan(0);
+  });
+});
+
+describe("regressões do review independente (MIX-005-F01 / F02)", () => {
+  it("F01: query handler que lança → INTERNAL_ERROR (não propaga exceção), sem mutação", () => {
+    const throwingQuery: QueryHandler = () => {
+      throw new Error("query handler falhou");
+    };
+    const { harness } = seedCube({
+      registry: registryWith({
+        "object.inspect": { availability: "available", undoPolicy: "none", handler: throwingQuery },
+      }),
+    });
+    const revisionBefore = harness.dispatcher.readState().document?.revision;
+    let response: CommandResponse | undefined;
+    expect(() => {
+      response = harness.dispatcher.dispatch("owner", {
+        commandIdentifier: "object.inspect",
+        schemaVersion: 1,
+        requestIdentifier: "throwing-query",
+        arguments: { objectIdentifier: "object-001" },
+      });
+    }).not.toThrow();
+    expect(response?.status).toBe("rejected");
+    expect(response?.diagnostics[0]?.code).toBe("INTERNAL_ERROR");
+    expect(harness.dispatcher.readState().document?.revision).toBe(revisionBefore);
+    expect(harness.errors.some((diagnostic) => diagnostic.code === "INTERNAL_ERROR")).toBe(true);
+  });
+
+  it("F02: dedup end-to-end — mesmo requestId com chave __proto__ extra → INVALID_INPUT, não o cache applied", () => {
+    const { harness, documentIdentifier, objectIdentifier } = seedCube();
+    const first = transformRequest(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "dup");
+    expect(harness.dispatcher.dispatch("owner", first).status).toBe("applied");
+    // Clona o request e injeta chave própria "__proto__" nos arguments (payload divergente).
+    const divergent = JSON.parse(JSON.stringify(first)) as { arguments: Record<string, unknown> };
+    Object.defineProperty(divergent.arguments, "__proto__", {
+      value: { injected: true },
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    const retry = harness.dispatcher.dispatch("owner", divergent);
+    expect(retry.status).toBe("rejected");
+    expect(retry.diagnostics[0]?.code).toBe("INVALID_INPUT");
+    expect(retry.output).toBeUndefined();
+    // Estado autoral inalterado pelo payload divergente.
+    expect(harness.dispatcher.readState().document?.revision).toBe(2);
   });
 });

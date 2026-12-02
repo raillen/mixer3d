@@ -13,7 +13,7 @@ import type {
   MutationOutcome,
   IdentifierCategory,
 } from "../commands/handlers/mutation-handler.ts";
-import type { QueryContext, QueryHandler } from "../queries/query-handler.ts";
+import type { QueryContext, QueryHandler, QueryOutcome } from "../queries/query-handler.ts";
 import type { DocumentData, DocumentSnapshot } from "../../engine/document/document-data.ts";
 import { validateDocumentData } from "../../engine/validation/validate-document-data.ts";
 import { isRecord } from "../../engine/mathematics/value-guards.ts";
@@ -253,7 +253,15 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       documentDirty: state.documentDirty,
       session: state.session,
     };
-    const outcome = handler(context, env.arguments);
+    let outcome: QueryOutcome;
+    try {
+      outcome = handler(context, env.arguments);
+    } catch (error) {
+      deps.reportError(
+        diagnostic("INTERNAL_ERROR", `handler de query lançou exceção: ${errorText(error)}`),
+      );
+      return internalError(env.requestIdentifier, "exceção inesperada na query; nenhuma mutação.");
+    }
     if (!outcome.success) {
       return buildResponse({
         requestIdentifier: env.requestIdentifier,

@@ -171,7 +171,7 @@ Patches discriminados: `addObjectWithGeometry` (objeto+recurso completos; invers
 
 ### Dedup (ADR-004)
 
-Por cliente autenticado + `requestIdentifier` + fingerprint (`canonicalJsonString` do envelope, sem hash) + geração ativa, **antes** de rejeitar stale de retry exato. Autorização revalidada **antes** de devolver cache (revogação nega sem divulgar output anterior). Retry exato autorizado → mesmo resultado sem novo commit. ID reutilizado com payload diferente → `INVALID_INPUT`. Geração anterior → `STALE_REVISION` sem reexecutar ação externa. Eviction LRU por contagem **E** bytes (o que vier primeiro); pós-eviction o retry reexecuta. Queries não são deduplicadas.
+Por cliente autenticado + `requestIdentifier` + fingerprint (`canonicalJsonString` do envelope, sem hash) + geração ativa, **antes** de rejeitar stale de retry exato. Autorização revalidada **antes** de devolver cache (revogação nega sem divulgar output anterior). Retry exato autorizado → mesmo resultado sem novo commit. ID reutilizado com payload diferente → `INVALID_INPUT`. Geração anterior → `STALE_REVISION` sem reexecutar ação externa. Eviction LRU por contagem **E** bytes (o que vier primeiro); pós-eviction o retry reexecuta. Queries não são deduplicadas. O record canônico é construído com `Object.fromEntries`, preservando chave própria `__proto__` (fingerprint injetivo; MIX-005-F02), uniforme com o engine `canonicalJson`.
 
 ### Eventos
 
@@ -179,7 +179,7 @@ Por cliente autenticado + `requestIdentifier` + fingerprint (`canonicalJsonStrin
 
 ### Erros e discriminação
 
-Cap excedido → `RESOURCE_LIMIT` (antes de parse/execução). JSON malformado → `INVALID_INPUT` (requestIdentifier null no transporte). Inteiro não seguro em campo sem `maximum` → `INVALID_INPUT` (ADR-004 §7, complemento aos guards finitos). Versão futura do envelope → `UNSUPPORTED_SCHEMA_VERSION`; comando desconhecido → `UNKNOWN_COMMAND` antes do input; handler planned → `NOT_AVAILABLE`. Capability ausente → `PERMISSION_DENIED` com `documentRevision` null (não divulga estado). Target errado → `CONFLICT`; revisão obsoleta → `STALE_REVISION` (com revisão corrente); objeto locked → `LOCKED`; stack vazia → `NOT_AVAILABLE`. Output/candidato inválido do handler → `INTERNAL_ERROR` + rollback, **sem** `ChangeSet`. Overflow de histórico → `RESOURCE_LIMIT` + decisão do host (`NEEDS_CONFIRMATION`: aplicar sem Undo ou cancelar); cancel → `CANCELLED`. Substituição dirty não confirmada → `CANCELLED`.
+Cap excedido → `RESOURCE_LIMIT` (antes de parse/execução). JSON malformado → `INVALID_INPUT` (requestIdentifier null no transporte). Inteiro não seguro em campo sem `maximum` → `INVALID_INPUT` (ADR-004 §7, complemento aos guards finitos). Versão futura do envelope → `UNSUPPORTED_SCHEMA_VERSION`; comando desconhecido → `UNKNOWN_COMMAND` antes do input; handler planned → `NOT_AVAILABLE`. Capability ausente → `PERMISSION_DENIED` com `documentRevision` null (não divulga estado). Target errado → `CONFLICT`; revisão obsoleta → `STALE_REVISION` (com revisão corrente); objeto locked → `LOCKED`; stack vazia → `NOT_AVAILABLE`. Output/candidato inválido do handler → `INTERNAL_ERROR` + rollback, **sem** `ChangeSet`. Exceção inesperada de handler (query ou mutação) → `INTERNAL_ERROR` sem partial mutation (MIX-005-F01). Overflow de histórico → `RESOURCE_LIMIT` + decisão do host (`NEEDS_CONFIRMATION`: aplicar sem Undo ou cancelar); cancel → `CANCELLED`. Substituição dirty não confirmada → `CANCELLED`.
 
 ### Limites vinculantes (ADR-004) e gate de medição
 

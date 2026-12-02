@@ -26,11 +26,12 @@ function sortValue(value: unknown): unknown {
     return elements.map(sortValue);
   }
   if (isRecord(value)) {
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(value).sort()) {
-      sorted[key] = sortValue(value[key]);
-    }
-    return sorted;
+    // Object.fromEntries define own properties (não o setter __proto__): chave "__proto__"
+    // própria sobrevive à serialização, mantendo o fingerprint injetivo (MIX-005-F02).
+    const entries = Object.keys(value)
+      .sort()
+      .map((key) => [key, sortValue(value[key])] as const);
+    return Object.fromEntries(entries);
   }
   return value;
 }

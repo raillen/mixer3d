@@ -85,7 +85,7 @@ if (!loaded.success) {
 
 `canonicalJson(document: DocumentData): string`:
 
-1. Chaves de todos os records ordenadas por **code unit** (comparação padrão de strings JS, não locale), recursivamente.
+1. Chaves de todos os records ordenadas por **code unit** (comparação padrão de strings JS, não locale), recursivamente. O record ordenado é construído com `Object.fromEntries` (define own properties), preservando chaves próprias como `"__proto__"` sem acionar o setter de `Object.prototype` — fidelidade D2 uniforme com `canonicalJsonString` (MIX-005-F02).
 2. Arrays `objects` e `geometries` ordenados por `identifier` (code unit); demais arrays (tuplas) preservam ordem. A ordenação trabalha sobre cópias; o documento não é mutado.
 3. `-0` → `0` pelo próprio `JSON.stringify`; **sem arredondamento** de valores autorais; sem newline final; UTF-8.
 4. Reordenar propriedades ou os arrays de recursos não muda a string resultante (testado com dois objetos/duas geometrias e com chaves invertidas em todos os níveis).
