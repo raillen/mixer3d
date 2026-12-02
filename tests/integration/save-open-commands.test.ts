@@ -8,7 +8,7 @@ import { canonicalJson } from "../../src/engine/document/canonical-json.ts";
 import { createMemoryProjectStorage } from "../../src/infrastructure/storage/memory-project-storage.ts";
 import { createNodeProjectStorage } from "../../src/infrastructure/storage/node-project-storage.ts";
 import { createNodeSha256 } from "../../src/infrastructure/storage/node-sha256.ts";
-import { encodeMixer3d } from "../../src/infrastructure/storage/mixer3d-codec.ts";
+import { decodeMixer3d, encodeMixer3d } from "../../src/infrastructure/storage/mixer3d-codec.ts";
 import { writeManifest } from "../../src/infrastructure/storage/mixer3d-manifest.ts";
 import type { ProjectStorage } from "../../src/infrastructure/storage/project-storage.ts";
 import { storageFailure } from "../../src/infrastructure/storage/storage-result.ts";
@@ -317,11 +317,22 @@ describe("project.save como comando: checkpoint sem mudar revision autoral", () 
     expect(state.documentDirty).toBe(true);
     expect(state.savedCheckpoint).toBeNull();
     expect(state.document?.revision).toBe(1);
-    // arquivo anterior intacto.
+    // arquivo anterior intacto: digest canônico + manifest do arquivo armazenado vs o
+    // original (contrato storage-and-security: bytes ZIP variam por timestamp DOS;
+    // decode valida manifest/checksum e nunca re-encoda na assertion).
     const stored = await memory.read("fixture-file");
     expect(stored.success).toBe(true);
     if (stored.success) {
-      expect(stored.value).toEqual(cubeArchive(1));
+      const decoded = decodeMixer3d(stored.value, hash);
+      expect(decoded.success).toBe(true);
+      if (decoded.success) {
+        const originalDocument = fixtureSnapshot("cube", 1).document;
+        expect(decoded.value.digest).toBe(
+          hash.sha256(encoder.encode(canonicalJson(originalDocument))),
+        );
+        expect(decoded.value.revision).toBe(1);
+        expect(canonicalJson(decoded.value.document)).toBe(canonicalJson(originalDocument));
+      }
     }
     expect(harness.events.filter((event) => event.categories.includes("saved"))).toHaveLength(0);
   });
