@@ -31,11 +31,12 @@ function compareByIdentifier(
 }
 
 function sortRecordKeys(record: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const sorted: Record<string, unknown> = {};
-  for (const key of Object.keys(record).sort()) {
-    sorted[key] = sortValue(record[key]);
-  }
-  return sorted;
+  // Object.fromEntries define own properties (não o setter __proto__): chave "__proto__"
+  // própria sobrevive à serialização, mantendo D2 uniforme com canonicalJsonString (MIX-005-F02).
+  const entries = Object.keys(record)
+    .sort()
+    .map((key) => [key, sortValue(record[key])] as const);
+  return Object.fromEntries(entries);
 }
 
 function sortValue(value: unknown): unknown {

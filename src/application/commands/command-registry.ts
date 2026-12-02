@@ -12,6 +12,11 @@ import {
   type CommandDiagnostic,
   type CompiledDescriptorSchemas,
 } from "./command-validation.ts";
+import type { MutationHandler } from "./handlers/mutation-handler.ts";
+import { createProject } from "./handlers/create-project.ts";
+import { createPrimitive } from "./handlers/create-primitive.ts";
+import { transformObject } from "./handlers/transform-object.ts";
+import { undoHistory, redoHistory } from "./handlers/history-undo-redo.ts";
 
 /** v0.1: "authoring" cria entrada de Undo; "none" cobre queries, sessão, lifecycle e externos. */
 export type UndoPolicy = "none" | "authoring";
@@ -22,7 +27,7 @@ export type HandlerAvailability = "available" | "planned";
 export interface HandlerBinding {
   readonly availability: HandlerAvailability;
   readonly undoPolicy: UndoPolicy;
-  readonly handler: QueryHandler | null;
+  readonly handler: QueryHandler | MutationHandler | null;
 }
 
 export interface RegisteredCommand {
@@ -168,6 +173,51 @@ export function createFoundationCommandRegistry(): CommandRegistry {
   const registry = createCommandRegistry();
   for (const descriptor of readCatalogDescriptors(catalog)) {
     const binding = FOUNDATION_BINDINGS[descriptor.identifier];
+    if (binding === undefined) {
+      throw new Error(`descriptor "${descriptor.identifier}" sem binding explícito na composição.`);
+    }
+    const result = registry.register(descriptor, binding);
+    if (!result.success) {
+      throw new Error(
+        `catálogo canônico rejeitado em "${descriptor.identifier}": ${result.reason} — ${result.message}`,
+      );
+    }
+  }
+  return registry;
+}
+
+/**
+ * Bindings da fatia MIX-005 (adição; não altera FOUNDATION_BINDINGS nem a composição
+ * MIX-004 acima, preservando seus testes). Cinco mutações reais mínimas ganham handler;
+ * tool, selection.set, save e open permanecem planned (MIX-006/007). history.undo/redo
+ * manipulam stacks (undoPolicy none); createPrimitive/transform criam Undo (authoring).
+ */
+const WRITER_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
+  ...FOUNDATION_BINDINGS,
+  "project.create": { availability: "available", undoPolicy: "none", handler: createProject },
+  "object.createPrimitive": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: createPrimitive,
+  },
+  "object.transform": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: transformObject,
+  },
+  "history.undo": { availability: "available", undoPolicy: "none", handler: undoHistory },
+  "history.redo": { availability: "available", undoPolicy: "none", handler: redoHistory },
+};
+
+/**
+ * Composição do writer serializado (MIX-005): mesmo catálogo canônico, bindings com as
+ * cinco mutações reais disponíveis. O dispatcher resolve descriptors/schemas por aqui.
+ * Rejeição do catálogo é violação de contrato e lança erro explícito, sem fallback.
+ */
+export function createFoundationWriterRegistry(): CommandRegistry {
+  const registry = createCommandRegistry();
+  for (const descriptor of readCatalogDescriptors(catalog)) {
+    const binding = WRITER_BINDINGS[descriptor.identifier];
     if (binding === undefined) {
       throw new Error(`descriptor "${descriptor.identifier}" sem binding explícito na composição.`);
     }
