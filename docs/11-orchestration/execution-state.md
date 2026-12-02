@@ -7,9 +7,11 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Objetivo: concluir integralmente o roadmap v0.1→v1.4 com ciclo seleção→contratos→implementação→testes→revisão independente Qwen4-Max XHigh→correção→docs→gate→integração, sem encerrar após tarefas/versões intermediárias.
 
 ## Modelos e delegação (verificados nesta instalação)
-- Provider de subagentes autorizado: `qwen-gmail`; modelo `qwen4-max`; reasoning efforts: off/low/high/xhigh.
-- DeepSeek V4.1 Flash 1017 NÃO disponível como provider de subagentes. Desvio registrado: Implementer/Tester/Docs usam `qwen4-max` effort high; Architect/Independent Reviewer/Release Verifier usam `qwen4-max` effort xhigh (requisito obrigatório atendido). Lead: modelo da sessão raiz.
-- Continuação automática de goal rounds: habilitada (goal armado).
+- Provider de subagentes anterior (`qwen-gmail/qwen4-max`) tornou-se **INDISPONÍVEL** após troca de sessão/modelo (`Error: LLM provider "qwen-gmail" is not allowed by the current subagent model selection setting`); `architect-v02` falhou sem saída nesse evento.
+- Único provider/modelo autorizado no DSH neste momento: `nine-router/gemini-only` (reasoning efforts: off/low/high/xhigh). Sessão raiz também migrada para `nine-router/gemini-only`.
+- Regra obrigatória vigente: Architect/Independent Reviewer/Release Verifier DEVEM ser `Qwen4-Max XHigh`; proibido substituir silenciosamente. Bloqueio de governança registrado em `Bloqueios e pendências` aguardando decisão do usuário (reabilitar `qwen-gmail/qwen4-max` OU autorizar desvio explícito para `nine-router/gemini-only`).
+- DeepSeek V4.1 Flash 1017 permanece indisponível como provider de subagentes.
+- Continuação automática de goal rounds: `goal-1b6a5061-1926-4470-b5de-12ddc3178743` (`phase: active`, `activation: disarmed`).
 
 ## Estado Git reconciliado (2026-12-02)
 - PR #1–#16 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`; MIX-008 `64d8b4f`; MIX-010 `332402a`; MIX-016 `f33dfcd`; MIX-009 `39eb050`; MIX-013 `c83d436`; MIX-011 `ca35948`. **MIX-014 gate de aceite: v0.1 VERIFIED-WITH-CAVEATS** (Release Verifier xhigh reproduziu F-01..F-23 no HEAD `16a1b09`; F-24 aceito; lead corrigiu F01/F02/F03). Main 53 arquivos/640 testes; e2e 10. **F-01 a F-24 aceitos.** Próximo: v0.2 (MIX-017+).
@@ -70,6 +72,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - **Ownership MIX-008 × MIX-010 (paralelo):** MIX-008 dono de `src/automation/cli/**`, `src/entries/node.ts`, `tests/integration/cli-*`, `docs/02-automation/command-system.md` (seção CLI); MIX-010 dono de `src/entries/browser.ts`, `src/interface/**`, `src/rendering/**`, browser storage adapter (`src/infrastructure/storage/browser-*` + sha256-port extensão), testes e2e/visual/a11y, `docs/03-experience/interface-accessibility-learning.md`, package devDeps de teste. Disjuntos. Nenhum altera `src/application/**` (dispatcher/registry) sem escalar. Integração: MIX-008 antes de MIX-010 se ambos prontos; rebase se main avançar. MIX-010 deve escalar a questão da porta Sha256 sync vs WebCrypto async antes de mudar interfaces compartilhadas.
 
 ## Bloqueios e pendências
+- **Bloqueio de modelo obrigatório (v0.2+):** `qwen-gmail/qwen4-max` bloqueado pela configuração atual de seleção de modelos de subagentes (`Error: LLM provider "qwen-gmail" is not allowed by the current subagent model selection setting`); apenas `nine-router/gemini-only` disponível. Regra proíbe substituir Qwen4-Max silenciosamente; decomposição v0.2 (`architect-v02`) pausada aguardando decisão do usuário.
 - CI não publicado: token sem escopo `workflow` (intervenção humana necessária para publicar workflow).
 - Validação em GPU/hardware real pendente.
 - Licença do código próprio pendente (decisão humana).
@@ -103,7 +106,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. **v0.1 VERIFIED-WITH-CAVEATS.** Prosseguir v0.2 (roadmap P0: viewport orbit/pan/zoom+picking+gizmos, primitivas, selection UI, transform gizmos, clay, medidas). **architect-v02 (qwen4-max xhigh, read-only) em curso** — decomposição em packets MIX-017+ + gaps de contrato (PointerIntent/picking/CameraState/gizmos/primitives/measurement DTO/clay) + ADR needs + first packet. Lead ratifica contratos/ADRs e libera packets um ciclo por vez. Estender paridade três drivers por novo comando; a11y drag alternatives; render-on-demand preservado; context-loss repo regression test.
+1. **v0.1 VERIFIED-WITH-CAVEATS.** Prosseguir v0.2 (roadmap P0: viewport orbit/pan/zoom+picking+gizmos, primitivas, selection UI, transform gizmos, clay, medidas). **BLOQUEADO na preparação (`architect-v02` falhou):** `qwen-gmail/qwen4-max` indisponível pela configuração atual do DSH (`nine-router/gemini-only` único permitido). Aguardando decisão do usuário: reabilitar `qwen-gmail/qwen4-max` OU autorizar explicitamente uso de `nine-router/gemini-only` (`xhigh` Architect/Reviewer/Verifier, `high` Implementer) para seguir para MIX-017+. Estender paridade três drivers por novo comando; a11y drag alternatives; render-on-demand preservado; context-loss repo regression test.
 2. Não pull-forward: half-edge kernel/operators (ADR-002 v0.4; copy-on-edit→in-place primeiro); bridge productionization (task própria, ADR-007 follow-ups); SDK upgrade (re-verificar Server deprecated + gate próprio + paridade).
 3. Human-needed blocks registrados (não bloqueiam o goal nem o aceite interno): licença de projeto; CI workflow publication (gh auth refresh -s workflow); GPU real; NVDA/Orca; FSA picker real; Lighthouse/WCAG; Firefox/WebKit; IDE real; leak/load corpus.
 4. Honrar debt triggers: snapshot-once antes de validação consumir objetos vivos; lone-surrogate antes de TextEncoder crudo; in-flight dedup coalescing se transportes concorrentes; bridge F01/F02 na productionization.
