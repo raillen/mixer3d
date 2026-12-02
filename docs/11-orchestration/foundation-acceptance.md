@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-06/F-07/F-08/F-09/F-12 (MIX-005), F-10/F-11 (MIX-006) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-004/MIX-005/MIX-006/MIX-007/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `bebaccd`, 33 arquivos/448 testes). F-13/F-14/F-15 exercitados em nível codec/port (MIX-007 fase 1), aceitação como COMANDO pendente da fase 2. Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01 a F-15 (MIX-001–007) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002–007/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `4f32dcb`, 37 arquivos/491 testes; full 23-step replay sem overrides). F-16/F-17 (MCP/paridade) pendentes de MIX-008/009; F-18/F-19 (browser/a11y) pendentes de MIX-010; F-20/F-21/F-23/F-24 pendentes de MIX-011/013/014. Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -16,9 +16,9 @@ Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-0
 | F-10 | Preview/cancel | fonte intacta, token scoped, stale commit rejeitado, commit único | integration — executado em MIX-006 (21-step replay + probes independentes de ciclo de token); aceito |
 | F-11 | Selection | ordered deduplicated; active válido; sem revision autoral; invalid selection removida após undo | unit/integration — executado em MIX-006 (selection.set + sanitize após undo-create); aceito |
 | F-12 | Event order | emit após commit, um evento, subscriber error não desfaz | contract test — executado em MIX-005 (ChangeSet pós-commit, subscriber falho não desfaz); aceito |
-| F-13 | Save/open | canonical digest igual; revision salva; nova session e history reset | codec + storage fixture — digest/revision roundtrip executado em MIX-007 fase 1 (nível codec); nova session/history reset como COMANDO pendente fase 2 |
-| F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture — IO failure preserva arquivo anterior executado em MIX-007 fase 1 (nível port); dirty confirmation como COMANDO pendente fase 2 |
-| F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests — executado em MIX-007 fase 1 (31 testes de formato + probes independentes do reviewer: zip bomb, lying header, traversal/symlink, checksum, future schema); aceito em nível codec |
+| F-13 | Save/open | canonical digest igual; revision salva; nova session e history reset | codec + storage fixture — aceito em nível COMANDO (MIX-007 fase 2): full replay save/open, digest igual, revision salva, nova session/history reset; dirty content-digest |
+| F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture — aceito em nível COMANDO (MIX-007 fase 2): IO failure preserva arquivo+documento+dirty (memory e Node real-fs), dirty confirmation cancel/accept, stale during IO, downloadInitiated≠confirmed |
+| F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests — aceito (MIX-007 fase 1 codec + fase 2 comando): zip bomb, lying header, traversal/symlink, checksum, future schema, truncation rejeitados com estado anterior intacto |
 | F-16 | MCP auth | read-only write/save denied, scope inválido e grant ausente rejected | real MCP client |
 | F-17 | CLI/MCP parity | mesmos steps geram estado autoral equivalente | replay evidence |
 | F-18 | Browser | cube render real, transform numérico, undo, open/save via dispatcher | Playwright e screenshot |

@@ -12,7 +12,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`; PR #5 (MIX-012) merged `8422f91`; PR #6 (MIX-004) merged `62fcadb`; PR #7 (MIX-005) merged `4120e9f`; PR #8 (MIX-007 fase 1) merged `10d0b31`; PR #9 (MIX-006) merged `bebaccd`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (33 arquivos/448 testes).
+- PR #1–#10 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (37 arquivos/491 testes). F-01 a F-15 + F-22 aceitos.
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
@@ -25,7 +25,9 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-005 | **accepted / merged PR #7** | `task/mix-005-writer-history` | `0ae2ab7` (original `62fcadb`) | commits `9560453` + `29c996d`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-005.md); F-06/07/08/09/12 aceitos |
 | MIX-006 | **accepted / merged PR #9** | `task/mix-006-selection-preview` | `481892f` (original `4120e9f`) | commit `2e0075b`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-006.md); F-10/F-11 aceitos; ownership class fechada |
 | MIX-007 fase 1 | **accepted / merged PR #8** | `task/mix-007-native-storage` | `f4e2550` (original `4120e9f`) | commit `fc62838`; revisão xhigh APPROVED (reviews/MIX-007.md, 185+ probes/strace/VmHWM); F-15 aceito nível codec; F01 LOW → D-M7-3 doc+test na fase 2; F02 INFO engine debt |
-| MIX-007 fase 2 | correção P2-F01 entregue — re-revisão focada em curso | `task/mix-007-save-open` | `1462e46` (original `bebaccd`) | fix `9ffca5c` (content-digest dirty, 491 testes); 6 cenários dirty-contract passam; reviewer-mix007-p2 re-verificando (escopo narrow); merge após APPROVED |
+| MIX-007 fase 2 | **accepted / merged PR #10** | `task/mix-007-save-open` | `1462e46` (original `bebaccd`) | commits `0b2c2c6` + `9ffca5c`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-007.md); F-13/14/15 aceitos comando; full 23-step replay sem overrides |
+| MIX-008 | in-progress | `task/mix-008-cli-replay` | `4f32dcb` | implementer-mix008 (qwen4-max high): CLI list/describe/execute/query/replay + runner determinístico; dono de automation/cli + entries/node |
+| MIX-010 | in-progress | `task/mix-010-browser-editor` | `4f32dcb` | implementer-mix010 (qwen4-max high): shell browser mínimo + renderer Three + browser storage; dono de entries/browser + interface + rendering + browser storage adapter |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -37,6 +39,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - `/home/raillen/Documentos/Projetos/mixer3d-mix005` — MIX-005.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix006` — MIX-006.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix007` — MIX-007.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix008` — MIX-008.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix010` — MIX-010.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
 
 ## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
@@ -54,6 +58,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Após merges, reconciliar contagens de testes e menções cruzadas em `docs/01-engine/geometry.md` e `document.md` (cada branch reporta contagens locais; integração muda os totais).
 - package.json/lockfile compartilhado entre MIX-012 (devDep spike) e MIX-004 (dep validador): mergear MIX-012 antes; se main avançar, rebase local da branch MIX-004 antes do push + `npm install` para reconciliar lockfile + reexecutar check; revisão cobre o commit final.
 - **Ownership MIX-007 fase 2 (sequencial, MIX-006 já merged):** dono de `src/application/commands/handlers/project-save|open.ts`, `src/application/transactions/command-dispatcher.ts` (lifecycle extension), `mutation-handler.ts`, `command-registry.ts` (bindings), `src/infrastructure/storage/**` (F01 doc/test), testes integration/unit, docs command-system/local-first/ADR-005. Sem concorrência (única implementação ativa). Rebase sobre main antes do push se main avançar.
+- **Ownership MIX-008 × MIX-010 (paralelo):** MIX-008 dono de `src/automation/cli/**`, `src/entries/node.ts`, `tests/integration/cli-*`, `docs/02-automation/command-system.md` (seção CLI); MIX-010 dono de `src/entries/browser.ts`, `src/interface/**`, `src/rendering/**`, browser storage adapter (`src/infrastructure/storage/browser-*` + sha256-port extensão), testes e2e/visual/a11y, `docs/03-experience/interface-accessibility-learning.md`, package devDeps de teste. Disjuntos. Nenhum altera `src/application/**` (dispatcher/registry) sem escalar. Integração: MIX-008 antes de MIX-010 se ambos prontos; rebase se main avançar. MIX-010 deve escalar a questão da porta Sha256 sync vs WebCrypto async antes de mudar interfaces compartilhadas.
 
 ## Bloqueios e pendências
 - CI não publicado: token sem escopo `workflow` (intervenção humana necessária para publicar workflow).
@@ -80,7 +85,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar handoff de implementer-mix007-p2 (save/open + full replay) → revisão independente xhigh → correções → rebase se main avançou → PR/merge → check pós-integração → F-13/14/15 aceitos.
-2. Após 006+007 completos: liberar MIX-008 (CLI replay) e MIX-010 (browser shell) em paralelo (write scopes disjuntos); MIX-009 (MCP) após 008.
-3. Seguir DAG: 011 (integração/a11y/security/perf) após 009+010; 013 (bridge spike) após 009+010; 014 gate v0.1 com Release Verifier Qwen4-Max XHigh.
-4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
+1. Coletar handoffs de implementer-mix008 (CLI) e implementer-mix010 (browser) → revisões independentes xhigh → correções → PR/merge sequencial (008 antes de 010) → check pós-integração → F-17 parcial / F-18/F-19 aceitos.
+2. Após 008: liberar MIX-009 (MCP stdio + grants + real SDK client). Após 009+010: MIX-011 (integração/a11y/security/perf) e MIX-013 (bridge spike).
+3. MIX-014 gate v0.1 com Release Verifier Qwen4-Max XHigh (todos os gates F revisados, riscos explícitos).
+4. Após v0.1 verified: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-016 com Architect para contratos incompletos.
+5. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.

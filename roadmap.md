@@ -117,3 +117,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **33 arquivos/448 testes**.
 - MIX-007 **fase 2** (save/open comandos + lifecycle extension + registry wiring + full 23-step replay + F-13/14/15 completos + F01 doc/test D-M7-3) **liberada**; baseline `bebaccd`, branch `task/mix-007-save-open`.
 - v0.1 continua in-progress; CLI/MCP/browser pendentes.
+
+## MIX-007 completo (save/open) aceito e integrado — 2026-12-02
+- MIX-007 **accepted** (fases 1+2): fase 2 revisão independente XHigh inicial CHANGES_REQUIRED (P2-F01 MEDIUM dirty por revision) + correção content-digest re-verificada **APPROVED** no commit `9ffca5c` (35/35 dirty probes; demais probes re-executados como regressão); merged via PR #10 (`4f32dcb`). **F-13/F-14/F-15 aceitos em nível de COMANDO.**
+- Entregue: project.save/open handlers, extensão lifecycle (revision salva/dirty/checkpoint digest), dispatch assíncrono com revalidação de target capturado (sem lock através de IO), registry aditivo (18 handlers), **full 23-step replay determinístico ALL PASS sem overrides**, dirty por digest de conteúdo (contrato), F01 streaming limitation documentada + teste.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **37 arquivos/491 testes**. F-01 a F-15 + F-22 aceitos.
+- MIX-008 (CLI replay) e MIX-010 (browser editor mínimo) **liberados em paralelo** (ownership disjunto); baseline `4f32dcb`. MIX-009 (MCP) após 008; MIX-011/013 após 009+010; MIX-014 gate v0.1.
+- v0.1 continua in-progress; CLI/MCP/browser/integração pendentes.

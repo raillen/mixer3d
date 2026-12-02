@@ -182,3 +182,16 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: CHANGES_REQUIRED inicial (F01 MEDIUM) + re-verification **APPROVED** em `2e0075b` (reviewer fresco, 5/5 probes adversariais de ownership com expectativas corrigidas).
 - PR #9 merged; `npm ci` + `npm run check` exit 0 na main `bebaccd`: **33 arquivos/448 testes**. F-10/F-11 aceitos. Full 23-step replay honestamente NOT RUN (save/open MIX-007 fase 2).
+
+## 2026-12-02 — MIX-007 fase 2 save/open comandos e full replay (merged)
+### Added
+- `project.save`/`project.open` handlers (resourceIdentifier concedido, expectedRevision, confirmação overwrite/dirty, replace atômico onde suportado, downloadInitiated≠confirmed, open carrega revision salva + nova session/history reset).
+- Dispatcher: `AsyncMutationHandler` + `dispatchAsync` compartilhando pipeline com sync; guarda `requiresAsyncDispatch` rejeita save/open na entry sync sem IO; target capturado antes do await e revalidado no commit (sem lock através de IO); lifecycle outcome estendido (savedRevision/dirty/checkpointDigest) + kind `checkpoint`; `WriterState.savedCheckpoint`.
+- Registry aditivo `createFoundationStorageRegistry` (18 handlers; save/open anunciados); porta durability `downloadInitiated` reservada para MIX-010.
+- 43 testes novos (full replay 4, save-open 33 incl. 6 regressões dirty, lifecycle 5, streaming 1); **full 23-step replay ALL PASS sem overrides**.
+### Changed
+- Correção P2-F01: dirty agora por **digest de conteúdo** (sha256 canonicalJson vs savedCheckpoint.digest) nos 3 sitios de commit, substituindo o proxy de revision que violava document-and-mathematics.md:20; Sha256Port injetado (opcional, fallback fail-safe dirty=true). F03 comentários de cast restaurados; F02 dedup in-flight documentado como débito v0.1.
+- F01/D-M7-3: limitação de streaming fflate (EOCD não exigido) documentada + teste de comportamento; sem EOCD tail-magic parsing.
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: CHANGES_REQUIRED (P2-F01 MEDIUM) + re-verification **APPROVED** em `9ffca5c` (35/35 dirty probes; 267/273 checks fase 2; full replay independente 94/94; async/lifecycle/hostile/real-fs sound).
+- PR #10 merged; `npm ci` + `npm run check` exit 0 na main `4f32dcb`: **37 arquivos/491 testes**. **F-13/F-14/F-15 aceitos em nível de comando.** 1 INFO (R2-F01 falha transiente isolada não reproduzida em 7+ execuções — observação).
