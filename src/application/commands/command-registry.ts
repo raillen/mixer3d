@@ -1,0 +1,182 @@
+import catalog from "../../../docs/10-contracts/foundation-commands.json";
+import { getProjectSummary } from "../queries/get-project-summary.ts";
+import { getSelection } from "../queries/get-selection.ts";
+import { inspectObject } from "../queries/inspect-object.ts";
+import { listObjects } from "../queries/list-objects.ts";
+import { compareByIdentifier } from "../queries/object-projection.ts";
+import type { QueryHandler } from "../queries/query-handler.ts";
+import { validateGeometry } from "../queries/validate-geometry.ts";
+import { readCatalogDescriptors, type CommandDescriptor } from "./command-descriptor.ts";
+import {
+  compileDescriptorSchemas,
+  type CommandDiagnostic,
+  type CompiledDescriptorSchemas,
+} from "./command-validation.ts";
+
+/** v0.1: "authoring" cria entrada de Undo; "none" cobre queries, sessão, lifecycle e externos. */
+export type UndoPolicy = "none" | "authoring";
+
+export type HandlerAvailability = "available" | "planned";
+
+/** Ligação explícita descriptor↔handler (G4); available ⟺ handler presente. */
+export interface HandlerBinding {
+  readonly availability: HandlerAvailability;
+  readonly undoPolicy: UndoPolicy;
+  readonly handler: QueryHandler | null;
+}
+
+export interface RegisteredCommand {
+  readonly descriptor: CommandDescriptor;
+  readonly binding: HandlerBinding;
+  readonly schemas: CompiledDescriptorSchemas;
+}
+
+export type RegistrationRejectionReason =
+  | "duplicateIdentifier"
+  | "conflictingDescriptor"
+  | "invalidDescriptor"
+  | "invalidBinding"
+  | "invalidSchema"
+  | "unresolvedReference";
+
+export type RegistrationResult =
+  | { readonly success: true; readonly value: RegisteredCommand }
+  | {
+      readonly success: false;
+      readonly reason: RegistrationRejectionReason;
+      readonly message: string;
+      readonly diagnostics: readonly CommandDiagnostic[];
+    };
+
+export interface CommandRegistry {
+  readonly register: (descriptor: CommandDescriptor, binding: HandlerBinding) => RegistrationResult;
+  /** Resolução para dispatch/inspeção; entradas planned são inspecionáveis, nunca anunciadas. */
+  readonly resolve: (commandIdentifier: string) => RegisteredCommand | null;
+  /** Discovery ordenado por identifier (code unit), somente handlers disponíveis (F-05). */
+  readonly listAvailable: () => readonly RegisteredCommand[];
+}
+
+/**
+ * Composição explícita do host (sem singleton global). Keyed por identifier+schemaVersion;
+ * a regra de conflito G5 torna o identifier único na v0.1: mesmo identifier com kind ou
+ * schemaVersion divergente é conflito, e registro repetido é duplicata.
+ */
+export function createCommandRegistry(): CommandRegistry {
+  const entries = new Map<string, RegisteredCommand>();
+
+  function register(descriptor: CommandDescriptor, binding: HandlerBinding): RegistrationResult {
+    if (descriptor.identifier.length === 0) {
+      return rejection("invalidDescriptor", "identifier deve ser string não vazia.");
+    }
+    if (!Number.isSafeInteger(descriptor.schemaVersion) || descriptor.schemaVersion < 1) {
+      return rejection("invalidDescriptor", "schemaVersion deve ser inteiro seguro >= 1.");
+    }
+    if ((binding.availability === "available") !== (binding.handler !== null)) {
+      return rejection(
+        "invalidBinding",
+        "availability available exige handler; planned exige handler null.",
+      );
+    }
+    const existing = entries.get(descriptor.identifier);
+    if (existing !== undefined) {
+      const conflicts =
+        existing.descriptor.kind !== descriptor.kind ||
+        existing.descriptor.schemaVersion !== descriptor.schemaVersion;
+      return rejection(
+        conflicts ? "conflictingDescriptor" : "duplicateIdentifier",
+        conflicts
+          ? `identifier "${descriptor.identifier}" já registrado com kind/schemaVersion divergente.`
+          : `identifier "${descriptor.identifier}" já registrado.`,
+      );
+    }
+    const compilation = compileDescriptorSchemas(descriptor);
+    if (!compilation.success) {
+      return {
+        success: false,
+        reason: compilation.reason,
+        message: `schemas do descriptor "${descriptor.identifier}" rejeitados: ${compilation.reason}.`,
+        diagnostics: compilation.diagnostics,
+      };
+    }
+    const entry: RegisteredCommand = Object.freeze({
+      descriptor,
+      // Cópia congelada: o binding do caller não é mutado (ownership do registry).
+      binding: Object.freeze({ ...binding }),
+      schemas: compilation.value,
+    });
+    entries.set(descriptor.identifier, entry);
+    return { success: true, value: entry };
+  }
+
+  return {
+    register,
+    resolve(commandIdentifier) {
+      return entries.get(commandIdentifier) ?? null;
+    },
+    listAvailable() {
+      return [...entries.values()]
+        .filter((entry) => entry.binding.availability === "available")
+        .sort((left, right) => compareByIdentifier(left.descriptor, right.descriptor));
+    },
+  };
+}
+
+function rejection(reason: RegistrationRejectionReason, message: string): RegistrationResult {
+  return { success: false, reason, message, diagnostics: [] };
+}
+
+function plannedBinding(undoPolicy: UndoPolicy): HandlerBinding {
+  return { availability: "planned", undoPolicy, handler: null };
+}
+
+/**
+ * Bindings explícitos da fundação v0.1 (D-M4-2): cinco queries read-only disponíveis;
+ * history.get e as 12 mutações permanecem planned sem handler até MIX-005/006.
+ * undoPolicy "authoring" apenas onde a operação cria entrada de Undo autoral.
+ */
+const FOUNDATION_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
+  "project.getSummary": {
+    availability: "available",
+    undoPolicy: "none",
+    handler: getProjectSummary,
+  },
+  "object.list": { availability: "available", undoPolicy: "none", handler: listObjects },
+  "object.inspect": { availability: "available", undoPolicy: "none", handler: inspectObject },
+  "selection.get": { availability: "available", undoPolicy: "none", handler: getSelection },
+  "geometry.validate": { availability: "available", undoPolicy: "none", handler: validateGeometry },
+  "history.get": plannedBinding("none"),
+  "project.create": plannedBinding("none"),
+  "object.createPrimitive": plannedBinding("authoring"),
+  "object.transform": plannedBinding("authoring"),
+  "selection.set": plannedBinding("none"),
+  "history.undo": plannedBinding("none"),
+  "history.redo": plannedBinding("none"),
+  "project.save": plannedBinding("none"),
+  "project.open": plannedBinding("none"),
+  "tool.begin": plannedBinding("none"),
+  "tool.update": plannedBinding("none"),
+  "tool.commit": plannedBinding("authoring"),
+  "tool.cancel": plannedBinding("none"),
+};
+
+/**
+ * Composição da fundação: carrega o catálogo canônico (import direto, G2) e registra
+ * cada descriptor com seu binding explícito. Rejeição do catálogo canônico é violação
+ * de contrato e lança erro explícito; não há fallback silencioso nem handler fake.
+ */
+export function createFoundationCommandRegistry(): CommandRegistry {
+  const registry = createCommandRegistry();
+  for (const descriptor of readCatalogDescriptors(catalog)) {
+    const binding = FOUNDATION_BINDINGS[descriptor.identifier];
+    if (binding === undefined) {
+      throw new Error(`descriptor "${descriptor.identifier}" sem binding explícito na composição.`);
+    }
+    const result = registry.register(descriptor, binding);
+    if (!result.success) {
+      throw new Error(
+        `catálogo canônico rejeitado em "${descriptor.identifier}": ${result.reason} — ${result.message}`,
+      );
+    }
+  }
+  return registry;
+}
