@@ -22,20 +22,20 @@ Mundo/local/normal/view/custom; pivot persistente é origem local; centro de tra
 
 ## Matemática e primitiva cube — implementado em MIX-002 (2026-12-02)
 
-Kernel puro e independente de Three.js, DOM, Node ou renderer. Não há IDs nesta camada; a receita `{ kind: "cube", dimensions }` descreve geometria e os identificadores autorais pertencem ao Document (MIX-003).
+Contrato público: [foundation-mathematics-api.md](../10-contracts/foundation-mathematics-api.md). Kernel puro, sem Three.js, DOM, Node, Svelte ou IDs autorais; erros são dados (`MathematicsResult`), não exceções.
 
 | Módulo | API pública | Contrato |
 |---|---|---|
-| `engine/mathematics/vector3.ts` | `Vector3`, `COORDINATE_LIMIT`, `validateVector3`, `validatePositiveVector3`, `normalizeNegativeZero` | tupla `[x,y,z]` finita, magnitude ≤ 1e6; dimensão/escala estritamente > 0; `-0` normalizado em saídas |
-| `engine/mathematics/quaternion.ts` | `Quaternion`, `QUATERNION_UNIT_TOLERANCE`, `quaternionNorm`, `validateQuaternion`, `rotateVectorByQuaternion` | `[x,y,z,w]`, `\|norma−1\| ≤ 1e-6`; `q` e `−q` são a mesma rotação; normalização local, fonte intacta |
-| `engine/mathematics/bounds.ts` | `Bounds`, `boundsCorners` | AABB `minimum`/`maximum` com oito cantos; sem limite de entrada nos valores derivados |
-| `engine/mathematics/transform.ts` | `ObjectTransform`, `validateObjectTransform`, `transformPoint`, `transformBounds` | TRS local `T × R × S`; bounds world por transformação dos oito cantos e reencapsulamento |
-| `engine/mathematics/validation-result.ts` | `ValidationResult`, `ValidationDiagnostic`, `valid`, `invalid` | erros tipados `INVALID_INPUT` com `path`; validação não repara nem lança em entrada externa |
-| `engine/mathematics/value-guards.ts` | `isRecord`, `isNumberTuple` | guardas de forma para dados `unknown` na fronteira |
-| `engine/geometry/cube.ts` | `CubeRecipe`, `CubeEvaluation`, `CubeFace`, `CubeTopology`, `validateCubeRecipe`, `evaluateCube` | cubo centrado na origem, extremos `±dimensions/2`, 8 vértices, 12 arestas, 6 quads, 12 triângulos, normais planas outward |
+| `engine/mathematics/vector3.ts` | `Vector3`, `COORDINATE_LIMIT`, `validateVector3` | shape `[x,y,z]` e finitude; limite 1e6 aplicado pelo campo (`translation`, `dimensions`, `scale`), não ao vetor livre |
+| `engine/mathematics/quaternion.ts` | `Quaternion`, `QUATERNION_UNIT_TOLERANCE`, `validateQuaternion`, `rotateVector` | `[x,y,z,w]`, componentes em `[-1,1]` e `\|norma−1\| ≤ 1e-6`; rotação normaliza cópia local; `q` e `−q` equivalentes |
+| `engine/mathematics/bounds.ts` | `Bounds3` | AABB `minimum`/`maximum` no frame dos pontos que o originaram |
+| `engine/mathematics/transform.ts` | `ObjectTransform`, `validateObjectTransform`, `transformPoint` | TRS `T × R × S`; escala > 0 e ≤ 1e6, translação ≤ 1e6, quaternion unitário |
+| `engine/mathematics/result.ts` | `MathematicsResult`, `success`, `invalid` | `INVALID_INPUT` com `fieldPath` e `message`; sem classe Result |
+| `engine/geometry/cube.ts` | `CubeRecipe`, `CubeFace`, `EvaluatedCube`, `evaluateCube` | cubo centrado, `±dimensions/2`, 8 vértices, 12 arestas, 6 quads, 12 triângulos, normais planas outward, CCW |
+| `engine/geometry/world-bounds.ts` | `calculateWorldBounds` | transforma todos os vértices avaliados e reencapsula; rejeita geometria vazia ou não finita |
 
-Convenções verificadas por teste: handedness right-handed, rotação em radianos, winding CCW visto de fora, triangulação de cada quad como `(a,b,c)` e `(a,c,d)`, arestas derivadas dos loops (ordem lexicográfica) e quaternion normalizado apenas para avaliação. Precisão é IEEE754 double; `Float32` só na GPU. Não há arredondamento de UI no kernel.
+Convenções verificadas por teste: right-handed, radianos, winding CCW visto de fora, triangulação `(a,b,c)` e `(a,c,d)`, arestas únicas derivadas dos loops em ordem lexicográfica e quaternion normalizado apenas para avaliação. Precisão IEEE754 double, sem arredondamento de UI; `Float32` fica para GPU. Bounds derivados podem exceder 1e6 e não são truncados. `dimensions` válidas no schema ainda podem não ser representáveis: `halfDimensions` zerado por underflow é rejeitado. Canonicalização de `-0` pertence a MIX-003, conforme o contrato da API; o golden fixture ainda lista esse caso em `additionalInMemoryTests`, divergência registrada e não resolvida unilateralmente.
 
-Validação rejeita, com `code: "INVALID_INPUT"`: tuplas de tamanho errado ou com componentes não numéricas, NaN/Infinity, coordenadas e dimensões acima de 1e6, dimensão/escala ≤ 0 (incluindo `-0`), quaternion não unitário e `kind` desconhecido. Bounds derivados podem exceder 1e6 após escala; não são truncados. Entradas são somente leitura e nenhuma função muta o argumento.
+Gate de fronteira: `tsconfig.engine.json` compila `src/engine/**/*.ts` com `lib` ES2022 e `types: []`, provando ausência de DOM/Node. `tests/unit/engine-imports.test.ts` percorre o grafo e exige import relativo `.ts` dentro de `src/engine`, rejeitando Three, Svelte, Node, MCP, application, rendering e automation. `tests/headless/engine-smoke.ts` roda o engine real no Node >= 24 (type stripping) e `tests/unit/engine-node.test.ts` confirma `hasDocument: false`, `hasWebGl2Context: false`, topologia e bounds transformados.
 
-Testes executados em `tests/unit/`: `mathematics.test.ts` (validação, rotação, ordem T×R×S, AABB e não mutação), `cube.test.ts` (topologia 8/12/6/12, CCW, malha fechada, índices) e `cube-fixture.test.ts` (golden fixture com tolerância `abs 1e-9 + rel 1e-9`, transformações e casos inválidos). Cobertura de runtime: `npm run check` exit 0 com 54 testes. A topologia half-edge, duplicação de vértices por corner para render e o adaptador Three.js continuam fora desta entrega.
+Testes: 7 arquivos e 47 casos em `npm run check` (44 novos + 3 preservados do bootstrap). `tests/unit/mathematics.test.ts` cobre guards, ordem T×R×S, `q/-q`, tolerância de norma, não mutação e rejeições; `cube.test.ts` cobre 8/12/6/12, CCW/outward, malha fechada, índices, underflow e receita externa; `cube-fixture.test.ts` consome o golden fixture com tolerância `1e-9 + 1e-9·max(|a|,|b|)` nas 4 transformações e 4 casos inválidos. Half-edge, duplicação por corner, renderer e IDs continuam fora desta entrega.

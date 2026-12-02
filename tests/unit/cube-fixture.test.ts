@@ -1,26 +1,51 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../docs/10-contracts/fixtures/cube-mathematics.json";
-import { evaluateCube, validateCubeRecipe } from "../../src/engine/geometry/cube";
+import { evaluateCube, type EvaluatedCube } from "../../src/engine/geometry/cube.ts";
+import { calculateWorldBounds } from "../../src/engine/geometry/world-bounds.ts";
+import type { MathematicsResult } from "../../src/engine/mathematics/result.ts";
+import { transformPoint, validateObjectTransform } from "../../src/engine/mathematics/transform.ts";
+import type { ObjectTransform } from "../../src/engine/mathematics/transform.ts";
+import type { Vector3 } from "../../src/engine/mathematics/vector3.ts";
 import {
-  rotateVectorByQuaternion,
-  validateQuaternion,
-} from "../../src/engine/mathematics/quaternion";
-import { transformBounds, validateObjectTransform } from "../../src/engine/mathematics/transform";
-import {
-  validatePositiveVector3,
-  validateVector3,
-  type Vector3,
-} from "../../src/engine/mathematics/vector3";
-import { expectVectorWithinTolerance, expectWithinTolerance, toVector3 } from "./fixture-tolerance";
+  expectVectorWithinTolerance,
+  expectWithinTolerance,
+  toVector3,
+} from "./fixture-tolerance.ts";
 
 const tolerance = fixture.tolerances;
 
-function expectFaceWinding(
-  positions: readonly Vector3[],
-  indices: readonly [number, number, number],
-): void {
-  const [a, b, c] = indices;
-  const [origin, second, third] = [positions[a], positions[b], positions[c]];
+function expectSuccess<Value>(result: MathematicsResult<Value>): Value {
+  if (!result.success) {
+    throw new Error(`${result.fieldPath}: ${result.message}`);
+  }
+  return result.value;
+}
+
+function transformFromFixture(raw: {
+  readonly translation: readonly number[];
+  readonly rotation: readonly number[];
+  readonly scale: readonly number[];
+}): ObjectTransform {
+  const [x, y, z, w] = raw.rotation;
+  if (x === undefined || y === undefined || z === undefined || w === undefined) {
+    throw new Error("Quaternion do fixture deve ter quatro componentes.");
+  }
+  return {
+    translation: toVector3(raw.translation, "translation"),
+    rotation: [x, y, z, w],
+    scale: toVector3(raw.scale, "scale"),
+  };
+}
+
+function expectTriangleWindingOutward(cube: EvaluatedCube, triangle: readonly number[]): void {
+  const [a, b, c] = triangle;
+  if (a === undefined || b === undefined || c === undefined) {
+    throw new Error("Triângulo incompleto.");
+  }
+
+  const origin = cube.vertices[a];
+  const second = cube.vertices[b];
+  const third = cube.vertices[c];
   if (origin === undefined || second === undefined || third === undefined) {
     throw new Error("Índice de triângulo fora da faixa de vértices.");
   }
@@ -44,18 +69,20 @@ function expectFaceWinding(
 }
 
 describe("golden fixture do cubo", () => {
-  it("reproduz posições, faces, arestas, triângulos, topologia e bounds", () => {
-    const cube = evaluateCube({
-      kind: "cube",
-      dimensions: toVector3(fixture.unitCube.dimensions, "dimensions"),
-    });
+  it("reproduz vértices, faces, arestas, triângulos, topologia e bounds local", () => {
+    const cube = expectSuccess(
+      evaluateCube({
+        kind: "cube",
+        dimensions: toVector3(fixture.unitCube.dimensions, "dimensions"),
+      }),
+    );
 
     fixture.unitCube.vertices.forEach((vertex, index) => {
-      const position = cube.positions[index];
-      if (position === undefined) {
+      const evaluated = cube.vertices[index];
+      if (evaluated === undefined) {
         throw new Error(`Vértice ${index} ausente na avaliação.`);
       }
-      expectVectorWithinTolerance(position, vertex, tolerance);
+      expectVectorWithinTolerance(evaluated, vertex, tolerance);
     });
 
     fixture.unitCube.faces.forEach((face, index) => {
@@ -82,83 +109,79 @@ describe("golden fixture do cubo", () => {
     );
   });
 
-  it("mantém winding CCW dos triângulos do fixture", () => {
-    const cube = evaluateCube({ kind: "cube", dimensions: [1, 1, 1] });
-    const indices = cube.triangleIndices;
+  it("mantém winding CCW outward nos triângulos", () => {
+    const cube = expectSuccess(evaluateCube({ kind: "cube", dimensions: [1, 1, 1] }));
 
-    for (let offset = 0; offset < indices.length; offset += 3) {
-      const a = indices[offset];
-      const b = indices[offset + 1];
-      const c = indices[offset + 2];
-      if (a === undefined || b === undefined || c === undefined) {
-        throw new Error("Triângulo incompleto.");
-      }
-      expectFaceWinding(cube.positions, [a, b, c]);
+    for (let offset = 0; offset < cube.triangleIndices.length; offset += 3) {
+      expectTriangleWindingOutward(cube, [
+        cube.triangleIndices[offset] ?? -1,
+        cube.triangleIndices[offset + 1] ?? -1,
+        cube.triangleIndices[offset + 2] ?? -1,
+      ]);
     }
   });
 
   it.each(fixture.transforms)("calcula world bounds: $identifier", (testCase) => {
-    const recipeResult = validateCubeRecipe({ kind: "cube", dimensions: testCase.dimensions });
-    const transformResult = validateObjectTransform(testCase.transform);
-    expect(recipeResult.ok).toBe(true);
-    expect(transformResult.ok).toBe(true);
-    if (!recipeResult.ok || !transformResult.ok) {
-      return;
-    }
-
-    const cube = evaluateCube(recipeResult.value);
-    const worldBounds = transformBounds(cube.localBounds, transformResult.value);
-
-    expectVectorWithinTolerance(
-      worldBounds.minimum,
-      testCase.expectedWorldBounds.minimum,
-      tolerance,
+    const transform = transformFromFixture(testCase.transform);
+    expect(validateObjectTransform(transform)).toBe(true);
+    const cube = expectSuccess(
+      evaluateCube({
+        kind: "cube",
+        dimensions: toVector3(testCase.dimensions, "dimensions"),
+      }),
     );
-    expectVectorWithinTolerance(
-      worldBounds.maximum,
-      testCase.expectedWorldBounds.maximum,
-      tolerance,
-    );
+    const bounds = expectSuccess(calculateWorldBounds(cube, transform));
+
+    expectVectorWithinTolerance(bounds.minimum, testCase.expectedWorldBounds.minimum, tolerance);
+    expectVectorWithinTolerance(bounds.maximum, testCase.expectedWorldBounds.maximum, tolerance);
   });
 
   it.each(fixture.invalidCases)("rejeita o caso inválido: $identifier", (testCase) => {
-    const recipeResult = validateCubeRecipe({ kind: "cube", dimensions: testCase.dimensions });
-    const transformResult = validateObjectTransform(testCase.transform);
-    const failure = recipeResult.ok ? transformResult : recipeResult;
+    const cubeResult = evaluateCube({
+      kind: "cube",
+      dimensions: toVector3(testCase.dimensions, "dimensions"),
+    });
+    const failure = cubeResult.success
+      ? calculateWorldBounds(cubeResult.value, transformFromFixture(testCase.transform))
+      : cubeResult;
 
-    expect(failure.ok).toBe(false);
-    if (!failure.ok) {
-      expect(failure.diagnostic.code).toBe(testCase.expectedCode);
+    expect(failure.success).toBe(false);
+    if (!failure.success) {
+      expect(failure.code).toBe(testCase.expectedCode);
     }
   });
 
-  it("rejeita NaN, Infinity e -0 em memória, sem side effects", () => {
-    expect(validateVector3([Number.NaN, 0, 0])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
+  it("rejeita NaN e Infinity em memória, sem side effects", () => {
+    const nonFiniteDimensions = Object.freeze([Number.NaN, Number.POSITIVE_INFINITY, 1] as const);
+    expect(evaluateCube({ kind: "cube", dimensions: nonFiniteDimensions })).toMatchObject({
+      success: false,
+      code: "INVALID_INPUT",
     });
-    expect(validatePositiveVector3([0, 1, 1])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-    expect(validateQuaternion([Number.POSITIVE_INFINITY, 0, 0, 1])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
+    expect(nonFiniteDimensions).toEqual([Number.NaN, Number.POSITIVE_INFINITY, 1]);
 
-    const frozen = Object.freeze([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
-    expect(validateVector3(frozen).ok).toBe(false);
-    expect(frozen).toEqual([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
+    expect(
+      transformPoint([Number.NEGATIVE_INFINITY, 0, 0], {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [1, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT" });
   });
 
-  it("trata q e -q como a mesma rotação do fixture", () => {
-    const quarterTurn = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
-    const oppositeTurn = [-0, -Math.SQRT1_2, -0, -Math.SQRT1_2] as const;
-    expect(validateQuaternion(oppositeTurn).ok).toBe(true);
-
+  it("trata q e -q como a mesma rotação", () => {
+    const quarterTurn = {
+      translation: [0.5, -0.25, 2] as const,
+      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const,
+      scale: [2, 1, 0.5] as const,
+    };
+    const oppositeTurn = {
+      ...quarterTurn,
+      rotation: [-0, -Math.SQRT1_2, -0, -Math.SQRT1_2] as const,
+    };
     const point: Vector3 = [1.25, -0.5, 2];
-    const rotated = rotateVectorByQuaternion(point, quarterTurn);
-    const rotatedOpposite = rotateVectorByQuaternion(point, oppositeTurn);
+
+    const rotated = expectSuccess(transformPoint(point, quarterTurn));
+    const rotatedOpposite = expectSuccess(transformPoint(point, oppositeTurn));
     for (const axis of [0, 1, 2] as const) {
       expectWithinTolerance(rotated[axis], rotatedOpposite[axis], tolerance);
     }

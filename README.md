@@ -2,7 +2,7 @@
 
 Estúdio 3D web, local-first, de modelagem, texturização e animação de assets para jogos. Inspirado na filosofia de edição assistida do Petunia3D e na experiência procedural do CraftSuite.
 
-**Estado:** bootstrap técnico da fundação entregue em MIX-001 (build browser Vite/Svelte + Three.js/WebGL 2, entrada Node headless, TypeScript strict, lint, testes e lockfile). Nenhuma funcionalidade de edição existe ainda: Document, dispatcher, comandos, CLI, MCP e persistência não foram implementados. MIX-001 aceito para avanço com ressalvas de CI/reprodução independente; v0.1 continua in-progress. Próxima tarefa: MIX-002 (matemática e geometria pura).
+**Estado:** fundação em andamento. MIX-001 (bootstrap browser/Node, TypeScript strict, lint, testes e lockfile) foi aceito com ressalvas de CI/reprodução independente. MIX-002 implementa o kernel matemático puro e a avaliação da primitiva cube conforme o [contrato da API](docs/10-contracts/foundation-mathematics-api.md) e aguarda revisão. Nenhuma funcionalidade de edição existe ainda: Document, dispatcher, comandos, CLI, MCP e persistência não foram implementados. v0.1 continua in-progress.
 
 ## Requisitos e comandos
 
@@ -19,7 +19,7 @@ node src/entries/node.ts
 - [Documentação completa](docs/README.md)
 - [Constituição de engenharia](docs/00-product/constitution.md)
 - [Revisão MIX-001](docs/11-orchestration/reviews/MIX-001.md)
-- [Tarefa atual MIX-002](docs/11-orchestration/tasks/MIX-002.md)
+- [Tarefa MIX-002](docs/11-orchestration/tasks/MIX-002.md) · [API matemática](docs/10-contracts/foundation-mathematics-api.md)
 - [ADR-001 — fundação técnica](docs/11-orchestration/decisions/adr-001-technical-foundation.md)
 - [Contrato command-first e MCP](docs/02-automation/command-system.md)
 - [Roadmap](roadmap.md)

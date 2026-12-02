@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import type { Vector3 } from "../../src/engine/mathematics/vector3";
+import type { Vector3 } from "../../src/engine/mathematics/vector3.ts";
 
 export interface Tolerance {
   readonly absolute: number;

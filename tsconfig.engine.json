@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src/engine/**/*.ts"]
+}

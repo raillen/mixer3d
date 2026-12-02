@@ -6,7 +6,7 @@ Status: F-01/F-02 (MIX-001) e F-03 (MIX-002) têm evidência local executada; ac
 |---|---|---|---|
 | F-01 | Instalação limpa lockfile | dependências resolvem, versões registradas | comando + exit |
 | F-02 | Typecheck/lint/build | sem novos erros; bundle browser sem Node/MCP | logs + bundle report |
-| F-03 | Cube default | 8 vértices, 12 edges, 6 faces, 12 tris; outward normals | unit fixture — executado em MIX-002 (`tests/unit/cube-fixture.test.ts`, `tests/unit/cube.test.ts`) |
+| F-03 | Cube default | 8 vértices, 12 edges, 6 faces, 12 tris; outward normals | unit fixture — executado em MIX-002 (`tests/unit/cube-fixture.test.ts`, `tests/unit/cube.test.ts`, `tests/unit/engine-node.test.ts`) |
 | F-04 | Document invariants | ID duplicado, missing geometry, não finito, ciclos rejeitados | negative unit |
 | F-05 | Discovery | todos os descriptors v0.1 implementados retornam schema/descrição; ausentes não anunciados | registry test |
 | F-06 | Create/transform/undo/redo | revisions 0→1→2→3→4; rev1 e rev3 conteúdo igual, redo igual rev2 | replay digest |

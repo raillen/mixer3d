@@ -1,6 +1,6 @@
 # MIX-002 — contrato concreto da API matemática e de avaliação
 
-Status: especificação de implementação liberada pelo orquestrador; código ainda não implementado. Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
+Status: implementado em MIX-002 (2026-12-02), aguardando revisão do orquestrador. Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
 
 ## Fronteiras e arquivos
 - src/engine/mathematics: tipos, validação, rotação quaternion e TRS, bounds. Nomes de arquivos coesos e imports explícitos.
@@ -71,3 +71,9 @@ Validações puras; Vector3 verifica shape e finitude, limites de entrada autora
 - Teste headless do módulo real (Node >=24) sem renderer, DOM ou SDK. Preservar testes bootstrap. Rodar npm ci, npm run check e teste focado.
 - Golden fixture: 8 vertices, 12 edges, 6 faces, 12 tris, winding/outward normals, 4 cenários de bounds, 4 invalidCases e casos adicionais em memória. Testar invariantes de adjacência, índices no range, não mutação, q/-q, rotação não trivial, norm tolerance boundary, underflow extremo e bounds > input limit.
 - Não introduzir dependência de matemática nesta tarefa: operações pequenas têm referência independente suficiente. Dependência futura exige ADR e revisão.
+
+## Implementação (MIX-002)
+
+Arquivos: `src/engine/mathematics/{vector3,quaternion,bounds,transform,result,value-guards}.ts`, `src/engine/geometry/{cube,world-bounds}.ts`. Todos os símbolos do contrato existem com os formatos acima; `rotateVector` é helper interno exportado apenas para o próprio engine. Testes: `tests/unit/{mathematics,cube,cube-fixture,engine-imports,engine-node}.test.ts`, helper `fixture-tolerance.ts` e smoke `tests/headless/engine-smoke.ts`.
+
+Divergência registrada, não resolvida unilateralmente: `fixtures/cube-mathematics.json` lista `-0 canonicalization` em `additionalInMemoryTests`, mas este contrato atribui canonicalização a MIX-003. A implementação segue o contrato (sem normalização de `-0` no kernel). O orquestrador deve decidir se remove o item do fixture ou o move para MIX-003.

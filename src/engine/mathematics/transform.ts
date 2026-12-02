@@ -1,13 +1,7 @@
-import { boundsCorners, type Bounds } from "./bounds";
-import { rotateVectorByQuaternion, validateQuaternion, type Quaternion } from "./quaternion";
-import { isRecord } from "./value-guards";
-import { invalid, valid, type ValidationResult } from "./validation-result";
-import {
-  normalizeNegativeZero,
-  validatePositiveVector3,
-  validateVector3,
-  type Vector3,
-} from "./vector3";
+import { invalid, success, type MathematicsResult } from "./result.ts";
+import { rotateVector, validateQuaternion, type Quaternion } from "./quaternion.ts";
+import { isRecord } from "./value-guards.ts";
+import { COORDINATE_LIMIT, validateVector3, type Vector3 } from "./vector3.ts";
 
 /** TRS local: aplicado como `T × R × S` sobre o ponto do objeto. */
 export interface ObjectTransform {
@@ -16,90 +10,107 @@ export interface ObjectTransform {
   readonly scale: Vector3;
 }
 
-export function validateObjectTransform(
-  input: unknown,
-  path = "transform",
-): ValidationResult<ObjectTransform> {
-  if (!isRecord(input)) {
-    return invalid(`${path} deve ser um objeto com translation, rotation e scale.`, path);
+/** Guard de validação do transform completo, incluindo limites de autoria. */
+export function validateObjectTransform(value: unknown): value is ObjectTransform {
+  return readObjectTransform(value).success;
+}
+
+/**
+ * Aplica escala, depois rotação, depois translação (`T × R × S`). Revalida as
+ * entradas para cobrir chamadas diretas com dados externos.
+ */
+export function transformPoint(
+  point: Vector3,
+  transform: ObjectTransform,
+): MathematicsResult<Vector3> {
+  if (!validateVector3(point)) {
+    return invalid("point", "point deve ser uma tupla de três números finitos.");
   }
 
-  const translation = validateVector3(input.translation, `${path}.translation`);
-  if (!translation.ok) {
+  const parsedTransform = readObjectTransform(transform);
+  if (!parsedTransform.success) {
+    return parsedTransform;
+  }
+
+  const { translation, rotation, scale } = parsedTransform.value;
+  const scaled: Vector3 = [point[0] * scale[0], point[1] * scale[1], point[2] * scale[2]];
+  const rotated = rotateVector(scaled, rotation);
+
+  return success([
+    rotated[0] + translation[0],
+    rotated[1] + translation[1],
+    rotated[2] + translation[2],
+  ]);
+}
+
+function readObjectTransform(value: unknown): MathematicsResult<ObjectTransform> {
+  if (!isRecord(value)) {
+    return invalid("transform", "transform deve ser um objeto com translation, rotation e scale.");
+  }
+
+  const translation = readTranslation(value.translation);
+  if (!translation.success) {
     return translation;
   }
 
-  const rotation = validateQuaternion(input.rotation, `${path}.rotation`);
-  if (!rotation.ok) {
+  const rotation = readRotation(value.rotation);
+  if (!rotation.success) {
     return rotation;
   }
 
-  const scale = validatePositiveVector3(input.scale, `${path}.scale`);
-  if (!scale.ok) {
+  const scale = readScale(value.scale);
+  if (!scale.success) {
     return scale;
   }
 
-  return valid({
+  return success({
     translation: translation.value,
     rotation: rotation.value,
     scale: scale.value,
   });
 }
 
-/**
- * Aplica escala, depois rotação, depois translação (local = `T × R × S`).
- * Requer `transform` validado por `validateObjectTransform`.
- */
-export function transformPoint(point: Vector3, transform: ObjectTransform): Vector3 {
-  const scaled: Vector3 = [
-    point[0] * transform.scale[0],
-    point[1] * transform.scale[1],
-    point[2] * transform.scale[2],
-  ];
-  const rotated = rotateVectorByQuaternion(scaled, transform.rotation);
-
-  return [
-    normalizeNegativeZero(rotated[0] + transform.translation[0]),
-    normalizeNegativeZero(rotated[1] + transform.translation[1]),
-    normalizeNegativeZero(rotated[2] + transform.translation[2]),
-  ];
-}
-
-/**
- * AABB do volume transformado: transforma os oito cantos e reencapsula.
- * Coordenadas derivadas podem exceder `COORDINATE_LIMIT`; não são truncadas.
- * Requer `transform` validado por `validateObjectTransform`.
- */
-export function transformBounds(bounds: Bounds, transform: ObjectTransform): Bounds {
-  const minimum: [number, number, number] = [
-    Number.POSITIVE_INFINITY,
-    Number.POSITIVE_INFINITY,
-    Number.POSITIVE_INFINITY,
-  ];
-  const maximum: [number, number, number] = [
-    Number.NEGATIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  ];
-
-  for (const corner of boundsCorners(bounds)) {
-    const worldCorner = transformPoint(corner, transform);
-    for (const axis of [0, 1, 2] as const) {
-      minimum[axis] = Math.min(minimum[axis], worldCorner[axis]);
-      maximum[axis] = Math.max(maximum[axis], worldCorner[axis]);
-    }
+function readTranslation(value: unknown): MathematicsResult<Vector3> {
+  if (!validateVector3(value)) {
+    return invalid(
+      "transform.translation",
+      "translation deve ser uma tupla de três números finitos.",
+    );
+  }
+  if (value.some((coordinate) => Math.abs(coordinate) > COORDINATE_LIMIT)) {
+    return invalid(
+      "transform.translation",
+      `translation excede o limite de ${COORDINATE_LIMIT} por componente.`,
+    );
   }
 
-  return {
-    minimum: [
-      normalizeNegativeZero(minimum[0]),
-      normalizeNegativeZero(minimum[1]),
-      normalizeNegativeZero(minimum[2]),
-    ],
-    maximum: [
-      normalizeNegativeZero(maximum[0]),
-      normalizeNegativeZero(maximum[1]),
-      normalizeNegativeZero(maximum[2]),
-    ],
-  };
+  return success(value);
+}
+
+function readRotation(value: unknown): MathematicsResult<Quaternion> {
+  if (!validateQuaternion(value)) {
+    return invalid(
+      "transform.rotation",
+      "rotation deve ser um quaternion unitário com componentes em [-1, 1].",
+    );
+  }
+
+  return success(value);
+}
+
+function readScale(value: unknown): MathematicsResult<Vector3> {
+  if (!validateVector3(value)) {
+    return invalid("transform.scale", "scale deve ser uma tupla de três números finitos.");
+  }
+  if (value.some((coordinate) => coordinate <= 0)) {
+    return invalid("transform.scale", "scale deve conter apenas valores estritamente positivos.");
+  }
+  if (value.some((coordinate) => coordinate > COORDINATE_LIMIT)) {
+    return invalid(
+      "transform.scale",
+      `scale excede o limite de ${COORDINATE_LIMIT} por componente.`,
+    );
+  }
+
+  return success(value);
 }

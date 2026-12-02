@@ -54,3 +54,18 @@
 ## 2026-12-02 — revisão MIX-001 e liberação MIX-002
 - Revisão estática e lockfile do PR #1 concluídas; bootstrap aceito para avanço com ressalvas de CI e execução independente. Não foram executados build/testes nesta revisão (Node local 22 e DNS bloqueado).
 - ADR-001 aceito como baseline. Publicado contrato público da API matemática, task packet MIX-002 ready, relatório de findings e atualização de índices/roadmap. Nenhum código de motor alterado.
+
+## 2026-12-02 — matemática e primitiva cube (MIX-002)
+### Added
+- `src/engine/mathematics`: `MathematicsResult` (`INVALID_INPUT` + `fieldPath`), `Vector3`/`Quaternion` com guards de shape/finitude/norma (componentes em `[-1,1]`, tolerância 1e-6), `Bounds3` e `ObjectTransform` com `transformPoint` em ordem `T × R × S`; quaternion normalizado só na avaliação.
+- `src/engine/geometry`: `evaluateCube` (8 vértices, 12 arestas, 6 quads, 12 triângulos, normais planas outward, winding CCW, bounds local) e `calculateWorldBounds` sobre os vértices avaliados.
+- `tsconfig.engine.json` compilando `src/engine` com `types: []`; typecheck do engine somado ao pipeline; import relativo `.ts` compatível com type stripping do Node >= 24.
+- 5 novos arquivos de teste (44 casos): `mathematics.test.ts`, `cube.test.ts`, `cube-fixture.test.ts`, `engine-imports.test.ts`, `engine-node.test.ts`, além do smoke `tests/headless/engine-smoke.ts`.
+### Changed
+- `tsconfig.base.json` habilita `allowImportingTsExtensions`; `tsconfig.node.json` mantém engine/testes; `package.json` executa `tsc -p tsconfig.engine.json` antes de `svelte-check` e do projeto Node.
+- Docs de geometria/arquitetura, aceitação F-03, catálogo de tarefas, backlog, API e README refletem a API real; contrato da API atualizado com a seção de implementação e a divergência do `-0`.
+### Verification
+- `npm ci` e `npm run check` exit 0: 7 arquivos/47 testes, `svelte-check` 0/0, ESLint 0 warnings, Prettier ok, build com 116 módulos; 3 testes do bootstrap preservados.
+- Golden fixture executada contra o runtime: 4 transformações de bounds e 4 entradas inválidas com tolerância `1e-9 + 1e-9·max(|a|,|b|)`; casos em memória de NaN/Infinity, underflow de `halfDimensions`, `q/-q`, não mutação e bounds > 1e6.
+- Fronteira provada por `tsc` sem DOM/Node, teste de imports e smoke headless com `hasDocument: false` e `hasWebGl2Context: false`.
+- Não executado: renderer/Three.js para a primitiva, half-edge, Playwright/axe, GPU real e CI. Divergência do `-0` fica para decisão do orquestrador; MIX-003 não iniciado.

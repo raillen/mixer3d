@@ -1,7 +1,7 @@
-import type { Bounds } from "../mathematics/bounds";
-import { isRecord } from "../mathematics/value-guards";
-import { invalid, valid, type ValidationResult } from "../mathematics/validation-result";
-import { validatePositiveVector3, type Vector3 } from "../mathematics/vector3";
+import type { Bounds3 } from "../mathematics/bounds.ts";
+import { invalid, success, type MathematicsResult } from "../mathematics/result.ts";
+import { isRecord } from "../mathematics/value-guards.ts";
+import { COORDINATE_LIMIT, validateVector3, type Vector3 } from "../mathematics/vector3.ts";
 
 /** Receita do cubo: centrado na origem local, extremos em ±dimensions/2. */
 export interface CubeRecipe {
@@ -14,22 +14,19 @@ export interface CubeFace {
   readonly normal: Vector3;
 }
 
-export interface CubeTopology {
-  readonly vertexCount: number;
-  readonly edgeCount: number;
-  readonly faceCount: number;
-  readonly triangleCount: number;
-}
-
-/** Avaliação independente de Three.js e de qualquer ID autoral. */
-export interface CubeEvaluation {
-  readonly dimensions: Vector3;
-  readonly positions: readonly Vector3[];
+/** Geometria avaliada desta fatia; não é malha editável nem recurso persistente. */
+export interface EvaluatedCube {
+  readonly vertices: readonly Vector3[];
   readonly faces: readonly CubeFace[];
   readonly edges: readonly (readonly [number, number])[];
   readonly triangleIndices: readonly number[];
-  readonly localBounds: Bounds;
-  readonly topology: CubeTopology;
+  readonly topology: {
+    readonly vertexCount: number;
+    readonly edgeCount: number;
+    readonly faceCount: number;
+    readonly triangleCount: number;
+  };
+  readonly localBounds: Bounds3;
 }
 
 /** Ordem fixa dos vértices: -z, +z; dentro de cada plano, x negativo primeiro. */
@@ -54,42 +51,35 @@ const CUBE_FACES: readonly CubeFace[] = [
   { vertexIndices: [3, 7, 6, 2], normal: [0, 1, 0] },
 ];
 
-export function validateCubeRecipe(input: unknown, path = "recipe"): ValidationResult<CubeRecipe> {
-  if (!isRecord(input)) {
-    return invalid(`${path} deve ser um objeto de receita.`, path);
-  }
-  if (input.kind !== "cube") {
-    return invalid(`${path}.kind deve ser "cube".`, `${path}.kind`);
-  }
-
-  const dimensions = validatePositiveVector3(input.dimensions, `${path}.dimensions`);
-  if (!dimensions.ok) {
-    return dimensions;
+/** Valida a receita mesmo em chamada direta e devolve geometria avaliada. */
+export function evaluateCube(recipe: CubeRecipe): MathematicsResult<EvaluatedCube> {
+  const parsedRecipe = readCubeRecipe(recipe);
+  if (!parsedRecipe.success) {
+    return parsedRecipe;
   }
 
-  return valid({ kind: "cube", dimensions: dimensions.value });
-}
-
-/** Requer `recipe` validado por `validateCubeRecipe`. */
-export function evaluateCube(recipe: CubeRecipe): CubeEvaluation {
   const halfExtents: Vector3 = [
-    recipe.dimensions[0] / 2,
-    recipe.dimensions[1] / 2,
-    recipe.dimensions[2] / 2,
+    parsedRecipe.value.dimensions[0] / 2,
+    parsedRecipe.value.dimensions[1] / 2,
+    parsedRecipe.value.dimensions[2] / 2,
   ];
+  if (halfExtents.some((extent) => extent === 0 || !Number.isFinite(extent))) {
+    return invalid(
+      "recipe.dimensions",
+      "dimensions não são representáveis: halfDimensions zerado por underflow.",
+    );
+  }
 
-  const positions: Vector3[] = CUBE_VERTEX_SIGNS.map((signs): Vector3 => [
+  const vertices: Vector3[] = CUBE_VERTEX_SIGNS.map((signs): Vector3 => [
     signs[0] * halfExtents[0],
     signs[1] * halfExtents[1],
     signs[2] * halfExtents[2],
   ]);
-
   const triangleIndices = buildTriangleIndices();
   const edges = buildEdges();
 
-  return {
-    dimensions: recipe.dimensions,
-    positions,
+  return success({
+    vertices,
     faces: CUBE_FACES,
     edges,
     triangleIndices,
@@ -98,12 +88,38 @@ export function evaluateCube(recipe: CubeRecipe): CubeEvaluation {
       maximum: halfExtents,
     },
     topology: {
-      vertexCount: positions.length,
+      vertexCount: vertices.length,
       edgeCount: edges.length,
       faceCount: CUBE_FACES.length,
       triangleCount: triangleIndices.length / 3,
     },
-  };
+  });
+}
+
+function readCubeRecipe(value: unknown): MathematicsResult<CubeRecipe> {
+  if (!isRecord(value)) {
+    return invalid("recipe", "recipe deve ser um objeto com kind e dimensions.");
+  }
+  if (value.kind !== "cube") {
+    return invalid("recipe.kind", 'recipe.kind deve ser "cube".');
+  }
+  if (!validateVector3(value.dimensions)) {
+    return invalid("recipe.dimensions", "dimensions deve ser uma tupla de três números finitos.");
+  }
+  if (value.dimensions.some((dimension) => dimension <= 0)) {
+    return invalid(
+      "recipe.dimensions",
+      "dimensions deve conter apenas valores estritamente positivos.",
+    );
+  }
+  if (value.dimensions.some((dimension) => dimension > COORDINATE_LIMIT)) {
+    return invalid(
+      "recipe.dimensions",
+      `dimensions excede o limite de ${COORDINATE_LIMIT} por componente.`,
+    );
+  }
+
+  return success({ kind: "cube", dimensions: value.dimensions });
 }
 
 /** Cada quad vira (a,b,c) e (a,c,d), preservando o winding do loop. */

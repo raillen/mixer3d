@@ -1,30 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { boundsCorners } from "../../src/engine/mathematics/bounds";
+import { evaluateCube, type EvaluatedCube } from "../../src/engine/geometry/cube.ts";
+import { calculateWorldBounds } from "../../src/engine/geometry/world-bounds.ts";
 import {
   QUATERNION_UNIT_TOLERANCE,
-  quaternionNorm,
-  rotateVectorByQuaternion,
   validateQuaternion,
-} from "../../src/engine/mathematics/quaternion";
+} from "../../src/engine/mathematics/quaternion.ts";
+import type { MathematicsResult } from "../../src/engine/mathematics/result.ts";
 import {
-  transformBounds,
   transformPoint,
   validateObjectTransform,
-} from "../../src/engine/mathematics/transform";
+  type ObjectTransform,
+} from "../../src/engine/mathematics/transform.ts";
 import {
   COORDINATE_LIMIT,
-  normalizeNegativeZero,
-  validatePositiveVector3,
   validateVector3,
   type Vector3,
-} from "../../src/engine/mathematics/vector3";
+} from "../../src/engine/mathematics/vector3.ts";
 
-const identityRotation = [0, 0, 0, 1] as const;
-const identityTransform = {
-  translation: [0, 0, 0] as const,
-  rotation: identityRotation,
-  scale: [1, 1, 1] as const,
+const identityTransform: ObjectTransform = {
+  translation: [0, 0, 0],
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
 };
+
+function expectSuccess<Value>(result: MathematicsResult<Value>): Value {
+  if (!result.success) {
+    throw new Error(`${result.fieldPath}: ${result.message}`);
+  }
+  return result.value;
+}
+
+function evaluateUnitCube(): EvaluatedCube {
+  return expectSuccess(evaluateCube({ kind: "cube", dimensions: [1, 1, 1] }));
+}
 
 function expectVectorClose(actual: Vector3, expected: Vector3): void {
   for (const axis of [0, 1, 2] as const) {
@@ -33,139 +41,114 @@ function expectVectorClose(actual: Vector3, expected: Vector3): void {
 }
 
 describe("validateVector3", () => {
-  it("aceita coordenadas finitas dentro do limite", () => {
-    const result = validateVector3([1.5, -2, 0]);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value).toEqual([1.5, -2, 0]);
-    }
+  it("aceita tuplas finitas e rejeita shape ou valores inválidos", () => {
+    expect(validateVector3([1.5, -2, 0])).toBe(true);
+    expect(validateVector3([Number.NaN, 0, 0])).toBe(false);
+    expect(validateVector3([Number.POSITIVE_INFINITY, 0, 0])).toBe(false);
+    expect(validateVector3([Number.NEGATIVE_INFINITY, 0, 0])).toBe(false);
+    expect(validateVector3([1, 2])).toBe(false);
+    expect(validateVector3([1, 2, 3, 4])).toBe(false);
+    expect(validateVector3([1, "2", 3])).toBe(false);
+    expect(validateVector3("1,2,3")).toBe(false);
+    expect(validateVector3({ x: 1, y: 2, z: 3 })).toBe(false);
   });
 
-  it("aceita limite exato e rejeita acima dele", () => {
-    expect(validateVector3([COORDINATE_LIMIT, 0, 0]).ok).toBe(true);
-    expect(validateVector3([COORDINATE_LIMIT + 1, 0, 0])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-  });
-
-  it.each([
-    ["NaN", [Number.NaN, 0, 0]],
-    ["Infinity", [Number.POSITIVE_INFINITY, 0, 0]],
-    ["-Infinity", [0, Number.NEGATIVE_INFINITY, 0]],
-  ])("rejeita %s", (_label, input) => {
-    expect(validateVector3(input)).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-  });
-
-  it.each([
-    ["tupla curta", [1, 2]],
-    ["tupla longa", [1, 2, 3, 4]],
-    ["string", "1,2,3"],
-    ["objeto", { x: 1, y: 2, z: 3 }],
-    ["componente textual", [1, "2", 3]],
-  ])("rejeita %s", (_label, input) => {
-    expect(validateVector3(input)).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-  });
-});
-
-describe("validatePositiveVector3", () => {
-  it("aceita valores estritamente positivos", () => {
-    expect(validatePositiveVector3([0.5, 1, 2]).ok).toBe(true);
-  });
-
-  it.each([
-    ["zero", [0, 1, 1]],
-    ["zero negativo", [-0, 1, 1]],
-    ["negativo", [-1, 1, 1]],
-  ])("rejeita %s", (_label, input) => {
-    expect(validatePositiveVector3(input)).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-  });
-});
-
-describe("normalizeNegativeZero", () => {
-  it("converte -0 em +0 sem alterar outros valores", () => {
-    expect(Object.is(normalizeNegativeZero(-0), 0)).toBe(true);
-    expect(normalizeNegativeZero(0)).toBe(0);
-    expect(normalizeNegativeZero(-0.5)).toBe(-0.5);
+  it("não aplica o limite de autoria ao vetor livre", () => {
+    expect(validateVector3([COORDINATE_LIMIT * 10, 0, 0])).toBe(true);
   });
 });
 
 describe("validateQuaternion", () => {
-  it("aceita identidade e quaternions unitários dentro da tolerância", () => {
-    expect(validateQuaternion([0, 0, 0, 1]).ok).toBe(true);
-    expect(validateQuaternion([0, 0, 0, 1 + QUATERNION_UNIT_TOLERANCE / 2]).ok).toBe(true);
+  it("aceita unitários e q/-q", () => {
+    expect(validateQuaternion([0, 0, 0, 1])).toBe(true);
+    expect(validateQuaternion([0.5, 0.5, 0.5, 0.5])).toBe(true);
+    expect(validateQuaternion([0, Math.SQRT1_2, 0, Math.SQRT1_2])).toBe(true);
+    expect(validateQuaternion([-0, -Math.SQRT1_2, -0, -Math.SQRT1_2])).toBe(true);
   });
 
-  it("aceita q e -q como unitários equivalentes", () => {
-    const rotation = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
-    const opposite = [-0, -Math.SQRT1_2, -0, -Math.SQRT1_2] as const;
-    expect(validateQuaternion(rotation).ok).toBe(true);
-    expect(validateQuaternion(opposite).ok).toBe(true);
+  it("aceita norma dentro da tolerância", () => {
+    const slightlyShort = [0, 0, 0.6, 0.7999995] as const;
+    const deviation = Math.abs(Math.hypot(...slightlyShort) - 1);
+    expect(deviation).toBeLessThanOrEqual(QUATERNION_UNIT_TOLERANCE);
+    expect(validateQuaternion(slightlyShort)).toBe(true);
   });
 
-  it("rejeita quaternion não unitário e componentes não finitas", () => {
-    expect(validateQuaternion([0, 0, 0, 0.5])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
-    expect(validateQuaternion([0, 0, Number.NaN, 1])).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT" },
-    });
+  it("rejeita norma fora da tolerância, componentes fora de [-1,1] e não finitos", () => {
+    expect(validateQuaternion([0, 0, 0, 0.5])).toBe(false);
+    expect(validateQuaternion([0, 0, 0.6, 0.799])).toBe(false);
+    expect(validateQuaternion([1.0000005, 0, 0, 0])).toBe(false);
+    expect(validateQuaternion([0, 0, Number.NaN, 1])).toBe(false);
+    expect(validateQuaternion([0, 0, 0])).toBe(false);
   });
 });
 
-describe("rotateVectorByQuaternion", () => {
-  it("rotaciona +X por +90° em Y para -Z", () => {
-    const rotation = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
-    expectVectorClose(rotateVectorByQuaternion([1, 0, 0], rotation), [0, 0, -1]);
+describe("validateObjectTransform", () => {
+  it("aceita o transform identidade", () => {
+    expect(validateObjectTransform(identityTransform)).toBe(true);
   });
 
-  it("trata q e -q como a mesma rotação", () => {
-    const rotation = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
-    const opposite = [-0, -Math.SQRT1_2, -0, -Math.SQRT1_2] as const;
-    const point: Vector3 = [0.25, -1, 2];
-    expectVectorClose(
-      rotateVectorByQuaternion(point, rotation),
-      rotateVectorByQuaternion(point, opposite),
-    );
-  });
-
-  it("normaliza localmente sem alterar a fonte", () => {
-    const nearlyUnit = Object.freeze([0, 1e-7, 0, 1] as const);
-    const point = Object.freeze([0, 0, 1] as const);
-    expect(quaternionNorm(nearlyUnit)).not.toBe(1);
-
-    rotateVectorByQuaternion(point, nearlyUnit);
-
-    expect(nearlyUnit).toEqual([0, 1e-7, 0, 1]);
-    expect(point).toEqual([0, 0, 1]);
-  });
-
-  it("não aceita quaternion nulo", () => {
-    expect(() => rotateVectorByQuaternion([1, 0, 0], [0, 0, 0, 0])).toThrow(RangeError);
+  it("rejeita campos ausentes, limites e quaternion inválido", () => {
+    expect(validateObjectTransform("transform")).toBe(false);
+    expect(validateObjectTransform({ translation: [0, 0, 0] })).toBe(false);
+    expect(
+      validateObjectTransform({
+        translation: [COORDINATE_LIMIT + 1, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [1, 1, 1],
+      }),
+    ).toBe(false);
+    expect(
+      validateObjectTransform({
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [1, 0, 1],
+      }),
+    ).toBe(false);
+    expect(
+      validateObjectTransform({
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [COORDINATE_LIMIT + 1, 1, 1],
+      }),
+    ).toBe(false);
+    expect(
+      validateObjectTransform({
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 0.5],
+        scale: [1, 1, 1],
+      }),
+    ).toBe(false);
   });
 });
 
 describe("transformPoint", () => {
   it("aplica escala, rotação e translação nessa ordem (T×R×S)", () => {
-    const transform = {
-      translation: [0, 0, 1] as const,
-      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const,
-      scale: [2, 1, 1] as const,
+    const transform: ObjectTransform = {
+      translation: [0, 0, 1],
+      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+      scale: [2, 1, 1],
     };
 
     // (1,0,0) → escala (2,0,0) → rotação 90° Y (0,0,-2) → translação (0,0,-1).
-    expectVectorClose(transformPoint([1, 0, 0], transform), [0, 0, -1]);
+    expectVectorClose(expectSuccess(transformPoint([1, 0, 0], transform)), [0, 0, -1]);
+  });
+
+  it("trata q e -q como a mesma rotação", () => {
+    const quarterTurn: ObjectTransform = {
+      translation: [0, 0, 0],
+      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+      scale: [1, 1, 1],
+    };
+    const oppositeTurn: ObjectTransform = {
+      ...quarterTurn,
+      rotation: [-0, -Math.SQRT1_2, -0, -Math.SQRT1_2],
+    };
+    const point: Vector3 = [0.25, -1, 2];
+
+    expectVectorClose(
+      expectSuccess(transformPoint(point, quarterTurn)),
+      expectSuccess(transformPoint(point, oppositeTurn)),
+    );
   });
 
   it("não muta ponto nem transform", () => {
@@ -176,74 +159,96 @@ describe("transformPoint", () => {
       scale: Object.freeze([2, 2, 2] as const),
     });
 
-    expect(transformPoint(point, transform)).toEqual([3, 4, 6]);
+    expect(expectSuccess(transformPoint(point, transform))).toEqual([3, 4, 6]);
     expect(point).toEqual([1, 2, 3]);
+    expect(transform.translation).toEqual([1, 0, 0]);
+  });
+
+  it("rejeita entrada inválida com INVALID_INPUT e fieldPath", () => {
+    const invalidPoint = transformPoint([Number.NaN, 0, 0], identityTransform);
+    expect(invalidPoint).toMatchObject({
+      success: false,
+      code: "INVALID_INPUT",
+      fieldPath: "point",
+    });
+
+    const invalidTransform = transformPoint([0, 0, 0], {
+      translation: [0, 0, 0],
+      rotation: [0, 0, 0, 0.5],
+      scale: [1, 1, 1],
+    });
+    expect(invalidTransform).toMatchObject({
+      success: false,
+      code: "INVALID_INPUT",
+      fieldPath: "transform.rotation",
+    });
   });
 });
 
-describe("validateObjectTransform", () => {
-  it("aceita transform válido", () => {
-    expect(validateObjectTransform(identityTransform).ok).toBe(true);
-  });
-
-  it("rejeita objeto, campos ausentes e valores fora do contrato com caminho", () => {
-    expect(validateObjectTransform("transform")).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT", path: "transform" },
-    });
-    expect(validateObjectTransform({ translation: [0, 0, 0] })).toMatchObject({
-      ok: false,
-      diagnostic: { path: "transform.rotation" },
-    });
-    expect(
-      validateObjectTransform({
-        translation: [COORDINATE_LIMIT + 1, 0, 0],
-        rotation: identityRotation,
-        scale: [1, 1, 1],
-      }),
-    ).toMatchObject({ ok: false, diagnostic: { path: "transform.translation" } });
-    expect(
-      validateObjectTransform({
-        translation: [0, 0, 0],
-        rotation: identityRotation,
-        scale: [1, 0, 1],
-      }),
-    ).toMatchObject({ ok: false, diagnostic: { path: "transform.scale" } });
-  });
-});
-
-describe("transformBounds", () => {
-  it("gera oito cantos para o AABB", () => {
-    const corners = boundsCorners({ minimum: [-1, -2, -3], maximum: [1, 2, 3] });
-    expect(corners).toHaveLength(8);
-    expect(new Set(corners.map((corner) => corner.join(","))).size).toBe(8);
-  });
-
+describe("calculateWorldBounds", () => {
   it("mantém o AABB sob identidade", () => {
-    const bounds = { minimum: [-1, -2, -3] as const, maximum: [1, 2, 3] as const };
-    expect(transformBounds(bounds, identityTransform)).toEqual(bounds);
+    const bounds = expectSuccess(calculateWorldBounds(evaluateUnitCube(), identityTransform));
+    expectVectorClose(bounds.minimum, [-0.5, -0.5, -0.5]);
+    expectVectorClose(bounds.maximum, [0.5, 0.5, 0.5]);
   });
 
   it("cresce o AABB sob rotação de 45° em Z", () => {
     const half = Math.SQRT1_2;
-    const rotation = [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)] as const;
-    const world = transformBounds(
-      { minimum: [-0.5, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] },
-      { translation: [0, 0, 0], rotation, scale: [1, 1, 1] },
+    const bounds = expectSuccess(
+      calculateWorldBounds(evaluateUnitCube(), {
+        translation: [0, 0, 0],
+        rotation: [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)],
+        scale: [1, 1, 1],
+      }),
     );
 
-    expect(world.minimum[0]).toBeCloseTo(-half, 12);
-    expect(world.maximum[0]).toBeCloseTo(half, 12);
-    expect(world.minimum[2]).toBeCloseTo(-0.5, 12);
-    expect(world.maximum[2]).toBeCloseTo(0.5, 12);
+    expect(bounds.minimum[0]).toBeCloseTo(-half, 12);
+    expect(bounds.maximum[0]).toBeCloseTo(half, 12);
+    expect(bounds.minimum[2]).toBeCloseTo(-0.5, 12);
+    expect(bounds.maximum[2]).toBeCloseTo(0.5, 12);
   });
 
   it("permite bounds derivados acima do limite de entrada", () => {
-    const world = transformBounds(
-      { minimum: [-COORDINATE_LIMIT / 2, -0.5, -0.5], maximum: [COORDINATE_LIMIT / 2, 0.5, 0.5] },
-      { translation: [0, 0, 0], rotation: identityRotation, scale: [COORDINATE_LIMIT, 1, 1] },
+    const largeCube = expectSuccess(
+      evaluateCube({ kind: "cube", dimensions: [COORDINATE_LIMIT, 1, 1] }),
+    );
+    const bounds = expectSuccess(
+      calculateWorldBounds(largeCube, {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [COORDINATE_LIMIT, 1, 1],
+      }),
     );
 
-    expect(world.maximum[0]).toBe(COORDINATE_LIMIT ** 2 / 2);
+    expect(bounds.maximum[0]).toBe(COORDINATE_LIMIT ** 2 / 2);
+  });
+
+  it("não altera localBounds da geometria avaliada", () => {
+    const cube = evaluateUnitCube();
+    calculateWorldBounds(cube, identityTransform);
+    expectVectorClose(cube.localBounds.minimum, [-0.5, -0.5, -0.5]);
+    expectVectorClose(cube.localBounds.maximum, [0.5, 0.5, 0.5]);
+  });
+
+  it("rejeita geometria vazia, vértice não finito e transform inválido", () => {
+    const empty = { ...evaluateUnitCube(), vertices: [] };
+    expect(calculateWorldBounds(empty, identityTransform)).toMatchObject({
+      success: false,
+      fieldPath: "cube.vertices",
+    });
+
+    const nonFinite = { ...evaluateUnitCube(), vertices: [[Number.NaN, 0, 0] as Vector3] };
+    expect(calculateWorldBounds(nonFinite, identityTransform)).toMatchObject({
+      success: false,
+      fieldPath: "cube.vertices",
+    });
+
+    expect(
+      calculateWorldBounds(evaluateUnitCube(), {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [0, 1, 1],
+      }),
+    ).toMatchObject({ success: false, fieldPath: "transform" });
   });
 });

@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateCube,
-  validateCubeRecipe,
-  type CubeEvaluation,
   type CubeRecipe,
-} from "../../src/engine/geometry/cube";
-import type { Vector3 } from "../../src/engine/mathematics/vector3";
+  type EvaluatedCube,
+} from "../../src/engine/geometry/cube.ts";
+import type { MathematicsResult } from "../../src/engine/mathematics/result.ts";
+import type { Vector3 } from "../../src/engine/mathematics/vector3.ts";
 
 const unitCubeRecipe: CubeRecipe = { kind: "cube", dimensions: [1, 1, 1] };
+
+function expectSuccess<Value>(result: MathematicsResult<Value>): Value {
+  if (!result.success) {
+    throw new Error(`${result.fieldPath}: ${result.message}`);
+  }
+  return result.value;
+}
 
 function subtract(left: Vector3, right: Vector3): Vector3 {
   return [left[0] - right[0], left[1] - right[1], left[2] - right[2]];
@@ -25,82 +32,82 @@ function dot(left: Vector3, right: Vector3): number {
   return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 }
 
-function positionAt(evaluation: CubeEvaluation, index: number): Vector3 {
-  const position = evaluation.positions[index];
-  if (position === undefined) {
+function vertexAt(cube: EvaluatedCube, index: number): Vector3 {
+  const vertex = cube.vertices[index];
+  if (vertex === undefined) {
     throw new Error(`Vértice ${index} inexistente.`);
   }
-  return position;
+  return vertex;
+}
+
+/** Simula payload externo que não respeita o tipo; a validação runtime cobre. */
+function externalRecipe(value: unknown): CubeRecipe {
+  return value as CubeRecipe;
 }
 
 describe("evaluateCube", () => {
   it("produz 8 vértices, 12 arestas, 6 faces e 12 triângulos", () => {
-    const cube = evaluateCube(unitCubeRecipe);
+    const cube = expectSuccess(evaluateCube(unitCubeRecipe));
+
     expect(cube.topology).toEqual({
       vertexCount: 8,
       edgeCount: 12,
       faceCount: 6,
       triangleCount: 12,
     });
-    expect(cube.positions).toHaveLength(8);
+    expect(cube.vertices).toHaveLength(8);
     expect(cube.edges).toHaveLength(12);
     expect(cube.faces).toHaveLength(6);
     expect(cube.triangleIndices).toHaveLength(36);
   });
 
   it("posiciona vértices em ±dimensions/2", () => {
-    const cube = evaluateCube({ kind: "cube", dimensions: [2, 4, 6] });
-    const axes = [0, 1, 2] as const;
+    const cube = expectSuccess(evaluateCube({ kind: "cube", dimensions: [2, 4, 6] }));
     const half = [1, 2, 3] as const;
 
-    for (const position of cube.positions) {
-      for (const axis of axes) {
-        expect(Math.abs(position[axis])).toBeCloseTo(half[axis], 12);
+    for (const vertex of cube.vertices) {
+      for (const axis of [0, 1, 2] as const) {
+        expect(Math.abs(vertex[axis])).toBeCloseTo(half[axis], 12);
       }
     }
 
-    expect(cube.localBounds).toEqual({
-      minimum: [-1, -2, -3],
-      maximum: [1, 2, 3],
-    });
+    expect(cube.localBounds).toEqual({ minimum: [-1, -2, -3], maximum: [1, 2, 3] });
   });
 
   it("mantém loops CCW com normal outward", () => {
-    const cube = evaluateCube(unitCubeRecipe);
+    const cube = expectSuccess(evaluateCube(unitCubeRecipe));
 
     for (const face of cube.faces) {
       const [a, b, c, d] = face.vertexIndices;
       expect(new Set(face.vertexIndices).size).toBe(4);
 
-      const firstEdge = subtract(positionAt(cube, b), positionAt(cube, a));
-      const secondEdge = subtract(positionAt(cube, c), positionAt(cube, a));
-      const winding = cross(firstEdge, secondEdge);
+      const firstEdge = subtract(vertexAt(cube, b), vertexAt(cube, a));
+      const secondEdge = subtract(vertexAt(cube, c), vertexAt(cube, a));
+      expect(dot(cross(firstEdge, secondEdge), face.normal)).toBeGreaterThan(0);
 
-      expect(dot(winding, face.normal)).toBeGreaterThan(0);
-
-      const quadCentroid: Vector3 = [
-        (positionAt(cube, a)[0] +
-          positionAt(cube, b)[0] +
-          positionAt(cube, c)[0] +
-          positionAt(cube, d)[0]) /
+      const centroid: Vector3 = [
+        (vertexAt(cube, a)[0] +
+          vertexAt(cube, b)[0] +
+          vertexAt(cube, c)[0] +
+          vertexAt(cube, d)[0]) /
           4,
-        (positionAt(cube, a)[1] +
-          positionAt(cube, b)[1] +
-          positionAt(cube, c)[1] +
-          positionAt(cube, d)[1]) /
+        (vertexAt(cube, a)[1] +
+          vertexAt(cube, b)[1] +
+          vertexAt(cube, c)[1] +
+          vertexAt(cube, d)[1]) /
           4,
-        (positionAt(cube, a)[2] +
-          positionAt(cube, b)[2] +
-          positionAt(cube, c)[2] +
-          positionAt(cube, d)[2]) /
+        (vertexAt(cube, a)[2] +
+          vertexAt(cube, b)[2] +
+          vertexAt(cube, c)[2] +
+          vertexAt(cube, d)[2]) /
           4,
       ];
-      expect(dot(quadCentroid, face.normal)).toBeGreaterThan(0);
+      expect(dot(centroid, face.normal)).toBeGreaterThan(0);
     }
   });
 
   it("divide cada quad em (a,b,c) e (a,c,d)", () => {
-    const cube = evaluateCube(unitCubeRecipe);
+    const cube = expectSuccess(evaluateCube(unitCubeRecipe));
     const expected: number[] = [];
     for (const face of cube.faces) {
       const [a, b, c, d] = face.vertexIndices;
@@ -110,7 +117,7 @@ describe("evaluateCube", () => {
   });
 
   it("usa índices inteiros e dentro da faixa de vértices", () => {
-    const cube = evaluateCube(unitCubeRecipe);
+    const cube = expectSuccess(evaluateCube(unitCubeRecipe));
     const allIndices = [
       ...cube.triangleIndices,
       ...cube.faces.flatMap((face) => [...face.vertexIndices]),
@@ -120,12 +127,12 @@ describe("evaluateCube", () => {
     for (const index of allIndices) {
       expect(Number.isInteger(index)).toBe(true);
       expect(index).toBeGreaterThanOrEqual(0);
-      expect(index).toBeLessThan(cube.positions.length);
+      expect(index).toBeLessThan(cube.vertices.length);
     }
   });
 
   it("gera malha fechada: cada aresta pertence a exatamente duas faces", () => {
-    const cube = evaluateCube(unitCubeRecipe);
+    const cube = expectSuccess(evaluateCube(unitCubeRecipe));
     const usage = new Map<string, number>();
 
     for (const face of cube.faces) {
@@ -156,24 +163,39 @@ describe("evaluateCube", () => {
 
     expect(recipe.dimensions).toEqual([2, 3, 4]);
   });
-});
 
-describe("validateCubeRecipe", () => {
-  it("aceita receita cube com dimensões positivas", () => {
-    expect(validateCubeRecipe(unitCubeRecipe).ok).toBe(true);
+  const invalidRecipes: readonly (readonly [string, CubeRecipe, string])[] = [
+    ["dimensão zero", { kind: "cube", dimensions: [0, 1, 1] }, "recipe.dimensions"],
+    ["dimensão negativa", { kind: "cube", dimensions: [1, -1, 1] }, "recipe.dimensions"],
+    ["dimensão não finita", { kind: "cube", dimensions: [1, Number.NaN, 1] }, "recipe.dimensions"],
+    [
+      "dimensão acima do limite",
+      { kind: "cube", dimensions: [1_000_001, 1, 1] },
+      "recipe.dimensions",
+    ],
+    [
+      "underflow de halfDimension",
+      { kind: "cube", dimensions: [Number.MIN_VALUE, 1, 1] },
+      "recipe.dimensions",
+    ],
+  ];
+
+  it.each(invalidRecipes)("rejeita %s", (_label, recipe, fieldPath) => {
+    expect(evaluateCube(recipe)).toMatchObject({
+      success: false,
+      code: "INVALID_INPUT",
+      fieldPath,
+    });
   });
 
-  it("rejeita kind desconhecido, dimensão zero e valores não finitos", () => {
-    expect(validateCubeRecipe({ kind: "sphere", dimensions: [1, 1, 1] })).toMatchObject({
-      ok: false,
-      diagnostic: { code: "INVALID_INPUT", path: "recipe.kind" },
+  it("rejeita receita externa com kind desconhecido", () => {
+    expect(evaluateCube(externalRecipe({ kind: "sphere", dimensions: [1, 1, 1] }))).toMatchObject({
+      success: false,
+      fieldPath: "recipe.kind",
     });
-    expect(validateCubeRecipe({ kind: "cube", dimensions: [0, 1, 1] })).toMatchObject({
-      ok: false,
-      diagnostic: { path: "recipe.dimensions" },
+    expect(evaluateCube(externalRecipe(null))).toMatchObject({
+      success: false,
+      fieldPath: "recipe",
     });
-    expect(
-      validateCubeRecipe({ kind: "cube", dimensions: [1, Number.POSITIVE_INFINITY, 1] }),
-    ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_INPUT" } });
   });
 });
