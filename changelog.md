@@ -235,3 +235,16 @@
 - `tests/integration/save-open-commands.test.ts` F-14 (memory adapter): comparação de bytes ZIP brutos re-encodados na assertion (flake de DOS mod-time fflate 2s) substituída por canonical digest + manifest + conteúdo canônico via decodeMixer3d — alinhado a storage-and-security.md/fixtures README. Intenção preservada (IO failure preserva arquivo anterior; overwrite corrupto falha decode/digest). Auditoria: única comparação flaky; demais são capture-once/determinísticas.
 ### Verification
 - Revisão independente Qwen4-Max XHigh APPROVED, zero findings (reviews/MIX-016.md); mecanismo do flake reproduzido empiricamente. PR #13 merged; `npm run check` ×3 (incl. sob carga) exit 0, 47 arquivos/593 testes; arquivo ×5 exit 0 sem flake. Test-only, sem mudança de produção/contrato/config/dep.
+
+## 2026-12-02 — MIX-009 MCP stdio server, host grants e paridade real SDK client (merged)
+### Added
+- `src/automation/mcp` (mcp-host, mcp-server, mcp-tools): servidor MCP stdio local (ADR-006) — low-level Server + StdioServerTransport + CfWorkerJsonSchemaValidator override (sem zod/ajv diretos; autoridade única de schema). 8 tools (list/describe/execute/query + 4 preview tool.*) sobre o MESMO dispatcher/registry inalterado; inputSchema = envelope canônico $defs/request inalterado.
+- `src/entries/mcp.ts` + `npm run agent:mcp`; uma conexão = uma identidade injetada pelo host (default read-only document.read; opt-in write/save/open via argv; grant store mutável → revoke efetivo no próximo dispatch via auth-before-cache). stdout protocol-only, stderr logs; transport maxBufferSize 1 MiB, cap 256 KiB do dispatcher autoridade.
+- Extração compartilhada: composeCliPorts + registerJsonLoadHook → `src/automation/host/`; kindGate → `src/automation/kind-gate.ts` (puro, compartilhado CLI+MCP). Comportamento/testes CLI byte-idênticos (52 testes).
+- 22 testes MCP novos (protocol 11, client 8, parity 3); F-16 real SDK client + F-17 full parity três drivers.
+### Changed
+- D-M9-1: tsconfig.browser exclude += módulos Node-only mcp/host (espelha node.ts; kind-gate/cli incluídos). D-M9-2: 6 eslint-disable no-deprecated escopados+justificados (ADR-006; McpServer zod-typed rejeitado). vite guard += entry mcp. ADR-006 metadata licença corrigida (json-schema-typed BSD-2-Clause, F01). mcp.md cosmetics (F04).
+### Verification
+- Revisão independente Qwen4-Max XHigh APPROVED, sem findings bloqueantes (reviews/MIX-009.md); paridade três drivers reproduzida independentemente; 4 INFO não bloqueantes.
+- PR #14 merged; `npm ci` + `npm run check` exit 0 na main `39eb050`: **50 arquivos/615 testes**; e2e 6 passed. Install gates: npm ls dedupe (sdk 1.32.2/cfworker 4.1.7/zod 4.6.7 cópia única), license sweep 97 pkgs sem GPL, npm audit 0, dist grep SDK/node 0. **F-16 + F-17 completo aceitos. Funcionalidade core v0.1 completa (F-01..F-19 + F-22).**
+- NOT RUN honestos: IDE integration não claimada (só smoke subprocess); export/job/evidence/bridge não anunciados; host config produção follow-up; SDK Server deprecation forward-compat (pin exato + re-verificação em upgrade).

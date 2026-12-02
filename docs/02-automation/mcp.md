@@ -63,7 +63,7 @@ Paridade real com cliente SDK (G4), sem normalização autoral, tamper-sensitive
 - **In-process linked pair:** `Client` + `InMemoryTransport.createLinkedPair()` contra o server composto pelo entry (`createMcpServerFromHostConfig`), identities owner + readOnly. O harness observa `readState` do dispatcher owner para `canonicalJson` por passo e `finalState` (`project.getSummary` **não** tem digest — schema inalterado). Responses inteiras + expectations do fixture comparadas ao dispatcher direto (harness MIX-007).
 - **Smoke stdio subprocess:** `StdioClientTransport` spawnando `node src/entries/mcp.ts` (owner; readOnly para o passo denied), replay dos 23 steps com full-response deep-equal vs dispatcher direto; stderr sem erros de host; stdout protocol-only verificado por spawn crudo.
 
-Gates de install (ADR-006 follow-up 1) e resultados reais em `npm run check`/testes MCP — ver handoff MIX-009. Integração com IDE específico só é declarada após smoke real; o smoke stdio subprocess exercised o entry nativo, não um IDE.
+Gates de install (ADR-006 follow-up 1) e resultados reais em `npm run check`/testes MCP — ver handoff MIX-009. Integração com IDE específico só é declarada após smoke real; o smoke stdio subprocess exercitou o entry nativo, não um IDE.
 
 ## Limitações
 - **Débito de forward-compat (SDK):** pin exato `1.32.2`. O `Server` low-level é marcado `@deprecated` pelo vendor em favor de `McpServer` (high-level, zod-typed) — rejeitado por ADR-006 (segunda autoridade de schema). Os 6 usos de `Server` carregam `eslint-disable-next-line @typescript-eslint/no-deprecated` justificado por ADR-006 (ruling D-M9-2; exceção targeted, não global). Em qualquer upgrade do SDK, re-verificar disponibilidade do `Server` low-level + paridade F-16/F-17 (ADR-006 follow-up); o pin exato protege contra remoção silenciosa.
@@ -71,7 +71,7 @@ Gates de install (ADR-006 follow-up 1) e resultados reais em `npm run check`/tes
 - Export/interchange e job/evidence não implementados → não anunciados.
 - Bridge live/Streamable HTTP/SSE não implementados nem anunciados; stdio only.
 - Sem dedup cross-restart; reconnect = sessão fresca.
-- `tsconfig.browser.json` exclui os módulos server-only (entries/mcp, automation/host, automation/mcp) do projeto browser, espelhando `node.ts`/`node-*.ts` ( ruling D-M9-1, mesma natureza de D-M7-2): são inerentemente Node-only (node builtins + SDK stdio). `kind-gate.ts` e `automation/cli/*` permanecem incluídos (puros/isomórficos, ports injetados). A exclusão complementa — não substitui — a guarda Vite (`mixer3d-reject-server-only-modules`), que rejeita SDK/node builtins/entries no bundle browser.
+- `tsconfig.browser.json` exclui os módulos server-only (entries/mcp, automation/host, automation/mcp) do projeto browser, espelhando `node.ts`/`node-*.ts` (ruling D-M9-1, mesma natureza de D-M7-2): são inerentemente Node-only (node builtins + SDK stdio). `kind-gate.ts` e `automation/cli/*` permanecem incluídos (puros/isomórficos, ports injetados). A exclusão complementa — não substitui — a guarda Vite (`mixer3d-reject-server-only-modules`), que rejeita SDK/node builtins/entries no bundle browser.
 
 ## Entrega v0.1
 Registro descobrível, schema runtime, dispatcher, CLI, MCP stdio real (cliente SDK), fixture create primitive + transform + undo + inspect + preview + save/open, erro de revisão e autorização, revogação por grant store do host. Integração com sessão web pareada permanece spike com gate de segurança e compatibilidade. Testar MCP Inspector/cliente real; sem alegar integração com IDE específico até smoke real.

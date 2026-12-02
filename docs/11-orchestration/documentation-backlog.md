@@ -14,7 +14,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Catálogo v0.1 | definido (18 descriptors) | 18 handlers reais (6 queries + 12 commands) aceitos via MIX-004–007; discovery available-only | P0 contínuo |
 | Preview e seleção | definido v0.1 | selection.set + tool.* preview entregues (MIX-006, aceito); gesture/picking e filtros avançados v0.2 | P1 v0.2 |
 | Formato .mixer3d | definido subset v1 | codec ZIP + manifest + fixtures hostis + save/open comandos aceitos (MIX-007 fases 1+2, ADR-005 fflate); OPFS recovery/migrations/browser file adapter em MIX-010+ | P1 MIX-010+ |
-| MCP/CLI/permissions | parcial | CLI + replay + paridade parcial aceitos (MIX-008); ADR-006 aceito (SDK 1.32.2 low-level stdio, sem zod direto); MCP server + real client parity F-16/F-17 em MIX-009; bridge spike MIX-013 | P0 MIX-009/013 |
+| MCP/CLI/permissions | completo (v0.1) | CLI + replay (MIX-008) + MCP stdio server + real client parity F-16/F-17 completo (MIX-009, ADR-006) aceitos; bridge live spike MIX-013 (F-21); host config produção follow-up | P1 MIX-013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |
 | Viewport e rendering | parcial | renderer adapter Three derivado do core + scene cache + render-on-demand + disposal entregues (MIX-010, aceito); overlays/gizmos/navegação interativa/picking v0.2 | P1 v0.2 |
 | Smart Snap/workplane/medidas | parcial | ranking thresholds, hysteresis, exact fixtures | P1 v0.2/v0.4 |

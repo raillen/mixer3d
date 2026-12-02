@@ -140,3 +140,12 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **47 arquivos/593 testes**; e2e 6 passed.
 - MIX-009 (MCP, ADR-006) e MIX-016 (cleanup teste flaky ZIP) em implementação/revisão.
 - v0.1 continua in-progress; MCP/integração/aceite pendentes.
+
+## MIX-009 MCP stdio aceito e integrado — funcionalidade core v0.1 completa — 2026-12-02
+- MIX-009 **accepted**: revisão independente Qwen4-Max XHigh APPROVED em `71d5add` (sem findings bloqueantes; F-16/F-17 full MET, paridade três drivers reproduzida independentemente com real SDK client); merged via PR #14 (`39eb050`). **F-16 + F-17 completo aceitos.**
+- Entregue: servidor MCP stdio local (ADR-006: SDK 1.32.2 low-level Server + CfWorkerJsonSchemaValidator, sem zod/ajv diretos, autoridade única de schema), 8 tools sobre o mesmo dispatcher/registry, entry `mcp.ts` + `npm run agent:mcp`, identidade/grants do host (read-only default, revoke via auth-before-cache), stdout protocol-only, extração compartilhada host/kind-gate (CLI byte-idêntico).
+- F-17 full: três drivers (dispatcher direto / CLI subprocess / MCP real client linked-pair + smoke stdio) sobre os 23 steps — full-response deep-equal + canonicalJson por step + finalState, tamper-sensitive, sem normalização.
+- 22 testes MCP novos; 593 preservados. Install gates: dedupe sdk/cfworker/zod, license sweep 97 pkgs sem GPL, audit 0, guarda browser dist grep 0. D-M9-1 (tsconfig exclude Node-only) + D-M9-2 (6 disables justificados) aplicados.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **50 arquivos/615 testes**; e2e 6 passed.
+- **Funcionalidade core v0.1 completa: F-01 a F-19 + F-22 aceitos.** Restam MIX-011 (integração/a11y/security/perf), MIX-013 (bridge spike, F-21), MIX-014 (gate de aceite v0.1 com Release Verifier). F-20/F-21/F-23/F-24 pendentes.
+- v0.1 continua in-progress até o gate de aceite (MIX-014); não marcar verified sem gates.

@@ -14,7 +14,7 @@ ADR-001 adiou o SDK MCP para MIX-009. MIX-008 (CLI) accepted fornece peças reut
 
 - `@modelcontextprotocol/sdk@1.32.2` (latest, time.modified 2026-10-23), **MIT**, engines node>=18 (repo >=24 satisfaz), unpacked 4.492.221 B.
 - peers: **zod ^3.25||^4.0**, **@cfworker/json-schema ^4.1.1** (4.1.7 existente satisfaz → dedupe).
-- 17 deps regulares: ajv, ajv-formats, zod, zod-to-json-schema (ISC), express, @hono/node-server, hono, cors, raw-body, content-type, express-rate-limit, eventsource, eventsource-parser, jose, pkce-challenge, cross-spawn, json-schema-typed (BSD-3). Licenças MIT/ISC/BSD-3, **sem GPL**. Sweep transitivo profundo + audit = gate de install.
+- 17 deps regulares: ajv, ajv-formats, zod, zod-to-json-schema (ISC), express, @hono/node-server, hono, cors, raw-body, content-type, express-rate-limit, eventsource, eventsource-parser, jose, pkce-challenge, cross-spawn, json-schema-typed (BSD-2-Clause). Licenças MIT/ISC/BSD-2/BSD-3, **sem GPL**. Sweep transitivo profundo + audit = gate de install. (F01 review MIX-009: json-schema-typed@8.0.2 é BSD-2-Clause, não BSD-3; metadata corrigida — ambas permissivas, gate satisfeito, 97 pacotes 0 GPL.)
 - exports subpaths: ./server, ./client, ./validation/*, ./experimental/*. stdio importa node:process → duplamente excluído do bundle browser (guarda + isBuiltin).
 - Protocolo: LATEST 2025-11-25; SUPPORTED [2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07]; DEFAULT_NEGOTIATED 2025-03-26. structuredContent é 2025-06-18+ → sempre emitir text summary.
 - `InMemoryTransport.createLinkedPair()` presente (paridade in-process). `ServerOptions.jsonSchemaValidator` default Ajv (elicitation-only, não tool args) → override com CfWorkerJsonSchemaValidator (./validation/cfworker).
