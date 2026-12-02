@@ -248,3 +248,22 @@
 - Revisão independente Qwen4-Max XHigh APPROVED, sem findings bloqueantes (reviews/MIX-009.md); paridade três drivers reproduzida independentemente; 4 INFO não bloqueantes.
 - PR #14 merged; `npm ci` + `npm run check` exit 0 na main `39eb050`: **50 arquivos/615 testes**; e2e 6 passed. Install gates: npm ls dedupe (sdk 1.32.2/cfworker 4.1.7/zod 4.6.7 cópia única), license sweep 97 pkgs sem GPL, npm audit 0, dist grep SDK/node 0. **F-16 + F-17 completo aceitos. Funcionalidade core v0.1 completa (F-01..F-19 + F-22).**
 - NOT RUN honestos: IDE integration não claimada (só smoke subprocess); export/job/evidence/bridge não anunciados; host config produção follow-up; SDK Server deprecation forward-compat (pin exato + re-verificação em upgrade).
+
+## 2026-12-02 — MIX-013 spike bridge loopback (merged)
+### Added
+- `experiments/bridge/` (bridge-request-gate, bridge-host): spike isolado de viabilidade de bridge local consentido — gate PRÓPRIO Host/Origin/Bearer (opções DNS-rebinding do SDK 1.32.2 deprecated → middleware próprio autoridade), loopback 127.0.0.1, pairing escopado à geração, revogação duas camadas, runner mesma-origem. Herda dispatcher/grants/auth-before-cache de MIX-009.
+- `tests/bridge/` (20 testes F-21: security raw HTTP + real SDK client + Chromium real). `docs/11-orchestration/spikes/MIX-013-bridge.md`. ADR-007 ratificado (lead).
+### Verification
+- Revisão security independente Qwen4-Max XHigh APPROVED (reviews/MIX-013.md); probing independente 59 raw + 7 SDK + 9 browser, 0 falhas. PR #15 merged; check exit 0 (635 testes no baseline do spike). **F-21 aceito êxito parcial evidenciado.** 2 LOW (F01 claim headers duplicados / dead-code defensivo sob Node — NÃO bypass; F02 catch-all sem stderr log) → débito de productionization; claim corrigida no ADR/report.
+- NOT RUN: HTTPS público→localhost (mixed content/PNA), GUI real, SSE, DNS-rebinding domínio real, rate limits/queues, host config/consent/token produção. Bridge NÃO integrado; stdio único transporte anunciado; fallback stdio + runner mesma-origem.
+
+## 2026-12-02 — MIX-011 evidência integração/security/a11y/perf (merged)
+### Added
+- `tests/integration/security-regression.test.ts` (5 testes): injeção de grants/capabilities/clientIdentifier/host no payload MCP envelope+arguments e CLI → INVALID_INPUT, sem mutação/escalação (gap real coberto).
+- `tests/accessibility/manual-focus.spec.ts` (4 testes): modal inert/focus restore, keyboard authoring, Ctrl+Z isTyping guard, focus-visible, Ctrl+S via dispatcher.
+- `tests/perf/` (benchmark SwiftShader + artifact): idle 0 RAF, input→feedback latency p50/p95, frame schedule, heap aproximação. `docs/09-delivery/v0.1-evidence.md` (evidência completa + docs audit + CI proposta).
+### Verification
+- Revisão independente Qwen4-Max XHigh APPROVED (reviews/MIX-011.md); todos os gates re-executados + probes security/MCP/link independentes. PR #16 merged; `npm run check` exit 0 na main `ca35948`: **53 arquivos/640 testes**; e2e 10 passed; axe 0. **F-20 aceito** (perf honesto, GPU real NOT RUN). **F-23 aceito** (D1–D7 válidos, sem drift). 4 LOW/INFO (F01 suplementos auditoria D8+, F02 link-check command, F03 Run1 log, F04 CI YAML guard) → lead-owned fixes.
+- NOT RUN/blocked: CI workflow publication (token sem scope workflow), GPU real, NVDA/Orca, FSA picker real, Lighthouse, WCAG, Firefox/WebKit, IDE real, leak/load corpus.
+### Docs
+- Lead: ADR-007 ratificado; labels obsoletos D1–D8 corrigidos (contratos/catalog/semantics/dispatcher/mathematics-api/READMEs/roadmap checklist); claim headers duplicados spike corrigida; link-check command + CI YAML guard fail-closed registrados; ADR index atualizado (004–007).

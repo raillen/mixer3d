@@ -149,3 +149,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **50 arquivos/615 testes**; e2e 6 passed.
 - **Funcionalidade core v0.1 completa: F-01 a F-19 + F-22 aceitos.** Restam MIX-011 (integração/a11y/security/perf), MIX-013 (bridge spike, F-21), MIX-014 (gate de aceite v0.1 com Release Verifier). F-20/F-21/F-23/F-24 pendentes.
 - v0.1 continua in-progress até o gate de aceite (MIX-014); não marcar verified sem gates.
+
+## MIX-011 evidência de integração + MIX-013 spike bridge aceitos — 2026-12-02
+- MIX-011 **accepted** (PR #16, `ca35948`): evidência integração/security/a11y/perf; revisão XHigh APPROVED. **F-20 aceito** (perf real honesto SwiftShader, idle 0 RAF, latência input medida, sem metas inventadas; GPU real NOT RUN). **F-23 aceito** (auditoria docs D1–D7 + suplementos, sem drift de comportamento). Security regression: gap grants-never-payload coberto (5 testes de injeção). A11y manual-focus (4 testes). 640 testes/53 arquivos; e2e 10.
+- MIX-013 **accepted** (PR #15): spike bridge loopback; revisão security XHigh APPROVED. **F-21 aceito como êxito parcial evidenciado** (ADR-007): defesas próprias Host/Origin/token provadas (reviewer 59 raw+7 SDK+9 browser probes, 0 falhas); loopback isolado, revoke/geração/sessão, sem CORS, paridade SDK real, Chromium same-origin/cross-origin. HTTPS público NOT RUN; fallback stdio + runner mesma-origem. Bridge NÃO integrado/anunciado.
+- Lead ratificou ADR-007 e corrigiu labels obsoletos (D1–D8) + claim de headers duplicados (F01 spike).
+- **F-01 a F-23 aceitos.** Resta F-24 (release readiness) via MIX-014 gate de aceite com Release Verifier Qwen4-Max XHigh.
+- v0.1 continua in-progress até MIX-014; não marcar verified sem o gate.

@@ -12,7 +12,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1–#14 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`; MIX-008 `64d8b4f`; MIX-010 `332402a`; MIX-016 `f33dfcd`; MIX-009 `39eb050`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (50 arquivos/615 testes); e2e 6 passed. **F-01 a F-19 + F-22 aceitos — funcionalidade core v0.1 completa.**
+- PR #1–#16 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`; MIX-008 `64d8b4f`; MIX-010 `332402a`; MIX-016 `f33dfcd`; MIX-009 `39eb050`; MIX-013 `c83d436`; MIX-011 `ca35948`. Main local sincronizada; `npm run check` pós-integração exit 0 (53 arquivos/640 testes); e2e 10 passed. **F-01 a F-23 aceitos (F-21 êxito parcial) — v0.1 funcionalmente completa + evidência.** Resta F-24 (MIX-014).
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
@@ -30,8 +30,9 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-009 | **accepted / merged PR #14** | `task/mix-009-mcp-stdio` | `e8185a9` (original `3b43a82`) | commit `71d5add`; revisão xhigh APPROVED sem findings bloqueantes (reviews/MIX-009.md); F-16/F-17 completo aceitos (paridade três drivers); D-M9-1/D-M9-2 aplicados; 4 INFO registrados (F01/F04 corrigidos pelo lead) |
 | MIX-010 | **accepted / merged PR #12** | `task/mix-010-browser-editor` | `0414454` (original `4f32dcb`) | commits `5326797` + `d2fde68`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-010.md); F-18/F-19 aceitos; R2-F01 INFO + flake ZIP (MIX-016) registrados |
 | MIX-016 | **accepted / merged PR #13** | `task/mix-016-zip-test-cleanup` | `332402a` | commit `95ecad1` (test-only digest+manifest); revisão xhigh APPROVED zero findings (reviews/MIX-016.md); flake ZIP resolvido, auditoria completa |
-| MIX-011 | evidência implementada + rebased — revisão independente em curso | `task/mix-011-integration-evidence` | `f460ea3` (original `abbaad3`) | commit rebased `1326845` (6 arquivos, 5 security-regression + 4 manual-focus + perf; 620 total/51 arquivos; e2e 10); todos os gates executados PASS; F-20 perf honesto (SwiftShader); F-23 docs audit 7 LOW drift (D1-D7 lead-owned) + O1; reviewer-mix011 (xhigh) em curso |
-| MIX-013 | spike implementado + rebased — revisão security em curso | `task/mix-013-bridge-spike` | `53c55cc` (original `abbaad3`) | commit rebased `b1201ad` (5 arquivos, 20 testes F-21; 635 total/52 arquivos); conclusão PARTIAL-WITH-CAVEATS (loopback + same-origin provados; HTTPS público NOT RUN); gate próprio Host/Origin/token (SDK deprecated options não usadas); ADR-007 draft entregue; reviewer-mix013 (xhigh security) em curso |
+| MIX-011 | **accepted / merged PR #16** | `task/mix-011-integration-evidence` | `f460ea3` (original `abbaad3`) | commit `1326845`; revisão xhigh APPROVED (reviews/MIX-011.md); F-20/F-23 aceitos; 4 LOW/INFO lead-owned (D8+ suplementos, link-check command, CI YAML guard) |
+| MIX-013 | **accepted / merged PR #15** | `task/mix-013-bridge-spike` | `53c55cc` (original `abbaad3`) | commit `b1201ad`; revisão security xhigh APPROVED (reviews/MIX-013.md); F-21 êxito parcial evidenciado; ADR-007 ratificado; F01/F02 débito productionization |
+| MIX-014 | ready a liberar (deps 011/012/013 aceitas) | a criar | a fixar | gate de aceite v0.1 (F-24 release readiness); Release Verifier Qwen4-Max XHigh; todos os gates F revisados, riscos/not-run explícitos |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -102,7 +103,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar handoffs de implementer-mix011 (evidência F-20/F-23) e implementer-mix013 (spike F-21) → revisões independentes xhigh → correções/findings delimitados → merges → F-20/F-21/F-23 aceitos (spike negativo evidenciado é aceitável).
-2. MIX-014 gate de aceite v0.1 com Release Verifier Qwen4-Max XHigh: todos os gates F revisados (F-01..F-24), riscos/not-run explícitos, evidência executada, F-24 release readiness. Não marcar verified sem gates.
+1. Lead docs-correction pass: D1–D8 (labels obsoletos contratos/catalog/semantics/dispatcher/mathematics-api/READMEs/roadmap checklist) + F02 (link-check command) + F04 (CI YAML guard fail-closed) + O1 (node entry para agents) + claim headers duplicados spike (F01). ADR index 004–007.
+2. Liberar MIX-014 (gate de aceite v0.1, F-24) com Release Verifier Qwen4-Max XHigh: revisar todos os gates F-01..F-24, evidência executada, riscos/not-run explícitos, release readiness. Não marcar v0.1 verified sem o gate.
 3. Após v0.1 verified: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-017 com Architect para contratos incompletos.
 4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
