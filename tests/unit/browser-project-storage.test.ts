@@ -222,4 +222,17 @@ describe("sanitizeFileName", () => {
     const long = "x".repeat(200);
     expect(sanitizeFileName(long).length).toBeLessThanOrEqual(128);
   });
+
+  it("F01: nome longo COM sufixo preserva a extensão dentro de 128 caracteres", () => {
+    const result = sanitizeFileName("x".repeat(121) + ".mixer3d");
+    expect(result.length).toBeLessThanOrEqual(128);
+    expect(result.endsWith(".mixer3d")).toBe(true);
+    const hostile = sanitizeFileName("a/".repeat(80) + "b\\c\u0000d".repeat(40) + ".mixer3d");
+    expect(hostile.length).toBeLessThanOrEqual(128);
+    expect(hostile.endsWith(".mixer3d")).toBe(true);
+    for (const character of '/\\:*?"<>|') {
+      expect(hostile.includes(character)).toBe(false);
+    }
+    expect(Array.from(hostile).every((c) => (c.codePointAt(0) ?? 0) > 0x1f)).toBe(true);
+  });
 });

@@ -170,10 +170,9 @@ export function sanitizeFileName(name: string): string {
     .replace(/^\.+/, "");
   const base = cleaned.length === 0 ? "projeto" : cleaned;
   const suffix = ".mixer3d";
-  // Trunca o base para o nome FINAL caber em 128 caracteres com o sufixo.
-  return base.endsWith(suffix)
-    ? base.slice(0, 128)
-    : `${base.slice(0, 128 - suffix.length)}${suffix}`;
+  // F01: reserva o sufixo nos DOIS casos — stem truncado para o nome FINAL caber em 128.
+  const stem = base.endsWith(suffix) ? base.slice(0, -suffix.length) : base;
+  return `${stem.slice(0, 128 - suffix.length)}${suffix}`;
 }
 
 /** Erros sem paths sensíveis: operação + nome do erro; NotAllowed/Security → PERMISSION_DENIED. */

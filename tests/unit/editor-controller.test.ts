@@ -19,6 +19,7 @@ interface RecordedController {
   readonly controller: EditorController;
   readonly requests: Record<string, unknown>[];
   readonly storage: ProjectStorage;
+  readonly dispatcher: CommandDispatcher;
 }
 
 function createRecordedController(
@@ -27,10 +28,14 @@ function createRecordedController(
     confirmDirty?: boolean;
     prepareSaveTarget?: (suggestedName: string) => Promise<string | null>;
     prepareOpenTarget?: () => Promise<string | null>;
+    identifierQueues?: Readonly<Record<string, readonly string[]>>;
   } = {},
 ): RecordedController {
   const harness = createStorageHarness({
     ...(options.storage !== undefined ? { storage: options.storage } : {}),
+    ...(options.identifierQueues !== undefined
+      ? { identifierQueues: options.identifierQueues }
+      : {}),
     confirmDirtyReplacement: () => options.confirmDirty ?? false,
   });
   const requests: Record<string, unknown>[] = [];
@@ -56,7 +61,7 @@ function createRecordedController(
       return `request-${requestCount}`;
     },
   });
-  return { controller, requests, storage: harness.storage };
+  return { controller, requests, storage: harness.storage, dispatcher: harness.dispatcher };
 }
 
 /** O refresh pós-ação despacha queries; localiza o request do comando pelo identifier. */
@@ -321,4 +326,41 @@ describe("editor controller — ações via dispatcher", () => {
     });
     expect(controller.getState().diagnostics.length).toBe(1);
   });
+
+  it("F02: warning de truncamento do outliner sobrevive APÓS uma ação (merge de diagnósticos)", () => {
+    // Filas vazias: o gerador determinístico produz IDs únicos para 501 objetos.
+    const { controller, dispatcher } = createRecordedController({ identifierQueues: {} });
+    dispatcher.dispatch("owner", {
+      commandIdentifier: "project.create",
+      schemaVersion: 1,
+      requestIdentifier: "setup-create",
+      arguments: { name: "Projeto grande", units: "meters" },
+    });
+    // 501 objetos via dispatcher direto: um único refresh do controller depois.
+    for (let index = 0; index < 501; index += 1) {
+      const snapshot = dispatcher.readState().document;
+      const response = dispatcher.dispatch("owner", {
+        commandIdentifier: "object.createPrimitive",
+        schemaVersion: 1,
+        requestIdentifier: `setup-cube-${index}`,
+        documentIdentifier: snapshot?.document.identifier,
+        expectedRevision: snapshot?.revision,
+        arguments: { name: `Cubo ${index}`, kind: "cube", dimensions: [1, 1, 1] },
+      });
+      expect(response.status, `index ${index}: ${JSON.stringify(response.diagnostics)}`).toBe(
+        "applied",
+      );
+    }
+    const firstIdentifier = dispatcher.readState().document?.document.objects[0]?.identifier ?? "";
+    controller.selectObject(firstIdentifier);
+    const state = controller.getState();
+    expect(state.statusMessage).toBe("Seleção atualizada.");
+    expect(state.objects.length).toBe(500);
+    expect(
+      state.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.code === "RESOURCE_LIMIT" && diagnostic.message.includes("truncado"),
+      ),
+    ).toBe(true);
+  }, 30_000);
 });

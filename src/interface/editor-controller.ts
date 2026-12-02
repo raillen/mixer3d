@@ -245,8 +245,13 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
 
   function publishOutcome(response: CommandResponse, appliedMessage: string): void {
     const firstDiagnostic = response.diagnostics[0];
+    // F02: merge (não replace) — warnings do refresh (ex.: truncamento do outliner)
+    // sobrevivem ao outcome da ação; Problems é persistente por contrato.
+    const diagnostics = [...state.diagnostics, ...response.diagnostics].slice(
+      -DIAGNOSTIC_DISPLAY_CAP,
+    );
     if (response.status === "rejected" && firstDiagnostic?.code === "CANCELLED") {
-      patch({ statusMessage: "Ação cancelada.", diagnostics: response.diagnostics, busy: false });
+      patch({ statusMessage: "Ação cancelada.", diagnostics, busy: false });
       return;
     }
     const statusMessage =
@@ -257,7 +262,7 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
           : response.status === "cancelled"
             ? "Ação cancelada."
             : `Ação rejeitada (${firstDiagnostic?.code ?? "ERRO"}): ${firstDiagnostic?.message ?? "sem diagnóstico."}`;
-    patch({ statusMessage, diagnostics: response.diagnostics, busy: false });
+    patch({ statusMessage, diagnostics, busy: false });
   }
 
   function runSyncAction(

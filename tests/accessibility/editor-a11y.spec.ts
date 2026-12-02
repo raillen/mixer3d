@@ -28,10 +28,8 @@ async function analyze(page: Page, label: string): Promise<void> {
       2,
     ),
   );
-  const blocking = results.violations.filter(
-    (violation) => violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(blocking, `axe serious/critical em ${label}`).toEqual([]);
+  // F03: gate em TODAS as severidades — mantém a claim documentada "0 violações".
+  expect(results.violations, `axe violations (quaisquer severidades) em ${label}`).toEqual([]);
 }
 
 test.beforeEach(async ({ page }) => {
