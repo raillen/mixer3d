@@ -95,3 +95,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - F01 (LOW, contagens pré-rebase no doc do domínio) reconciliado pelo lead na integração. Débito registrado: census guard anti-`$dynamicRef` atribuído a MIX-005.
 - MIX-005 (writer serializado, patches, histórico, eventos, dedup) **liberado** com [ADR-004](docs/11-orchestration/decisions/adr-004-history-dedup-transport-limits.md) aceito (limites de history/dedup/request); baseline `62fcadb`, branch `task/mix-005-writer-history`. Coordenação de handlers com MIX-006 registrada.
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **20 arquivos/285 testes**. v0.1 continua in-progress.
+
+## MIX-005 writer/histórico aceito e integrado — 2026-12-02
+- MIX-005 **accepted**: revisão independente Qwen4-Max XHigh APPROVED em `9560453` (41 probes hostis; overrides do subset verificados como delta exato dos steps excluídos; keep-and-reject por geração aceito; dispatcher coeso) + rodada corretiva F01/F02 re-verificada APPROVED em `29c996d` (extensão engine autorizada, confinada e behavior-preserving); merged via PR #7 (`4120e9f`). F-06/F-07/F-08/F-09/F-12 aceitos.
+- Entregue: pipeline serializado single-writer, patches discriminados, undo/redo, ChangeSets pós-commit, dedup LRU por geração com auth antes do cache, 5 handlers reais de mutação, replay subset de 13 steps, limites ADR-004 testados nas fronteiras, byte cost medido (352/204 B).
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **27 arquivos/345 testes**.
+- MIX-006 (selection/preview) e MIX-007 fase 1 (codec ZIP nativo, [ADR-005](docs/11-orchestration/decisions/adr-005-zip-dependency.md) fflate) **liberados em paralelo** com ownership disjunto; MIX-007 fase 2 (save/open comandos) após MIX-006. Baseline `4120e9f`.
+- v0.1 continua in-progress; CLI/MCP/browser/storage-comando pendentes.

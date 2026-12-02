@@ -142,3 +142,18 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh **APPROVED** em `c4069e7`: proveniência re-fetch (8 URLs, hashes conferidos) + reconstrução mecânica do bundle; 24/24 probes de vacuidade; 40 testes de probe; integridade do rebase por cmp de diffs; 120 testes preservados byte-idênticos.
 - PR #6 merged; `npm ci` + `npm run check` exit 0 na main `62fcadb`: **20 arquivos/285 testes**. Bundle delta 0,00 kB vs baseline; guarda de build passa; `npm audit` 0 vulnerabilidades. F-05 aceito.
+
+## 2026-12-02 — MIX-005 writer serializado, histórico e pipeline (merged)
+### Added
+- `src/application/transactions`: pipeline de despacho single-writer (cap 256 KiB pré-parse, ordem auth/dedup/stale/schema/semântica, validação de candidato+output antes do commit, no-op, commit atômico, ChangeSet pós-commit, response validada), cache de dedup LRU por geração (1024/4 MiB, auth revalidada antes do cache, fingerprint canonical injetivo), canonicalJsonString (espelho D2 para não-documentos).
+- `src/application/history`: patches discriminados addObjectWithGeometry/replaceObjectTransform, apply/invert puros, undo/redo (+1 revision, sanitize selection, sem auto re-select), byte-cost accounting (64 MiB + 10.000 entradas; overflow RESOURCE_LIMIT + NEEDS_CONFIRMATION, nunca descarte silencioso).
+- `src/application/events`: ChangeSet imutável ordenado; subscriber falho não desfaz commit.
+- `src/application/commands/handlers`: 5 mutações reais (project.create, object.createPrimitive, object.transform, history.undo/redo); composição additive no registry (MIX-004 preservado).
+- 60 testes novos (replay subset 13 steps F-06..F-09/F-12, limites ADR-004 fronteiras exatas, census guard, fidelidade canônica `__proto__`, boundary de exceção de query).
+- [ADR-005](docs/11-orchestration/decisions/adr-005-zip-dependency.md) (accepted): fflate (MIT, zero transitivos) para o codec ZIP nativo; gates de verificação em MIX-007.
+### Changed
+- Extensão engine autorizada (corretiva F02): `canonical-json.ts` usa `Object.fromEntries` para preservar own keys `__proto__` (D2 uniforme; canonicalização de documentos válidos string-equal ao fixture).
+- Pacotes MIX-006 (liberado) e MIX-007 (fase 1 liberada, fase 2 após 006) com ownership disjunto; matriz de aceitação F-06/F-07/F-08/F-09/F-12 aceita.
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `9560453` (41 probes; subset overrides = delta exato; geração keep-and-reject aceito; dispatcher coeso) e re-verification APPROVED `29c996d` (41/41 probes, extensão engine confinada).
+- PR #7 merged; `npm ci` + `npm run check` exit 0 na main `4120e9f`: **27 arquivos/345 testes**. Byte cost medido independentemente (352/204 B). Replay completo 23 steps honestamente NOT RUN (MIX-006/007).

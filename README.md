@@ -2,7 +2,7 @@
 
 Estúdio 3D web, local-first, de modelagem, texturização e animação de assets para jogos. Inspirado na filosofia de edição assistida do Petunia3D e na experiência procedural do CraftSuite.
 
-**Estado:** fundação em andamento. MIX-001 (bootstrap) aceito com ressalvas de CI; MIX-002 (kernel matemático/cube), MIX-003 (Document/Session/canonicalização, [doc](docs/01-engine/document.md)), MIX-015 (cleanup), MIX-012 (spike half-edge, ADR-002) e MIX-004 (registry de comandos + validação runtime, [doc](docs/02-automation/command-system.md), ADR-003) **accepted e merged** via PRs #2–#6 com revisões independentes APPROVED. MIX-005 (writer serializado, histórico, dedup; ADR-004) em implementação. CLI, MCP, persistência e UI de edição ainda não implementados. v0.1 continua in-progress.
+**Estado:** fundação em andamento. MIX-001 (bootstrap) aceito com ressalvas de CI; MIX-002 (kernel matemático/cube), MIX-003 (Document/Session/canonicalização, [doc](docs/01-engine/document.md)), MIX-015 (cleanup), MIX-012 (spike half-edge, ADR-002), MIX-004 (registry + validação runtime, [doc](docs/02-automation/command-system.md), ADR-003) e MIX-005 (writer serializado, histórico, dedup, pipeline; ADR-004) **accepted e merged** via PRs #2–#7 com revisões independentes APPROVED. MIX-006 (selection/preview) e MIX-007 fase 1 (codec ZIP nativo, ADR-005) em implementação paralela. CLI, MCP, persistência-comando e UI de edição ainda não implementados. v0.1 continua in-progress.
 
 ## Requisitos e comandos
 

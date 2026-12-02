@@ -12,7 +12,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`; PR #5 (MIX-012) merged `8422f91`; PR #6 (MIX-004) merged `62fcadb`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (20 arquivos/285 testes).
+- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`; PR #5 (MIX-012) merged `8422f91`; PR #6 (MIX-004) merged `62fcadb`; PR #7 (MIX-005) merged `4120e9f`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (27 arquivos/345 testes).
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
@@ -22,7 +22,9 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
 | MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
 | MIX-004 | **accepted / merged PR #6** | `task/mix-004-command-registry` | `6381518` (original `f1ea1ea`) | commit `c4069e7`; revisão xhigh APPROVED (reviews/MIX-004.md); F-05 aceito; F01 reconciliado pelo lead |
-| MIX-005 | correções entregues — re-revisão em curso | `task/mix-005-writer-history` | `0ae2ab7` (original `62fcadb`) | fix commit `29c996d` (F01/F02 + extensão engine autorizada; 345 testes); reviewer-mix005 re-verificando; merge após APPROVED |
+| MIX-005 | **accepted / merged PR #7** | `task/mix-005-writer-history` | `0ae2ab7` (original `62fcadb`) | commits `9560453` + `29c996d`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-005.md); F-06/07/08/09/12 aceitos |
+| MIX-006 | in-progress | `task/mix-006-selection-preview` | `4120e9f` | implementer-mix006 (qwen4-max high): selection.set/get, tool.* preview, history.get; replay subset 21 steps; dono de transactions/editor/commands |
+| MIX-007 fase 1 | in-progress | `task/mix-007-native-storage` | `4120e9f` | implementer-mix007 (qwen4-max high): codec ZIP v1 + ports memory/Node + testes hostis (ADR-005 fflate); dono de infrastructure/storage; fase 2 (save/open comandos) após MIX-006 |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -32,6 +34,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - `/home/raillen/Documentos/Projetos/mixer3d-mix015` — MIX-015.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix004` — MIX-004.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix005` — MIX-005.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix006` — MIX-006.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix007` — MIX-007.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
 
 ## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
@@ -48,6 +52,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - PR por tarefa; merge somente após gate (testes + revisão Qwen4-Max XHigh APPROVED no commit exato); sem force push; integrar sequencialmente e reexecutar testes após integração.
 - Após merges, reconciliar contagens de testes e menções cruzadas em `docs/01-engine/geometry.md` e `document.md` (cada branch reporta contagens locais; integração muda os totais).
 - package.json/lockfile compartilhado entre MIX-012 (devDep spike) e MIX-004 (dep validador): mergear MIX-012 antes; se main avançar, rebase local da branch MIX-004 antes do push + `npm install` para reconciliar lockfile + reexecutar check; revisão cobre o commit final.
+- **Ownership MIX-006 × MIX-007 (paralelo):** MIX-006 dono de `src/application/transactions|commands|queries/**`, `src/editor/**`, `docs/02-automation/command-system.md`; MIX-007 fase 1 dono de `src/infrastructure/storage/**`, testes de formato, `package.json`/lock (fflate), `docs/07-platform/local-first.md`. Disjuntos. Integração: MIX-006 antes; MIX-007 fase 2 (save/open + lifecycle extension + registry wiring) após MIX-006 accepted, com baseline atualizado e rebase se necessário.
 
 ## Bloqueios e pendências
 - CI não publicado: token sem escopo `workflow` (intervenção humana necessária para publicar workflow).
@@ -60,6 +65,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - **D-M4-1a ratificado** (2026-12-02): bundle do meta-schema 2020-12 substitui `{"$dynamicRef":"#meta"}` por `{"$ref":"<root $id>"}` (cfworker 4.1.7 ignora `$dynamicRef` silenciosamente; equivalência válida somente com bundle como root de validação). Condições: teste de controle permanente anti-vacuidade, proveniência completa (sha256/regras/argumento), constraint root-only documentada, schemas do contrato não podem usar `$dynamicRef` até reavaliação do validador. Achado adicional: 4.1.7 asserta formats uri/uri-reference/regex por default.
 - MIX-005: limites de history/dedup com defaults propostos em ADR-003; fixar em ADR próprio na liberação do pacote.
 - **ADR-004 aceito** (2026-12-02): limites vinculantes de history (64 MiB canônicos + 10.000 entradas; overflow RESOURCE_LIMIT + NEEDS_CONFIRMATION), dedup (1.024 entradas E 4 MiB, LRU, por geração, auth antes do cache, fingerprint canonicalJson) e request (256 KiB antes de parse). Gate de medição do byte cost obrigatório no handoff de MIX-005.
+- **ADR-005 aceito** (2026-12-02): fflate (MIT, zero transitivos) para codec ZIP nativo; versão exata pinada na execução de MIX-007 com gates (npm view license/deps, audit, bundle delta, guarda). SHA-256 por porta injetada (Node crypto / WebCrypto futuro / memory teste).
 
 ## Débitos técnicos registrados (não bloqueantes)
 - MIX-002-R2-F01/R2-F02: **resolvidos** por MIX-015 (merged PR #4). R2-F03 (`-0`): **resolvido** por MIX-003 (canonicalJson + teste).
@@ -69,7 +75,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar handoff de implementer-mix005 → revisão independente xhigh → correções → PR/merge → check pós-integração.
-2. Após MIX-005 aceito: liberar MIX-006 (selection/preview) e MIX-007 (storage) em paralelo (write scopes disjuntos; coordenação de handlers registrada nos pacotes).
-3. Seguir DAG: 008 (CLI) após 006+007; 009 (MCP) após 008; 010 (browser) após 006+007; 011/013; 014 gate v0.1 com Release Verifier Qwen4-Max XHigh.
+1. Coletar handoffs de implementer-mix006 e implementer-mix007 (fase 1) → revisões independentes xhigh → correções → PR/merge MIX-006 → check → liberar MIX-007 fase 2 (save/open) sobre main atualizada → revisão → merge.
+2. Após 006+007 aceitos: liberar MIX-008 (CLI replay) e MIX-010 (browser shell) — 010 depende de 006+007; 008 depende de 006+007. MIX-009 (MCP) após 008.
+3. Seguir DAG: 011 (integração/a11y/security/perf) após 009+010; 013 (bridge spike) após 009+010; 014 gate v0.1 com Release Verifier Qwen4-Max XHigh.
 4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.

@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-004/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `62fcadb`, 20 arquivos/285 testes). Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-06/F-07/F-08/F-09/F-12 (MIX-005) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-004/MIX-005/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `4120e9f`, 27 arquivos/345 testes). F-10/F-11 (preview/selection) pendentes de MIX-006; F-13/F-14/F-15 (storage) pendentes de MIX-007. Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -9,13 +9,13 @@ Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004) e F-
 | F-03 | Cube default | 8 vértices, 12 edges, 6 faces, 12 tris; outward normals | unit fixture — executado em MIX-002 (`tests/unit/cube-fixture.test.ts`, `tests/unit/cube.test.ts`, `tests/unit/engine-node.test.ts`); aceito com verificação independente APPROVED |
 | F-04 | Document invariants | ID duplicado, missing geometry, não finito, ciclos rejeitados | negative unit — executado em MIX-003 (`document-fixture.test.ts`, `document-ownership.test.ts`); ciclos impossibilitados por `parentIdentifier: null` no subset; aceito com revisão independente APPROVED |
 | F-05 | Discovery | todos os descriptors v0.1 implementados retornam schema/descrição; ausentes não anunciados | registry test — executado em MIX-004 (`tests/contracts/command-registry.test.ts`, `command-examples.test.ts`); discovery available-only verificado por reviewer independente; aceito |
-| F-06 | Create/transform/undo/redo | revisions 0→1→2→3→4; rev1 e rev3 conteúdo igual, redo igual rev2 | replay digest |
-| F-07 | No-op | revision/history/redo inalterados | contract test |
-| F-08 | Stale/wrong target | rejeição sem alteração em digest/history/events | negative replay |
-| F-09 | Retry | request idêntico replay sem novo commit; ID/payload divergente rejeitado | contract test |
+| F-06 | Create/transform/undo/redo | revisions 0→1→2→3→4; rev1 e rev3 conteúdo igual, redo igual rev2 | replay digest — executado em MIX-005 (foundation-replay subset + probe independente); aceito |
+| F-07 | No-op | revision/history/redo inalterados | contract test — executado em MIX-005 (no-op preserva redo); aceito |
+| F-08 | Stale/wrong target | rejeição sem alteração em digest/history/events | negative replay — executado em MIX-005 (stale/CONFLICT/denied sem efeito); aceito |
+| F-09 | Retry | request idêntico replay sem novo commit; ID/payload divergente rejeitado | contract test — executado em MIX-005 (dedup antes de stale; divergente INVALID_INPUT, inclusive `__proto__` após correção); aceito |
 | F-10 | Preview/cancel | fonte intacta, token scoped, stale commit rejeitado, commit único | integration |
 | F-11 | Selection | ordered deduplicated; active válido; sem revision autoral; invalid selection removida após undo | unit/integration |
-| F-12 | Event order | emit após commit, um evento, subscriber error não desfaz | contract test |
+| F-12 | Event order | emit após commit, um evento, subscriber error não desfaz | contract test — executado em MIX-005 (ChangeSet pós-commit, subscriber falho não desfaz); aceito |
 | F-13 | Save/open | canonical digest igual; revision salva; nova session e history reset | codec + storage fixture |
 | F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture |
 | F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests |
