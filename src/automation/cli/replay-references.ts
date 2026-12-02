@@ -43,7 +43,10 @@ export function resolveFrom(
       if (typeof stepIdentifier !== "string" || typeof pointer !== "string") {
         throw new Error("$from/pointer devem ser strings.");
       }
-      const response = responses[stepIdentifier];
+      // hasOwn (review F03): "constructor"/"toString"/"__proto__" são steps desconhecidos.
+      const response = Object.hasOwn(responses, stepIdentifier)
+        ? responses[stepIdentifier]
+        : undefined;
       if (response === undefined) {
         throw new Error(`$from referencia step desconhecido: "${stepIdentifier}".`);
       }

@@ -75,7 +75,12 @@ export async function runFixtureReplay(
     reportError: (diagnostic) => hostDiagnostics.push(diagnostic),
     hash: ports.hash,
   });
-  const responses: Record<string, CommandResponse> = {};
+  // Null prototype (review F03): stepIdentifier "$from"/"__proto__" vira own key ou
+  // step desconhecido, nunca acesso a Object.prototype; harness frozen mantém o débito.
+  const responses: Record<string, CommandResponse> = Object.create(null) as Record<
+    string,
+    CommandResponse
+  >;
   const steps: ReplayStepResult[] = [];
   let previousFingerprint: string | null = null;
   let previousGeneration = dispatcher.readState().generation;

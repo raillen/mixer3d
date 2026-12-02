@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 // Regressão do item diferido de MIX-004: import attributes `with { type: "json" }
 // sob Vite 8/vitest (este arquivo é transformado pelo vitest) e sob Node nativo
@@ -153,6 +153,56 @@ describe("entry Node nativo — CLI subprocess (stdout JSON, stderr logs, exit c
       expect(existsSync(path.join(rootDirectory, "project.mixer3d"))).toBe(true);
     } finally {
       rmSync(rootDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("hook JSON — whitelist e fallthrough (review MIX-008 F01/F02)", () => {
+  const catalogUrl = pathToFileURL(
+    fileURLToPath(new URL("../../docs/10-contracts/foundation-commands.json", import.meta.url)),
+  ).href;
+
+  it("require() CJS de .json arbitrário no processo do entry não quebra; whitelist sem atributo traduz fielmente", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "mixer3d-cli-hook-"));
+    try {
+      const arbitraryPath = path.join(directory, "arbitrary.json");
+      writeFileSync(arbitraryPath, '{"probe":true}');
+      const probePath = path.join(directory, "probe.mjs");
+      writeFileSync(
+        probePath,
+        [
+          `process.argv.splice(2, 0, "commands", "list");`,
+          `await import(${JSON.stringify(pathToFileURL(entryPath).href)});`,
+          `const { createRequire } = await import("node:module");`,
+          `const require = createRequire(import.meta.url);`,
+          `const data = require(${JSON.stringify(arbitraryPath)});`,
+          `process.stdout.write("CJS_REQUIRE_OK:" + JSON.stringify(data) + "\\n");`,
+          `const catalogModule = await import(${JSON.stringify(catalogUrl)});`,
+          `process.stdout.write("WHITELIST_OK:" + catalogModule.default.catalogVersion + ":" + catalogModule.default.commands.length + "\\n");`,
+        ].join("\n"),
+      );
+      const child = spawnSync(process.execPath, [probePath], { encoding: "utf8", timeout: 60_000 });
+      expect(child.stderr).toBe("");
+      expect(child.status).toBe(0);
+      expect(child.stdout).toContain('CJS_REQUIRE_OK:{"probe":true}');
+      expect(child.stdout).toContain("WHITELIST_OK:1:18");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("import sem atributo de .json fora da whitelist NÃO é interceptado (erro nativo)", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "mixer3d-cli-hook-native-"));
+    try {
+      const otherPath = path.join(directory, "other.json");
+      writeFileSync(otherPath, '{"x":1}');
+      const probePath = path.join(directory, "probe-native.mjs");
+      writeFileSync(probePath, `await import(${JSON.stringify(pathToFileURL(otherPath).href)});\n`);
+      const child = spawnSync(process.execPath, [probePath], { encoding: "utf8", timeout: 60_000 });
+      expect(child.status).not.toBe(0);
+      expect(child.stderr).toContain("ERR_IMPORT_ATTRIBUTE_MISSING");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
     }
   });
 });

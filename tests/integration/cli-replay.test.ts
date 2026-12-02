@@ -357,6 +357,22 @@ describe("CLI replay — negativos de fixture/referência/grant (sem shell/eval)
     expect(report.steps[0]?.response.requestIdentifier).toBe(hostile);
     expect(existsSync("/tmp/mixer3d-pwned")).toBe(false);
   });
+
+  it("$from com keys de protótipo (constructor/toString/__proto__) → step desconhecido, exit 2 (F03)", async () => {
+    const ports = createTestPorts();
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const variant = cloneFixture();
+      stepAt(variant, 1).request.documentIdentifier = {
+        $from: key,
+        pointer: "/output/documentIdentifier",
+      };
+      const result = await runCli(["commands", "replay"], JSON.stringify(variant), ports);
+      expect(result.exitCode, key).toBe(CLI_EXIT_INVALID_INPUT);
+      const parsed = JSON.parse(result.stdout) as { error: { code: string; message: string } };
+      expect(parsed.error.code).toBe("INVALID_INPUT");
+      expect(parsed.error.message, key).toContain("step desconhecido");
+    }
+  });
 });
 
 describe("referências RFC 6901 e comparação parcial (unidades do runner)", () => {
@@ -395,5 +411,14 @@ describe("referências RFC 6901 e comparação parcial (unidades do runner)", ()
     expect(matchesPartial([1, 2], [1, 2])).toBe(true);
     expect(matchesPartial({ a: [1, 2] }, { a: [1, 2] })).toBe(true);
     expect(matchesPartial(null, {})).toBe(false);
+  });
+
+  it("resolveFrom rejeita keys de protótipo mesmo com record plain (hasOwn, F03)", () => {
+    const responses = {} as Record<string, CommandResponse>;
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      expect(() => resolveFrom({ $from: key, pointer: "" }, responses)).toThrow(
+        "step desconhecido",
+      );
+    }
   });
 });
