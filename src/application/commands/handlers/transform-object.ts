@@ -55,7 +55,7 @@ export const transformObject: MutationHandler = (context, input) => {
     objectIdentifier: object.identifier,
     transform: { translation: after.translation, rotation: after.rotation, scale: after.scale },
   };
-  if (isNoOp(before, after)) {
+  if (isNoOpTransform(before, after)) {
     return { success: true, kind: "noChange", output, diagnostics: [] };
   }
   return {
@@ -67,8 +67,11 @@ export const transformObject: MutationHandler = (context, input) => {
   };
 };
 
-/** q e -q representam a mesma rotação; equivalência só para comparação, nunca mutação. */
-function isNoOp(before: ObjectTransform, after: ObjectTransform): boolean {
+/**
+ * q e -q representam a mesma rotação; equivalência só para comparação, nunca mutação.
+ * Exportada para reuso no preview (tool.update/commit) — mesma regra de no-op, sem duplicar.
+ */
+export function isNoOpTransform(before: ObjectTransform, after: ObjectTransform): boolean {
   if (transformsEqual(before, after)) {
     return true;
   }

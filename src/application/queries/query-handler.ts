@@ -7,6 +7,7 @@ import { isSchemaText } from "../../engine/validation/document-structure.ts";
 import type { EditorSessionData } from "../../editor/sessions/editor-session.ts";
 import type { JsonObject } from "../commands/command-descriptor.ts";
 import type { CommandDiagnostic } from "../commands/command-validation.ts";
+import type { DocumentHistory } from "../history/document-history.ts";
 
 /** Read model injetado pelo host; queries nunca mutam documento nem sessão. */
 export interface QueryContext {
@@ -17,6 +18,12 @@ export interface QueryContext {
    */
   readonly documentDirty: boolean;
   readonly session: EditorSessionData;
+  /**
+   * Stacks de histórico para history.get (MIX-006). Opcional: hosts que não rastreiam
+   * histórico (read models MIX-004) projetam stacks vazias; o dispatcher sempre injeta
+   * o histórico real do writer.
+   */
+  readonly history?: DocumentHistory;
 }
 
 export type QueryFailureCode = "INVALID_INPUT" | "NOT_FOUND" | "NOT_AVAILABLE" | "INVALID_DOCUMENT";

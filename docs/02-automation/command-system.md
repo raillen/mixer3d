@@ -216,8 +216,108 @@ Application é o único escritor; documento é a única autoridade autoral. Comm
 - `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **285 testes preservados byte-idênticos + 54 novos = 339** em `tests/unit/` e `tests/integration/`.
 - Cobertura nova: replay subset determinístico (F-06 revisions 0→1→2→3→4, rev1==rev3 e redo==rev2 canônico; F-07 no-op; F-08 stale/wrong-target; F-09 retry dedup + payload divergente; F-12 ordem/contagem de eventos); patches/stacks/limites de histórico (fronteira exata/1 byte, cap, overflow sem descarte); cache LRU (contagem/bytes, geração, divergência, pós-eviction); emissor ordenado + falha de subscriber; census de keywords; pipeline (cap 256 KiB, JSON malformado, unknown/versão, auth antes do cache, auth revogada, output inválido antes do commit, locked, hemisfério q/-q, no-op preserva redo, history vazia, undo create+redo mesmos IDs, branch após undo, confirmação dirty, invalidação por geração, overflow com decisão do host, falha de subscriber não desfaz commit); gate de medição de byte cost.
 
+## Implementação v0.1 — MIX-006 (seleção, sessões de preview e history.get)
+
+Status: implementado na branch `task/mix-006-selection-preview` (baseline `4120e9f`). Escopo: `selection.set`, `tool.begin/update/cancel/commit` (preview de `object.transform`), `history.get` e refinamentos aditivos sobre o writer MIX-005. Autoridade semântica: [foundation-semantics.md](../10-contracts/foundation-semantics.md) (prevalece sobre ambiguidades). **Sem** save/open/storage (MIX-007); replay completo (23 steps) permanece **not run** — subset ampliado de 21 steps executado.
+
+### Módulos e fluxo de dados
+
+| Módulo | Responsabilidade |
+|---|---|
+| `src/editor/sessions/transform-preview.ts` | `TransformPreviewSession` (token opaco escopado a cliente+geração+source revision+snapshot fixo) + `PreviewRegistry` imutável (`withPreview`/`withoutPreview` puros) |
+| `src/application/commands/handlers/set-selection.ts` | `selection.set`: IDs existentes/únicos/ordenados, active ∈ seleção (ratificação MIX-003 imposta aqui); outcome `selection` |
+| `src/application/commands/handlers/tool-preview.ts` | `tool.begin/update/cancel/commit`: outcomes `preview`/`authoring`/`noChange` com `consumePreviewIdentifier`; reusa `isNoOpTransform` (hemisfério q/-q) |
+| `src/application/queries/get-history.ts` | `history.get`: projeção read-only via `historyOutput` (fonte única, também usada por undo/redo) |
+| `src/application/transactions/command-dispatcher.ts` | `WriterState.previews`; commits de sessão/preview separados do autoral; consumo de token só em commit aplicado; lifecycle descarta tokens; `tool.begin` exige target/revision |
+| `src/application/commands/command-registry.ts` | `createFoundationSelectionPreviewRegistry` (adição): 16 handlers reais; composições MIX-004/005 preservadas |
+
+`MutationContext` ganha `clientIdentifier`/`generation`/`previews` (somente-leitura); `MutationOutcome` ganha os kinds `selection` e `preview` e o campo opcional `consumePreviewIdentifier` em `authoring`/`noChange`. `QueryContext.history` é opcional (hosts sem histórico projetam stacks vazias; o dispatcher sempre injeta o histórico real). Handlers continuam puros: propõem sessão/registry/patch; o dispatcher é o único escritor.
+
+### Ciclo de vida do token de preview
+
+1. **begin** — preflight (documento aberto, objeto existe/unlocked, target/revision conferem); nenhum outro preview ativo do **mesmo cliente** (senão `CONFLICT`; cancelar explicitamente). Fixa `sourceDocument` (snapshot congelado, nunca relido durante o preview), `sourceRevision`, geração e cliente; `proposedTransform` = transform corrente; `previewRevision=0`; `canCommit=true`. Sem mutação autoral, sem evento.
+2. **update** — parâmetros **absolutos** (não acumulam erro). Token do cliente + geração + source revision corrente; stale → `STALE_REVISION` sem mutação. `previewRevision` incrementa **só se os parâmetros mudarem**; idêntico (incl. equivalência q/-q) → `noChange`. `canCommit` reflete lock/objeto corrente.
+3. **cancel** — descarte sem mutação, válido **mesmo com source stale**; token some do registry.
+4. **commit** — `expectedRevision` obrigatório (pipeline, scope document). Revalida posse/geração/source revision/objeto/lock; aplica `replaceObjectTransform` **uma vez** via `commitAuthoring` (+1 revision, 1 entrada de Undo, 1 `ChangeSet`); consome o token em `applied` **e** `noChange`. No-op (TRS canônico exato, hemisfério q/-q só para comparação) → `noChange` sem history/evento/revision, token consumido. Rejeição (stale/locked/overflow cancelado) **preserva** o token para cancelamento.
+
+Posse antes de detalhes: token de outro cliente → `PERMISSION_DENIED` com `documentRevision` null, sem IDs/revision na mensagem; token inexistente/consumido/geração anterior → `NOT_FOUND`. Lifecycle (`project.create`/open) descarta todos os tokens da geração anterior. Dedup MIX-005 aplica-se aos commands de tool: retry exato retorna o response cacheado (mesmo token); novo gesto exige novo `requestIdentifier`.
+
+### Session vs autoral
+
+- `selection.set`: grant `session.control`+`document.read`; ordem fornecida preservada verbatim; duplicatas → `INVALID_INPUT` (`uniqueItems` canônico); active deve pertencer à seleção (ou null iff seleção vazia); ID inexistente → `NOT_FOUND`. **Zero** mudança de revision/history/redo/dirty; `changedIdentifiers` vazio; `ChangeSet` de sessão separado (`selectionChanged`, `previousRevision == documentRevision`) somente quando a seleção muda. `sanitizeSelection` após undo/redo continua removendo IDs inválidos sem re-selecionar (MIX-005); `selection.get` projeta a sessão verbatim.
+- `tool.begin/update/cancel`: estado efêmero de sessão (`WriterState.previews`), sem `ChangeSet` (não há categoria de preview na v0.1; o output carrega o estado). `tool.commit` é o único caminho autoral do preview.
+- `history.get`: query read-only, determinística, output `{undoCount, redoCount, canUndo, canRedo}` conforme catálogo; sem mutação.
+
+### API com exemplos
+
+```ts
+import { createFoundationSelectionPreviewRegistry } from "./src/application/commands/command-registry.ts";
+import { createCommandDispatcher } from "./src/application/transactions/command-dispatcher.ts";
+
+const dispatcher = createCommandDispatcher({
+  registry: createFoundationSelectionPreviewRegistry(), // 16 handlers reais; save/open planned
+  clients: new Map([["owner", ["project.create", "document.read", "document.write", "session.control"]]]),
+  createIdentifier: (category) => `${category}-${counter++}`, // "preview" é categoria de fila nova
+  reportError: (diagnostic) => log(diagnostic),
+});
+
+// seleção: session command, sem expectedRevision; documentIdentifier opcional mas conferido
+dispatcher.dispatch("owner", {
+  commandIdentifier: "selection.set", schemaVersion: 1, requestIdentifier: "select-1",
+  documentIdentifier: "document-001",
+  arguments: { objectIdentifiers: ["object-001"], activeObjectIdentifier: "object-001" },
+}); // → applied, documentRevision inalterado, changedIdentifiers []
+
+// preview: begin fixa fonte; update absoluto; commit uma vez
+const begin = dispatcher.dispatch("owner", {
+  commandIdentifier: "tool.begin", schemaVersion: 1, requestIdentifier: "begin-1",
+  documentIdentifier: "document-001", expectedRevision: 1,
+  arguments: { operationIdentifier: "object.transform", objectIdentifier: "object-001" },
+}); // → { previewIdentifier, sourceRevision: 1, previewRevision: 0, canCommit: true, proposedTransform }
+dispatcher.dispatch("owner", {
+  commandIdentifier: "tool.update", schemaVersion: 1, requestIdentifier: "update-1",
+  arguments: { previewIdentifier: begin.output?.previewIdentifier,
+    transform: { translation: [3, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] } },
+}); // → previewRevision 1; documento intacto
+dispatcher.dispatch("owner", {
+  commandIdentifier: "tool.commit", schemaVersion: 1, requestIdentifier: "commit-1",
+  documentIdentifier: "document-001", expectedRevision: 1,
+  arguments: { previewIdentifier: begin.output?.previewIdentifier },
+}); // → applied revision 2, 1 Undo, token consumido; repetir → NOT_FOUND
+```
+
+### Erros e discriminação (MIX-006)
+
+| Situação | Código | Efeito |
+|---|---|---|
+| begin concorrente do mesmo cliente | `CONFLICT` | nenhum token novo; cancelar explicitamente |
+| token de outro cliente | `PERMISSION_DENIED` | `documentRevision` null, sem detalhes |
+| token inexistente/consumido/geração anterior | `NOT_FOUND` | sem mutação |
+| update/commit com source revision obsoleta | `STALE_REVISION` | sem aplicar; token cancelável |
+| commit com `expectedRevision` obsoleto | `STALE_REVISION` (pipeline) | sem aplicar |
+| objeto locked (begin/commit/transform) | `LOCKED` | sem mutação; lock recheck no commit |
+| seleção duplicada/active inválido | `INVALID_INPUT` | schema + ratificação MIX-003 |
+| ID de seleção inexistente | `NOT_FOUND` | `relatedIdentifiers` com o ID |
+| overflow de histórico no commit | `CANCELLED`/`RESOURCE_LIMIT` | token **não** consumido (rollback MIX-005) |
+
+### Limitações registradas (MIX-006)
+
+- Preview apenas de `object.transform` (v0.1); geometry/measurements via DTO ficam para fatias futuras. Sem ferramenta interativa/câmera/viewport (fora de escopo).
+- Tokens não persistidos; lifecycle os descarta. Um preview ativo por cliente (não por objeto) — decisão da semântica v0.1.
+- `selection.set` não tem `expectedRevision` (session command): a validade dos IDs é conferida contra o documento corrente no handler; corrida entre clientes é resolvida pelo writer serializado.
+- Replay completo (23 steps) **not run** até MIX-007 (save/open). Subset de 21 steps executado; único override documentado: `summary.dirty` true (fixture pressupõe save excluído). `validate`/`summary` revision 5 conferem com o fixture **sem** override porque o preview-commit está incluído.
+- O runner de 13 steps de MIX-005 (`foundation-replay.test.ts`) permanece byte-idêntico; o subset de 21 steps vive em `foundation-replay-preview.test.ts` (mesmo harness/fixture, registry MIX-006).
+- `command-dispatcher.ts` > 300 linhas: coesão do pipeline justificada (commits de sessão/preview isolados em helpers); revisão registrada.
+
+### Testes e evidência (MIX-006)
+
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **345 testes preservados byte-idênticos + 46 novos = 391** (27→30 arquivos).
+- Cobertura nova: replay subset 21 steps (F-10 preview/cancel com fonte intacta, commit único rev 5/undo 3/golden cube, token consumido; F-11 select sem revision; F-12 ampliado com evento de sessão; F-05..F-09 preservados); negativos de preview (token alheio, duplicate begin, stale update/commit, cancel stale, token consumido/desconhecido, no-op commit sem history, hemisfério q/-q, invalidação por geração, locked em transform/begin/commit); seleção (ordem/dedup, active válido, undo create remove seleção inválida, redo restaura IDs sem re-selecionar, capability negada); `history.get` (contagens, determinismo, read-only, cliente read-only); availability real (16 handlers, save/open planned) + schemas/examples canônicos; guards de chamada direta dos handlers e pureza do registry de preview.
+
 ## Sessões de ferramenta
 begin → preflight → snapshot → update preview → diagnostics → commit/cancel. Fonte fixa evita drift; valores absolutos do gesto, não acumular erro. Preview pode ser aproximada com qualidade declarada, commit valida resultado definitivo. Commit falha se revisão obsoleta ou transação expirada; Cancel nunca modifica documento. Entrada numérica, clique-mover-clique, mouse/pen, teclado e agentes usam a mesma operação. Preview token vinculado a sessão/cliente, alvo e revisão.
+
+A fatia v0.1 real (token opaco, fonte fixa, `previewRevision`, consumo único, erros canônicos) está implementada em MIX-006 — ver [Implementação v0.1 — MIX-006](#implementação-v01--mix-006-seleção-sessões-de-preview-e-historyget).
 
 Undo: patches de propriedades/posições/keyframes; patch topológico ou snapshot parcial; tiles raster alterados; restaurar remaps e dependências. Limite em bytes, aviso antes de descarte. Undo/redo comandos próprios; mudança nova invalida redo.
 

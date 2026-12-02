@@ -17,6 +17,14 @@ import { createProject } from "./handlers/create-project.ts";
 import { createPrimitive } from "./handlers/create-primitive.ts";
 import { transformObject } from "./handlers/transform-object.ts";
 import { undoHistory, redoHistory } from "./handlers/history-undo-redo.ts";
+import { setSelection } from "./handlers/set-selection.ts";
+import {
+  beginTransformPreview,
+  updateTransformPreview,
+  cancelTransformPreview,
+  commitTransformPreview,
+} from "./handlers/tool-preview.ts";
+import { getHistory } from "../queries/get-history.ts";
 
 /** v0.1: "authoring" cria entrada de Undo; "none" cobre queries, sessão, lifecycle e externos. */
 export type UndoPolicy = "none" | "authoring";
@@ -170,20 +178,7 @@ const FOUNDATION_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
  * de contrato e lança erro explícito; não há fallback silencioso nem handler fake.
  */
 export function createFoundationCommandRegistry(): CommandRegistry {
-  const registry = createCommandRegistry();
-  for (const descriptor of readCatalogDescriptors(catalog)) {
-    const binding = FOUNDATION_BINDINGS[descriptor.identifier];
-    if (binding === undefined) {
-      throw new Error(`descriptor "${descriptor.identifier}" sem binding explícito na composição.`);
-    }
-    const result = registry.register(descriptor, binding);
-    if (!result.success) {
-      throw new Error(
-        `catálogo canônico rejeitado em "${descriptor.identifier}": ${result.reason} — ${result.message}`,
-      );
-    }
-  }
-  return registry;
+  return composeCatalogRegistry(FOUNDATION_BINDINGS);
 }
 
 /**
@@ -215,9 +210,45 @@ const WRITER_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
  * Rejeição do catálogo é violação de contrato e lança erro explícito, sem fallback.
  */
 export function createFoundationWriterRegistry(): CommandRegistry {
+  return composeCatalogRegistry(WRITER_BINDINGS);
+}
+
+/**
+ * Bindings da fatia MIX-006 (adição sobre WRITER_BINDINGS; composições anteriores
+ * preservadas): selection.set, tool.begin/update/cancel/commit e history.get ganham
+ * handlers reais. tool.commit cria Undo quando aplicado (authoring); no-op não cria.
+ * save/open permanecem planned (MIX-007).
+ */
+const SELECTION_PREVIEW_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
+  ...WRITER_BINDINGS,
+  "selection.set": { availability: "available", undoPolicy: "none", handler: setSelection },
+  "history.get": { availability: "available", undoPolicy: "none", handler: getHistory },
+  "tool.begin": { availability: "available", undoPolicy: "none", handler: beginTransformPreview },
+  "tool.update": { availability: "available", undoPolicy: "none", handler: updateTransformPreview },
+  "tool.cancel": { availability: "available", undoPolicy: "none", handler: cancelTransformPreview },
+  "tool.commit": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: commitTransformPreview,
+  },
+};
+
+/**
+ * Composição de seleção/preview (MIX-006): mesmo catálogo canônico, 16 handlers reais
+ * disponíveis (6 queries + 10 commands); apenas save/open planned. Rejeição do catálogo
+ * é violação de contrato e lança erro explícito, sem fallback.
+ */
+export function createFoundationSelectionPreviewRegistry(): CommandRegistry {
+  return composeCatalogRegistry(SELECTION_PREVIEW_BINDINGS);
+}
+
+/** Composição explícita catálogo↔bindings; sem singleton global, sem handler fake. */
+function composeCatalogRegistry(
+  bindings: Readonly<Record<string, HandlerBinding>>,
+): CommandRegistry {
   const registry = createCommandRegistry();
   for (const descriptor of readCatalogDescriptors(catalog)) {
-    const binding = WRITER_BINDINGS[descriptor.identifier];
+    const binding = bindings[descriptor.identifier];
     if (binding === undefined) {
       throw new Error(`descriptor "${descriptor.identifier}" sem binding explícito na composição.`);
     }

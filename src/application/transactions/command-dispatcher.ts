@@ -23,6 +23,11 @@ import {
   type EditorSessionData,
 } from "../../editor/sessions/editor-session.ts";
 import {
+  emptyPreviewRegistry,
+  withoutPreview,
+  type PreviewRegistry,
+} from "../../editor/sessions/transform-preview.ts";
+import {
   applyPatch,
   applyWithoutEntry,
   createEmptyHistory,
@@ -84,6 +89,8 @@ export interface WriterState {
   readonly session: EditorSessionData;
   readonly history: DocumentHistory;
   readonly generation: number;
+  /** Tokens de preview ativos (MIX-006); escopados por cliente+geração, limpos em lifecycle. */
+  readonly previews: PreviewRegistry;
 }
 
 export interface CommandDispatcher {
@@ -119,6 +126,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     session: deps.initialSession ?? createEmptySession(deps.createIdentifier("session")),
     history: createEmptyHistory(),
     generation: 0,
+    previews: emptyPreviewRegistry(),
   };
 
   const currentRevision = (): number | null => state.document?.revision ?? null;
@@ -252,6 +260,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       document: state.document,
       documentDirty: state.documentDirty,
       session: state.session,
+      history: state.history,
     };
     let outcome: QueryOutcome;
     try {
@@ -295,6 +304,9 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       session: state.session,
       history: state.history,
       createIdentifier: deps.createIdentifier,
+      clientIdentifier,
+      generation: state.generation,
+      previews: state.previews,
     };
     const captured =
       state.document === null
@@ -314,7 +326,8 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       return buildResponse({
         requestIdentifier: env.requestIdentifier,
         status: "rejected",
-        documentRevision: currentRevision(),
+        // PERMISSION_DENIED não divulga revision/IDs (foundation-semantics §Scope).
+        documentRevision: outcome.code === "PERMISSION_DENIED" ? null : currentRevision(),
         diagnostics: outcome.diagnostics,
       });
     }
@@ -325,6 +338,9 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       return internalError(env.requestIdentifier, "output de handler inválido; commit bloqueado.");
     }
     if (outcome.kind === "noChange") {
+      if (outcome.consumePreviewIdentifier !== undefined) {
+        consumePreview(outcome.consumePreviewIdentifier);
+      }
       const response = buildResponse({
         requestIdentifier: env.requestIdentifier,
         status: "noChange",
@@ -336,7 +352,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       return response;
     }
     if (outcome.kind === "authoring") {
-      return commitAuthoring(
+      const response = commitAuthoring(
         entry,
         env,
         clientIdentifier,
@@ -345,6 +361,11 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         outcome.output,
         outcome.diagnostics,
       );
+      // Token só é consumido em commit aplicado; CANCELLED/INTERNAL_ERROR preservam o token.
+      if (response.status === "applied" && outcome.consumePreviewIdentifier !== undefined) {
+        consumePreview(outcome.consumePreviewIdentifier);
+      }
+      return response;
     }
     if (outcome.kind === "history") {
       return commitHistory(
@@ -353,6 +374,26 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         fingerprint,
         outcome.patch,
         outcome.history,
+        outcome.output,
+        outcome.diagnostics,
+      );
+    }
+    if (outcome.kind === "selection") {
+      return commitSelection(
+        env,
+        clientIdentifier,
+        fingerprint,
+        outcome.session,
+        outcome.output,
+        outcome.diagnostics,
+      );
+    }
+    if (outcome.kind === "preview") {
+      return commitPreview(
+        env,
+        clientIdentifier,
+        fingerprint,
+        outcome.previews,
         outcome.output,
         outcome.diagnostics,
       );
@@ -366,6 +407,83 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       outcome.diagnostics,
       captured,
     );
+  }
+
+  /**
+   * Session commit (selection.set): zero incremento autoral, sem history/redo/dirty.
+   * ChangeSet de sessão separado (selectionChanged) somente quando a seleção muda.
+   */
+  function commitSelection(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    session: EditorSessionData,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+  ): CommandResponse {
+    const previous = state.session;
+    state = { ...state, session };
+    if (state.document !== null && selectionChanged(previous, session)) {
+      const removed = previous.orderedSelection.filter(
+        (identifier) => !session.orderedSelection.includes(identifier),
+      );
+      const added = session.orderedSelection.filter(
+        (identifier) => !previous.orderedSelection.includes(identifier),
+      );
+      const identifiers = [...removed, ...added];
+      const revision = state.document.revision;
+      emitChangeSet(
+        env.requestIdentifier,
+        state.document.document.identifier,
+        revision,
+        revision,
+        {
+          identifiers,
+          objectIdentifiers: identifiers,
+          geometryIdentifiers: [],
+          categories: ["selectionChanged"],
+        },
+        ["selectionChanged"],
+        diagnostics,
+      );
+    }
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision: currentRevision(),
+      output,
+      diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+    return response;
+  }
+
+  /**
+   * Preview commit (tool.begin/update/cancel): estado efêmero de sessão, sem mutação
+   * autoral e sem ChangeSet (não há categoria de preview; o output carrega o estado).
+   */
+  function commitPreview(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    previews: PreviewRegistry,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+  ): CommandResponse {
+    state = { ...state, previews };
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision: currentRevision(),
+      output,
+      diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+    return response;
+  }
+
+  function consumePreview(previewIdentifier: string): void {
+    state = { ...state, previews: withoutPreview(state.previews, previewIdentifier) };
   }
 
   function commitAuthoring(
@@ -583,6 +701,8 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       session,
       history: createEmptyHistory(),
       generation,
+      // Lifecycle descarta tokens de preview da geração anterior (close/revoke).
+      previews: emptyPreviewRegistry(),
     };
     emitChangeSet(
       env.requestIdentifier,
@@ -637,12 +757,14 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     env: ValidatedEnvelope,
   ): CommandDiagnostic | null {
     const descriptor = entry.descriptor;
-    const isDocumentMutation =
+    // tool.begin é session mas exige target/revision (dispatcher-and-transactions §Pipeline 3).
+    const requiresTargetRevision =
       descriptor.kind === "command" &&
-      descriptor.scope === "document" &&
-      descriptor.identifier !== "project.create" &&
-      descriptor.identifier !== "project.open";
-    if (isDocumentMutation) {
+      ((descriptor.scope === "document" &&
+        descriptor.identifier !== "project.create" &&
+        descriptor.identifier !== "project.open") ||
+        descriptor.identifier === "tool.begin");
+    if (requiresTargetRevision) {
       if (env.documentIdentifier === undefined) {
         return diagnostic(
           "INVALID_INPUT",
@@ -679,7 +801,10 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         );
       }
     }
-    if (descriptor.kind === "query" && env.documentIdentifier !== undefined) {
+    if (
+      (descriptor.kind === "query" || descriptor.scope === "session") &&
+      env.documentIdentifier !== undefined
+    ) {
       if (env.documentIdentifier !== state.document?.document.identifier) {
         return diagnostic(
           "CONFLICT",
