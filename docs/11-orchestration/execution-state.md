@@ -23,7 +23,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-003 review | in-progress | worktree mix003 (read-only) | `ad6d0dc..97eebe2` | reviewer-mix003 (qwen4-max xhigh) |
 | MIX-012 | in-progress | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 (qwen4-max high) |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
-| MIX-015 | in-progress | `task/mix-015-mathematics-cleanup` | main HEAD de liberação (este commit) | implementer-mix015 (qwen4-max high): cleanup LOW R2-F01/R2-F02 |
+| MIX-015 | implemented — aguardando revisão independente | `task/mix-015-mathematics-cleanup` | `d91ddd1` | implementer-mix015 concluído: commit `b0bd7c3`, npm run check exit 0, 57 testes (52 + 5 novos); reviewer-mix015 (xhigh) em curso |
 
 ## Worktrees
 - `/home/raillen/Documentos/Projetos/mixer3d-mix003` — MIX-003.
@@ -43,6 +43,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 ## Regras de integração vigentes
 - Implementers não editam changelog/roadmap/README/índices/configs compartilhados (exceção MIX-012: include em tsconfig.node.json e devDependency opcional verificada). Lead consolida documentação de estado na integração.
 - PR por tarefa; merge somente após gate (testes + revisão Qwen4-Max XHigh APPROVED no commit exato); sem force push; integrar sequencialmente e reexecutar testes após integração.
+- Após merges, reconciliar contagens de testes e menções cruzadas em `docs/01-engine/geometry.md` e `document.md` (cada branch reporta contagens locais; integração muda os totais).
 
 ## Bloqueios e pendências
 - CI não publicado: token sem escopo `workflow` (intervenção humana necessária para publicar workflow).
