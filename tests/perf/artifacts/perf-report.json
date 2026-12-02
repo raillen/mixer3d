@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-02T17:25:47.936Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "hardwareConcurrency": 12,
+    "limitation": "Chromium headless SwiftShader = WebGL 2 por SOFTWARE; números NÃO representam GPU real (validação humana NOT RUN)."
+  },
+  "navigation": {
+    "gotoWallMs": 295,
+    "timing": {
+      "domContentLoadedMs": 184.80000001192093,
+      "loadMs": 288.30000001192093
+    }
+  },
+  "idle": {
+    "observationWindowsMs": [
+      1000,
+      2000
+    ],
+    "rafRequestsDuringIdle": 0
+  },
+  "inputLatency": {
+    "definition": "Enter (keydown) no campo de transform → primeira mutação de feedback em [role=status] ou .core-readout; pipeline dispatcher+engine+DOM, sem GPU.",
+    "warmupDiscarded": 3,
+    "sampleCount": 20,
+    "p50Ms": 2.0999999940395355,
+    "p95Ms": 3.1000000089406967,
+    "minMs": 1.5,
+    "maxMs": 4.5999999940395355
+  },
+  "renderFrame": {
+    "definition": "RAF agendado pelo render-on-demand → início do callback (scheduleDelay) e duração do callback (work), sob SwiftShader.",
+    "frameCount": 20,
+    "scheduleDelayP50Ms": 3.5999999940395355,
+    "scheduleDelayP95Ms": 10.299999997019768,
+    "workP50Ms": 0.4000000059604645,
+    "workP95Ms": 0.6000000089406967
+  },
+  "memory": {
+    "source": "CDP Performance.getMetrics JSHeapUsedSize (aproximação; não é GPU memory)",
+    "baselineBytes": 4185340,
+    "afterCreateBytes": 5858620,
+    "afterTransformsBytes": 8284192,
+    "afterIdleBytes": 8293840,
+    "createDeltaBytes": 1673280,
+    "transformsDeltaBytes": 2425572
+  }
+}
