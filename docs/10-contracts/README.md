@@ -1,0 +1,22 @@
+# Contratos de implementação
+
+Status: baseline proposta pelo orquestrador em 2026-12-02; não representa código existente ou execução. Esta pasta especifica fronteiras e dados para implementação por agentes menores. As regras do AGENTS.md e as decisões aprovadas pelo usuário prevalecem. Dentro da v0.1, o refinamento concreto desta pasta prevalece sobre exemplos conceituais anteriores; conflitos devem virar ADR, nunca ser resolvidos silenciosamente pelo implementador.
+
+## Ordem de leitura
+| Contrato | Autoridade |
+|---|---|
+| [Fronteiras e composição](module-boundaries.md) | Dependências, ownership, layout, pontos de entrada |
+| [Documento e matemática](document-and-mathematics.md) | Identidades, revisões, unidades, tipos de estado |
+| [Dispatcher e transações](dispatcher-and-transactions.md) | Execução, patch, histórico, eventos e erros |
+| [Schemas foundation](foundation-commands.json) | Catálogo de inputs/outputs propostos v0.1, machine-readable |
+| [Schema de envelopes](command-envelope.schema.json) | Requests e respostas JSON |
+| [Persistência e segurança](storage-and-security.md) | Formato inicial, recovery, permissões, import |
+| [Automação e evidências](automation-and-evidence.md) | MCP/CLI, harness, replay e gates |
+| [Modelagem, viewport e feedback](geometry-viewport.md) | Contratos transversais e extensões v0.2–v0.5 |
+| [Superfícies e referências](reference-surface.md) | Dados e APIs v0.3–v0.7 |
+| [Rig e animação](rig-animation.md) | Dados e operações v0.8+ |
+| [Interface e aprendizagem](interaction-learning.md) | Interação semântica, componentes, a11y e tutorial |
+| [Validação e entrega](../11-orchestration/foundation-acceptance.md) | Gates de v0.1 |
+| [DAG v0.1](../11-orchestration/foundation-tasks.md) | Tarefas, dependências, evidência |
+
+Os contratos v0.1 são suficientemente específicos para orientar o spike e as fatias iniciais, mas a versão de dependências, a escolha topológica, os orçamentos de desempenho e a execução real ainda são gates pendentes. Os capítulos posteriores são fronteiras estáveis propostas, não schemas congelados de cada ferramenta. A documentação de cada versão deve evoluir para inputs/outputs exatos e fixtures antes de delegar sua implementação. Não instalar todas as bibliotecas antecipadamente.

@@ -1,0 +1,27 @@
+# Contratos de geometria, viewport e feedback (v0.2–v0.5)
+
+Fundação cube definida em document-and-mathematics.md. Layout half-edge definitivo depende do spike; contratos abaixo não congelam estrutura física prematuramente.
+
+## GeometrySource e edição
+GeometrySource union primitive/planarProfile/parametricRecipe/editableMesh; modifier stack ordenado e avaliação separada. EditableMesh: posições, vertex IDs, edges, half-edges com origin/twin/next/previous/face, face loops, corners com UV/normal/material, revisions; arrays densos e remap ID↔slot. Invariantes twin simétrico, loop fecha, índices válidos, finitude, pelo menos 3 corners por face, boundary permitido; manifold exigido por operador específico. Face ID estável independente de triangulação. TopologyResult: changedGeometry, created/deleted IDs, ElementRemap (old→one/many/none, policy), diagnostics, affectedDependents. Não reaproveitar ID deletado. Renderer recebe posições/indices/normals/UV + triangleToFace/cornerToVertex; triangulação de n-gon côncavo com plano e Earcut, validar nonplanar/self intersection/holes. Normais flat/smooth e sharp edge preservadas. Editable mesh e RenderGeometry não são mesma estrutura.
+
+| Operação | Entrada mínima | Precondição | Resultado / erro |
+|---|---|---|---|
+| mesh.extrudeFaces | object/face IDs, signed distance, direction/frame | faces válidas conectadas ou escopo explícito, não locked | boundary+cap+laterals, remap; degeneracy/intersection diagnóstico |
+| mesh.insetFaces | faces, offset, individual/region | planar/compatível | novo loop; colapso bloqueia |
+| mesh.bevelEdges | edges, width, segments | adjacência suportada | preview limite; não clamp silencioso |
+| mesh.mergeVertices | vertex IDs, target/mode/tolerance | mesmo mesh, não locked | remap, remover degenerate somente política explícita |
+| mesh.loopCut | edge, ratio | caminho quad suportado | cut path, poles/boundary diagnostics |
+| mesh.bridge | two ordered boundary loops, twist | loop sizes compatíveis | faces conectadas ou erro |
+| boolean.execute | operand IDs, union/difference/intersection | solid manifold fechado, backend disponível | mesh result/provenance; worker, cancel, UV/rig needsReview |
+| profile.extrude/revolve/sweep/loft | planar profiles, path/axis, dimensions | contorno fechado simples, frame valid | geometry source + recipe; explicit convert |
+| modifier.apply | object, modifier ID | valid evaluated source | bake explicit, remap e aviso de perda |
+Inputs concretos/outputs/fixtures por ferramenta antes de delegar v0.4/0.5. Não implementar todos agora. Cleanup valida separado de repair. Geometry Doctor reports code, severity, target element IDs, quality, revision, suggested command; nenhuma correção silenciosa. Diagnóstico de self intersection/clearance depende de método e representação.
+
+## Viewport
+RenderAdapter consume SceneReadModel + RenderResources + CameraState + OverlayState. Uma scene/cache por renderer host; múltiplas views compartilham recursos quando possível; clear/dispose explícito. Dirty flags: geometry/topology, positions, transform, material, texture, selection, camera, overlay, layout. Render-on-demand, RAF somente em interação/play; context loss mantém Document e rebuild. WebGL2 inicial, tier opcional reduz efeitos, não picking/feedback. Three material de inspeção Clay/MatCap não altera material exportado. Render stats informam tris/draw calls quando disponíveis; não confundir vertices GPU e topológicos.
+
+Picking: PointerIntent screen CSS px + viewport bounds + camera snapshot + allowed domains + occlusion mode; raycast triangle/BVH, map back stable IDs; rank gizmo > vertex > edge > face > object respeitando tolerância, depth e filtros. Candidate {identifier, domain, worldPosition, screenDistance, depth, geometryRevision}; hover separado de selected/active/focus; click cycle determinístico. Xray não ativa select through. Selection set ordenado e deduplicado, active deve pertencer. Gizmo hit areas independentes de tamanho visual, drag protegido. Workplane origin/right/up/normal ortonormal right-handed; copiar para profile persistido; sessão muda sem mover autoria. SnapCandidate type, position, sourceId, distancePixels, priority, quality; grid fallback, hard increment separado; hysteresis e lock configuráveis, guias apenas úteis. Testar sob zoom/DPR/occlusion.
+
+## Feedback
+OperationFeedback DTO: operationIdentifier, transactionIdentifier, sourceRevision, previewRevision, targetIdentifiers, frame, pivot, previewGeometryResource, ghostSource, measurements, visualMarkers, diagnostics, quality, canCommit. Measurement: kind, value/unit, frame, source/evaluated, quality exactForRepresentation/approximate/unavailable/stale, method/revision. Markers com anchor world/screen, semantic state e priority; renderer apresenta, não recalcula kernel. Move vector, rotate arc, scale bounds, extrude cap/distance, inset/bevel limits, loopCut path, boolean operands, mirror plane. Essential/Assisted/Analytical profiles; 1 main + 2 secondary por default; labels perto do gesto, hit-through decorativo, sem auto camera. Section clipping ≠ geometry cut; plane intersection query não muta; thickness directional aproximada. Companion view independente, abre por intenção, shares selection, throttle. Diagnostics sem cor-only, texto e símbolos. Previews e eventos obedecem dispatcher. Visual golden fixtures e teste humano de legibilidade, teclado, reduced motion.
