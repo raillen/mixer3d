@@ -229,3 +229,9 @@
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `5326797` (F-18/F-19 MET, evidência visual real 3 formas, renderer/dispatcher/durability/hash/axe MET) + re-verification APPROVED `d2fde68`.
 - PR #12 merged; `npm ci` + `npm run check` exit 0 na main `332402a`: **47 arquivos/593 testes**; e2e 6 passed; axe 0 violations. Bundle delta +188.73 kB min/+53.63 kB gzip medido; dist grep node/MCP/axe/playwright 0; guarda passa. **F-18/F-19 aceitos.**
 - NOT RUN honestos: FSA picker UI real, NVDA/Orca, Lighthouse, F-20 latency benchmarks, WCAG certification. 1 INFO (R2-F01 duplicação de warning >500 objetos) + flake ZIP-byte pré-existente (MIX-016) registrados.
+
+## 2026-12-02 — MIX-016 cleanup teste flaky ZIP (merged)
+### Fixed
+- `tests/integration/save-open-commands.test.ts` F-14 (memory adapter): comparação de bytes ZIP brutos re-encodados na assertion (flake de DOS mod-time fflate 2s) substituída por canonical digest + manifest + conteúdo canônico via decodeMixer3d — alinhado a storage-and-security.md/fixtures README. Intenção preservada (IO failure preserva arquivo anterior; overwrite corrupto falha decode/digest). Auditoria: única comparação flaky; demais são capture-once/determinísticas.
+### Verification
+- Revisão independente Qwen4-Max XHigh APPROVED, zero findings (reviews/MIX-016.md); mecanismo do flake reproduzido empiricamente. PR #13 merged; `npm run check` ×3 (incl. sob carga) exit 0, 47 arquivos/593 testes; arquivo ×5 exit 0 sem flake. Test-only, sem mudança de produção/contrato/config/dep.

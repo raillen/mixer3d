@@ -19,6 +19,6 @@
 | [MIX-013](MIX-013.md) | Spike de bridge local interativo | MIX-009, MIX-010 | draft / blocked |
 | [MIX-014](MIX-014.md) | Revisão e aceite da v0.1 | MIX-011, MIX-012, MIX-013 | draft / blocked |
 | [MIX-015](MIX-015.md) | Cleanup LOW findings da revisão MIX-002 | MIX-002 | accepted / merged PR #4; revisão APPROVED, zero findings |
-| [MIX-016](MIX-016.md) | Cleanup teste flaky bytes ZIP (digest+manifest) | MIX-007 | ready / liberado 2026-12-02 |
+| [MIX-016](MIX-016.md) | Cleanup teste flaky bytes ZIP (digest+manifest) | MIX-007 | accepted / merged PR #13; revisão APPROVED, zero findings |
 
 Não executar a tabela inteira como prompt. Use um pacote por agente, após liberação. A autoridade de status do produto permanece roadmap.md; este índice representa prontidão documental nesta revisão.
