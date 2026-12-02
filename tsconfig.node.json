@@ -13,6 +13,7 @@
     "src/engine/**/*.ts",
     "src/entries/node.ts",
     "tests/**/*.ts",
+    "experiments/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]
