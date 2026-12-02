@@ -4,7 +4,7 @@ Baseline de 2026-12-02: documentação inicial, governança e contratos publicad
 
 | Versão | Entrega | Gate demonstrável | Status |
 |---|---|---|---|
-| v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | in-progress |
+| v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | **verified-with-caveats** |
 | v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | planned |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
 | v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | planned |
@@ -157,3 +157,13 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Lead ratificou ADR-007 e corrigiu labels obsoletos (D1–D8) + claim de headers duplicados (F01 spike).
 - **F-01 a F-23 aceitos.** Resta F-24 (release readiness) via MIX-014 gate de aceite com Release Verifier Qwen4-Max XHigh.
 - v0.1 continua in-progress até MIX-014; não marcar verified sem o gate.
+
+## MIX-014 gate de aceite v0.1 — VERIFIED-WITH-CAVEATS — 2026-12-02
+- **Release Verifier independente Qwen4-Max XHigh** (read-only) revisou toda a v0.1 e **reproduziu todos os gates aplicáveis F-01..F-23 no HEAD `16a1b09`** com comandos/exits reais + probes independentes (real MCP SDK client, link check, license sweep 301 entradas 0 GPL, PNG pixel diff). Relatório: [reviews/MIX-014.md](docs/11-orchestration/reviews/MIX-014.md).
+- **Decisão F-24: v0.1 VERIFIED-WITH-CAVEATS.** Nenhum finding CRITICAL/HIGH/MEDIUM. 640 vitest + 10 Playwright + 22 MCP + 20 bridge + 23-step CLI replay + 8 SDK probes + guards/audit/license/dedupe verdes. Gate roadmap v0.1 (cube por comando/UI, salvar/reabrir, undo/redo, validar/inspecionar via MCP, segurança local) demonstravelmente atendido.
+- **Condição atendida antes do marking:** lead corrigiu MIX-014-F01 (2 links ADR quebrados introduzidos pelo pass D2) + F02 (labels residuais) + F03 (package.json description); link check re-executado **241+84/0 quebrados**; contagens F-23 atualizadas.
+- **Caveats explícitos (NOT RUN/human-needed, nenhum alegado pass):** GPU real (perf SwiftShader software-only); NVDA/Orca screen-reader; FSA picker UI real; Lighthouse/field CWV; WCAG certification (axe 0 ≠ cert); Firefox/WebKit (Chromium-only); IDE MCP real; leak/load corpus 50k+ tris; HTTPS público→localhost (mixed-content/PNA); headed modal wrap; **CI workflow publication BLOCKED** (token sem scope workflow); **licença de projeto PENDENTE** (decisão humana).
+- **NÃO é release público:** publicação/tag/deploy permanecem human-authorized (0 tags, licença indefinida, private:true). Marcar verified ≠ distribuir artefatos.
+- Escopo honesto: "core complete" = fatia foundation (cube/transform/undo/save-open/CLI/MCP stdio/UI mínima acessível), não editor completo; viewport estático sem orbit/picking/gizmos/mesh editing; bridge NÃO integrado/anunciado; export/job/evidence não anunciados.
+- Débitos não bloqueantes carregados (reviews/ADRs): snapshot-once, lone-surrogate, in-flight dedup, CJS-whitelisted-JSON edge, truncation duplication, bridge productionization (F01/F02), copy-on-edit→in-place antes v0.4, canonicalizer 2 cópias, SDK Server deprecation forward-compat, context-loss sem teste repo.
+- **Próximo: v0.2** (viewport orbit/picking/gizmos, primitivas, selection UI, transform gizmos, clay, medidas) — decompor em novos packets a partir de MIX-017 com Architect; não pull-forward half-edge kernel (v0.4) / bridge productionization / SDK upgrade.

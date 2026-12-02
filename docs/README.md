@@ -1,6 +1,6 @@
 # Mixer3D — base documental
 
-Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, motor híbrido e edição assistida. O nome oficial do projeto é Mixer3D. Estado inicial: documentação; APIs, versões, metas e algoritmos propostos necessitam validação. Nenhum recurso de runtime está declarado entregue.
+Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, motor híbrido e edição assistida. O nome oficial do projeto é Mixer3D. Este índice descreve a base documental de pesquisa (estado inicial: APIs/versões/metas/algoritmos propostos necessitavam validação). **Atualização 2026-12-02: a fatia foundation v0.1 está implementada e aceita (F-01..F-23 verified-with-caveats; ver [roadmap](../roadmap.md) e [matriz de aceitação](11-orchestration/foundation-acceptance.md)); capítulos v0.2+ permanecem propostos.**
 
 ## Ordem de leitura
 | Domínio | Documento |
@@ -30,8 +30,8 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Decisão | [ADR-001 — bootstrap técnico](11-orchestration/decisions/adr-001-technical-foundation.md) |
 | Decisão | [ADR-002 — representação half-edge](11-orchestration/decisions/adr-002-half-edge-representation.md) |
 | Decisão | [ADR-003 — validação runtime de schema](11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) |
-| Decisão | [ADR-004 — limites de histórico/dedup/request](11-orchestration/decisions/adr-004-history-dedup-limits.md) |
-| Decisão | [ADR-005 — codec ZIP nativo (fflate)](11-orchestration/decisions/adr-005-native-zip-codec.md) |
+| Decisão | [ADR-004 — limites de histórico/dedup/request](11-orchestration/decisions/adr-004-history-dedup-transport-limits.md) |
+| Decisão | [ADR-005 — codec ZIP nativo (fflate)](11-orchestration/decisions/adr-005-zip-dependency.md) |
 | Decisão | [ADR-006 — SDK MCP e servidor stdio local](11-orchestration/decisions/adr-006-mcp-sdk-stdio-architecture.md) |
 | Decisão | [ADR-007 — bridge loopback local (spike)](11-orchestration/decisions/adr-007-local-bridge-loopback-spike.md) |
 | Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |

@@ -1,7 +1,7 @@
 {
   "fixtureVersion": 1,
   "identifier": "foundation-lifecycle-replay",
-  "status": "specification-not-run",
+  "status": "executed-accepted-v0.1",
   "host": {
     "clients": {
       "owner": {

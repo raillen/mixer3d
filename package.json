@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Editor 3D web local-first. Estado atual: bootstrap técnico da fundação.",
+  "description": "Editor 3D web local-first de modelagem, texturização e animação. v0.1 foundation slice implementada (cube/transform/undo/save-open/CLI/MCP stdio/UI mínima acessível).",
   "packageManager": "npm@11.20.0",
   "engines": {
     "node": ">=24"

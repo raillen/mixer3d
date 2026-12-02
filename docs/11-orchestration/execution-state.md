@@ -12,7 +12,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1–#16 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`; MIX-008 `64d8b4f`; MIX-010 `332402a`; MIX-016 `f33dfcd`; MIX-009 `39eb050`; MIX-013 `c83d436`; MIX-011 `ca35948`. Main local sincronizada; `npm run check` pós-integração exit 0 (53 arquivos/640 testes); e2e 10 passed. **F-01 a F-23 aceitos (F-21 êxito parcial) — v0.1 funcionalmente completa + evidência.** Resta F-24 (MIX-014).
+- PR #1–#16 merged: MIX-001 `f0eca2b`; MIX-002 `ad6d0dc`; MIX-003 `69b7d9f`; MIX-015 `f1ea1ea`; MIX-012 `8422f91`; MIX-004 `62fcadb`; MIX-005 `4120e9f`; MIX-007 f1 `10d0b31`; MIX-006 `bebaccd`; MIX-007 f2 `4f32dcb`; MIX-008 `64d8b4f`; MIX-010 `332402a`; MIX-016 `f33dfcd`; MIX-009 `39eb050`; MIX-013 `c83d436`; MIX-011 `ca35948`. **MIX-014 gate de aceite: v0.1 VERIFIED-WITH-CAVEATS** (Release Verifier xhigh reproduziu F-01..F-23 no HEAD `16a1b09`; F-24 aceito; lead corrigiu F01/F02/F03). Main 53 arquivos/640 testes; e2e 10. **F-01 a F-24 aceitos.** Próximo: v0.2 (MIX-017+).
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
@@ -32,7 +32,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-016 | **accepted / merged PR #13** | `task/mix-016-zip-test-cleanup` | `332402a` | commit `95ecad1` (test-only digest+manifest); revisão xhigh APPROVED zero findings (reviews/MIX-016.md); flake ZIP resolvido, auditoria completa |
 | MIX-011 | **accepted / merged PR #16** | `task/mix-011-integration-evidence` | `f460ea3` (original `abbaad3`) | commit `1326845`; revisão xhigh APPROVED (reviews/MIX-011.md); F-20/F-23 aceitos; 4 LOW/INFO lead-owned (D8+ suplementos, link-check command, CI YAML guard) |
 | MIX-013 | **accepted / merged PR #15** | `task/mix-013-bridge-spike` | `53c55cc` (original `abbaad3`) | commit `b1201ad`; revisão security xhigh APPROVED (reviews/MIX-013.md); F-21 êxito parcial evidenciado; ADR-007 ratificado; F01/F02 débito productionization |
-| MIX-014 | in-progress — Release Verifier read-only | main (read-only) | `fc596df` | release-verifier-mix014 (qwen4-max xhigh): gate de aceite v0.1 (F-24); relatório por F-01..F-24, riscos/licença/benchmarks/compatibilidade, decisão verified-com-caveats vs implemented-pending; lead persiste + decide |
+| MIX-014 | **accepted — v0.1 VERIFIED-WITH-CAVEATS** | main (read-only) | `16a1b09` | release-verifier-mix014 (qwen4-max xhigh) reproduziu F-01..F-23 no HEAD; F-24 verified-with-caveats (reviews/MIX-014.md); lead corrigiu F01/F02/F03 antes do marking; link check 241+84/0; roadmap v0.1 verified-with-caveats |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -103,7 +103,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar relatório do release-verifier-mix014 (F-01..F-24 + release readiness) → persistir reviews/MIX-014.md → lead decide v0.1 verified-com-caveats vs implemented-pending; registrar F-24 + riscos/licença pendente/human-needed; atualizar roadmap/matriz.
-2. Após aceite v0.1: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-017 com Architect para contratos incompletos. Não avançar sem aceite.
-3. Human-needed blocks registrados (não bloqueiam o goal): CI workflow publication (token sem scope workflow), GPU real, NVDA/Orca, licença de projeto, FSA picker real, Lighthouse/WCAG, Firefox/WebKit, IDE real.
-4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
+1. **v0.1 VERIFIED-WITH-CAVEATS.** Prosseguir v0.2 (roadmap P0: viewport orbit/pan/zoom+picking+gizmos, primitivas, selection UI, transform gizmos, clay, medidas). Decompor em novos task packets a partir de **MIX-017** com Architect (qwen4-max xhigh) para contratos incompletos (geometry-viewport.md PointerIntent, measurement DTO, clay material). Estender paridade três drivers por novo comando; a11y drag alternatives; render-on-demand preservado; context-loss repo regression test.
+2. Não pull-forward: half-edge kernel/operators (ADR-002 v0.4; copy-on-edit→in-place primeiro); bridge productionization (task própria, ADR-007 follow-ups); SDK upgrade (re-verificar Server deprecated + gate próprio + paridade).
+3. Human-needed blocks registrados (não bloqueiam o goal nem o aceite interno): licença de projeto; CI workflow publication (gh auth refresh -s workflow); GPU real; NVDA/Orca; FSA picker real; Lighthouse/WCAG; Firefox/WebKit; IDE real; leak/load corpus.
+4. Honrar debt triggers: snapshot-once antes de validação consumir objetos vivos; lone-surrogate antes de TextEncoder crudo; in-flight dedup coalescing se transportes concorrentes; bridge F01/F02 na productionization.
+5. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.

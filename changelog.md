@@ -267,3 +267,14 @@
 - NOT RUN/blocked: CI workflow publication (token sem scope workflow), GPU real, NVDA/Orca, FSA picker real, Lighthouse, WCAG, Firefox/WebKit, IDE real, leak/load corpus.
 ### Docs
 - Lead: ADR-007 ratificado; labels obsoletos D1–D8 corrigidos (contratos/catalog/semantics/dispatcher/mathematics-api/READMEs/roadmap checklist); claim headers duplicados spike corrigida; link-check command + CI YAML guard fail-closed registrados; ADR index atualizado (004–007).
+
+## 2026-12-02 — MIX-014 gate de aceite v0.1: VERIFIED-WITH-CAVEATS
+### Verification
+- **Release Verifier independente Qwen4-Max XHigh** (read-only) revisou toda a v0.1 e reproduziu todos os gates aplicáveis F-01..F-23 no HEAD `16a1b09` com comandos/exits reais + probes independentes (real MCP SDK client 8/8, link check, license sweep 301 entradas 0 GPL/AGPL/LGPL, PNG pixel diff). Relatório: reviews/MIX-014.md.
+- **Decisão F-24: v0.1 VERIFIED-WITH-CAVEATS.** Nenhum CRITICAL/HIGH/MEDIUM. 640 vitest + 10 Playwright + 22 MCP + 20 bridge + 23-step CLI replay + guards/audit/license/dedupe verdes. Gate roadmap v0.1 atendido (cube por comando/UI, salvar/reabrir, undo/redo, validar/inspecionar via MCP, segurança local).
+- 2 LOW + 2 INFO: F01 (2 links ADR quebrados introduzidos pelo lead pass D2) + F02 (labels residuais) + F03 (package.json description) **corrigidos pelo lead antes do marking**; link check re-executado 241+84/0 quebrados; F04 (variância LSB ±1 SwiftShader em artefato visual) INFO não-defeito.
+### Docs
+- roadmap v0.1 → **verified-with-caveats**; matriz F-24 aceita; README/docs/README/contratos labels atualizados; package.json description refresh.
+### Caveats (NOT RUN/human-needed, nenhum alegado pass; NÃO é release público)
+- GPU real (perf SwiftShader software-only); NVDA/Orca; FSA picker real; Lighthouse/CWV; WCAG certification; Firefox/WebKit; IDE MCP real; leak/load corpus; HTTPS público→localhost; headed modal wrap; **CI workflow publication BLOCKED** (token sem scope workflow); **licença de projeto PENDENTE** (decisão humana). Publicação/tag/deploy human-authorized não realizados (0 tags, private:true).
+- Próximo: v0.2 (viewport/primitivas/selection/transform/clay/medidas), novos packets a partir de MIX-017; não pull-forward half-edge kernel (v0.4)/bridge productionization/SDK upgrade.

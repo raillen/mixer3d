@@ -6,13 +6,13 @@ Status: contratos da v0.1 implementados e aceitos (MIX-001–013; F-01..F-23); s
 | Contrato | Autoridade |
 |---|---|
 | [Fronteiras e composição](module-boundaries.md) | Dependências, ownership, layout, pontos de entrada |
-| [API matemática foundation](foundation-mathematics-api.md) | Contrato executável proposto para MIX-002 |
+| [API matemática foundation](foundation-mathematics-api.md) | Contrato executável implementado e aceito (MIX-002, F-03) |
 | [Documento e matemática](document-and-mathematics.md) | Identidades, revisões, unidades, tipos de estado |
 | [Schema do documento](document-v1.schema.json) | Dados autorais v1, subset foundation |
 | [Semântica executável](foundation-semantics.md) | Lifecycle, dirty, dedup, tokens, edge cases |
 | [Golden fixtures](fixtures/README.md) | Corpus de referência matemática, documentos e replay |
 | [Dispatcher e transações](dispatcher-and-transactions.md) | Execução, patch, histórico, eventos e erros |
-| [Schemas foundation](foundation-commands.json) | Catálogo de inputs/outputs propostos v0.1, machine-readable |
+| [Schemas foundation](foundation-commands.json) | Catálogo de inputs/outputs v0.1 implementado (autoridade runtime), machine-readable |
 | [Schema de envelopes](command-envelope.schema.json) | Requests e respostas JSON |
 | [Persistência e segurança](storage-and-security.md) | Formato inicial, recovery, permissões, import |
 | [Automação e evidências](automation-and-evidence.md) | MCP/CLI, harness, replay e gates |
@@ -23,4 +23,4 @@ Status: contratos da v0.1 implementados e aceitos (MIX-001–013; F-01..F-23); s
 | [Validação e entrega](../11-orchestration/foundation-acceptance.md) | Gates de v0.1 |
 | [DAG v0.1](../11-orchestration/foundation-tasks.md) | Tarefas, dependências, evidência |
 
-Os contratos v0.1 são suficientemente específicos para orientar o spike e as fatias iniciais, mas a versão de dependências, a escolha topológica, os orçamentos de desempenho e a execução real ainda são gates pendentes. Os capítulos posteriores são fronteiras estáveis propostas, não schemas congelados de cada ferramenta. A documentação de cada versão deve evoluir para inputs/outputs exatos e fixtures antes de delegar sua implementação. Não instalar todas as bibliotecas antecipadamente.
+Os contratos v0.1 são suficientemente específicos para orientar o spike e as fatias iniciais; a versão de dependências (ADR-001), a escolha topológica (ADR-002) e a execução real (F-01..F-23 aceitos) estão resolvidas, mas os orçamentos de desempenho ainda são gates pendentes de medição em GPU real. Os capítulos posteriores são fronteiras estáveis propostas, não schemas congelados de cada ferramenta. A documentação de cada versão deve evoluir para inputs/outputs exatos e fixtures antes de delegar sua implementação. Não instalar todas as bibliotecas antecipadamente.
