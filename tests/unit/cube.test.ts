@@ -164,6 +164,39 @@ describe("evaluateCube", () => {
     expect(recipe.dimensions).toEqual([2, 3, 4]);
   });
 
+  it("isola faces, vertexIndices e normais entre avaliações", () => {
+    const firstCube = expectSuccess(evaluateCube(unitCubeRecipe));
+    const secondCube = expectSuccess(evaluateCube(unitCubeRecipe));
+
+    const firstFace = firstCube.faces[0];
+    const secondFace = secondCube.faces[0];
+    if (firstFace === undefined || secondFace === undefined) {
+      throw new Error("Cubo avaliado deve possuir face 0.");
+    }
+
+    expect(firstCube.faces).not.toBe(secondCube.faces);
+    expect(firstFace).not.toBe(secondFace);
+    expect(firstFace.vertexIndices).not.toBe(secondFace.vertexIndices);
+    expect(firstFace.normal).not.toBe(secondFace.normal);
+
+    // Simula mutação acidental em runtime sobre a primeira avaliação.
+    Reflect.set(firstFace.vertexIndices, 0, 999);
+    Reflect.set(firstFace.normal, 0, 999);
+    Array.prototype.pop.call(firstCube.faces);
+
+    expect(secondCube.faces).toHaveLength(6);
+    expect(secondFace.vertexIndices).toEqual([0, 3, 2, 1]);
+    expect(secondFace.normal).toEqual([0, 0, -1]);
+
+    const thirdCube = expectSuccess(evaluateCube(unitCubeRecipe));
+    expect(thirdCube.faces).toHaveLength(6);
+    expect(thirdCube.faces[0]).toEqual({
+      vertexIndices: [0, 3, 2, 1],
+      normal: [0, 0, -1],
+    });
+    expect(thirdCube.triangleIndices).toHaveLength(36);
+  });
+
   const invalidRecipes: readonly (readonly [string, CubeRecipe, string])[] = [
     ["dimensão zero", { kind: "cube", dimensions: [0, 1, 1] }, "recipe.dimensions"],
     ["dimensão negativa", { kind: "cube", dimensions: [1, -1, 1] }, "recipe.dimensions"],

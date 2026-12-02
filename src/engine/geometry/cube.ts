@@ -80,7 +80,7 @@ export function evaluateCube(recipe: CubeRecipe): MathematicsResult<EvaluatedCub
 
   return success({
     vertices,
-    faces: CUBE_FACES,
+    faces: cloneCubeFaces(),
     edges,
     triangleIndices,
     localBounds: {
@@ -151,4 +151,17 @@ function buildEdges(): readonly (readonly [number, number])[] {
   }
 
   return [...edges.values()].sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+}
+
+/** Garante faces, loops e normais independentes a cada avaliação. */
+function cloneCubeFaces(): CubeFace[] {
+  return CUBE_FACES.map((face) => ({
+    vertexIndices: [
+      face.vertexIndices[0],
+      face.vertexIndices[1],
+      face.vertexIndices[2],
+      face.vertexIndices[3],
+    ],
+    normal: [face.normal[0], face.normal[1], face.normal[2]],
+  }));
 }

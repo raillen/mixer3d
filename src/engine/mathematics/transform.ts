@@ -1,5 +1,5 @@
 import { invalid, success, type MathematicsResult } from "./result.ts";
-import { rotateVector, validateQuaternion, type Quaternion } from "./quaternion.ts";
+import { tryRotateVector, validateQuaternion, type Quaternion } from "./quaternion.ts";
 import { isRecord } from "./value-guards.ts";
 import { COORDINATE_LIMIT, validateVector3, type Vector3 } from "./vector3.ts";
 
@@ -34,13 +34,34 @@ export function transformPoint(
 
   const { translation, rotation, scale } = parsedTransform.value;
   const scaled: Vector3 = [point[0] * scale[0], point[1] * scale[1], point[2] * scale[2]];
-  const rotated = rotateVector(scaled, rotation);
+  if (!validateVector3(scaled)) {
+    return invalid(
+      "point",
+      "resultado intermediário da escala excedeu o intervalo finito representável.",
+    );
+  }
 
-  return success([
+  const rotated = tryRotateVector(scaled, rotation);
+  if (rotated === null) {
+    return invalid(
+      "point",
+      "resultado intermediário da rotação excedeu o intervalo finito representável.",
+    );
+  }
+
+  const translated: Vector3 = [
     rotated[0] + translation[0],
     rotated[1] + translation[1],
     rotated[2] + translation[2],
-  ]);
+  ];
+  if (!validateVector3(translated)) {
+    return invalid(
+      "point",
+      "resultado final da translação excedeu o intervalo finito representável.",
+    );
+  }
+
+  return success(translated);
 }
 
 function readObjectTransform(value: unknown): MathematicsResult<ObjectTransform> {

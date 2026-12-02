@@ -31,11 +31,12 @@ export function validateQuaternion(value: unknown): value is Quaternion {
 /**
  * Rotação interna: normaliza uma cópia para avaliar dentro da tolerância, sem
  * alterar o quaternion armazenado. Entradas já validadas.
+ * Retorna `null` se qualquer cálculo intermediário ou final produzir valor não finito.
  */
-export function rotateVector(vector: Vector3, rotation: Quaternion): Vector3 {
+export function tryRotateVector(vector: Vector3, rotation: Quaternion): Vector3 | null {
   const norm = Math.hypot(rotation[0], rotation[1], rotation[2], rotation[3]);
   if (!Number.isFinite(norm) || norm === 0) {
-    throw new RangeError("Quaternion must be finite and non-zero to rotate a vector.");
+    return null;
   }
 
   const x = rotation[0] / norm;
@@ -49,10 +50,33 @@ export function rotateVector(vector: Vector3, rotation: Quaternion): Vector3 {
   const crossX = y * vz - z * vy;
   const crossY = z * vx - x * vz;
   const crossZ = x * vy - y * vx;
+  if (!Number.isFinite(crossX) || !Number.isFinite(crossY) || !Number.isFinite(crossZ)) {
+    return null;
+  }
 
-  return [
-    vx + 2 * (w * crossX + y * crossZ - z * crossY),
-    vy + 2 * (w * crossY + z * crossX - x * crossZ),
-    vz + 2 * (w * crossZ + x * crossY - y * crossX),
-  ];
+  const deltaX = 2 * (w * crossX + y * crossZ - z * crossY);
+  const deltaY = 2 * (w * crossY + z * crossX - x * crossZ);
+  const deltaZ = 2 * (w * crossZ + x * crossY - y * crossX);
+  if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY) || !Number.isFinite(deltaZ)) {
+    return null;
+  }
+
+  const rotated: Vector3 = [vx + deltaX, vy + deltaY, vz + deltaZ];
+  if (!rotated.every(Number.isFinite)) {
+    return null;
+  }
+
+  return rotated;
+}
+
+/**
+ * Rotação interna: normaliza uma cópia para avaliar dentro da tolerância, sem
+ * alterar o quaternion armazenado. Entradas já validadas.
+ */
+export function rotateVector(vector: Vector3, rotation: Quaternion): Vector3 {
+  const rotated = tryRotateVector(vector, rotation);
+  if (rotated === null) {
+    throw new RangeError("Quaternion rotation must be finite and yield finite coordinates.");
+  }
+  return rotated;
 }

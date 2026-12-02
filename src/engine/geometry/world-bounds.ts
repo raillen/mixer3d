@@ -50,5 +50,12 @@ export function calculateWorldBounds(
     }
   }
 
+  if (!validateVector3(minimum) || !validateVector3(maximum)) {
+    return invalid(
+      "cube.vertices",
+      "bounds world resultantes excederam o intervalo finito representável.",
+    );
+  }
+
   return success({ minimum, maximum });
 }

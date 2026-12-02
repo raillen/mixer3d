@@ -183,6 +183,69 @@ describe("transformPoint", () => {
       fieldPath: "transform.rotation",
     });
   });
+
+  it("aceita valores extremos finitos e representáveis sem limites arbitrários", () => {
+    expect(expectSuccess(transformPoint([Number.MAX_VALUE, 0, 0], identityTransform))).toEqual([
+      Number.MAX_VALUE,
+      0,
+      0,
+    ]);
+    expect(
+      expectSuccess(
+        transformPoint([Number.MAX_VALUE / 2, 0, 0], {
+          translation: [0, 0, 0],
+          rotation: [0, 0, 0, 1],
+          scale: [2, 1, 1],
+        }),
+      ),
+    ).toEqual([Number.MAX_VALUE, 0, 0]);
+  });
+
+  it("rejeita overflow de escala e multiplicações não representáveis", () => {
+    expect(
+      transformPoint([Number.MAX_VALUE, 0, 0], {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [2, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT", fieldPath: "point" });
+
+    expect(
+      transformPoint([Number.MAX_VALUE / 2, 0, 0], {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [3, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT", fieldPath: "point" });
+
+    expect(
+      transformPoint([-Number.MAX_VALUE, 0, 0], {
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [1.5, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT", fieldPath: "point" });
+  });
+
+  it("rejeita overflow e NaN intermediários na rotação de valores extremos", () => {
+    const fortyFiveDegreesZ = [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)] as const;
+    expect(
+      transformPoint([Number.MAX_VALUE, Number.MAX_VALUE, 0], {
+        translation: [0, 0, 0],
+        rotation: fortyFiveDegreesZ,
+        scale: [1, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT", fieldPath: "point" });
+
+    const diagonalHalfTurn = [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3), 0] as const;
+    expect(
+      transformPoint([Number.MAX_VALUE, -Number.MAX_VALUE, 0], {
+        translation: [0, 0, 0],
+        rotation: diagonalHalfTurn,
+        scale: [1, 1, 1],
+      }),
+    ).toMatchObject({ success: false, code: "INVALID_INPUT", fieldPath: "point" });
+  });
 });
 
 describe("calculateWorldBounds", () => {
@@ -250,5 +313,41 @@ describe("calculateWorldBounds", () => {
         scale: [0, 1, 1],
       }),
     ).toMatchObject({ success: false, fieldPath: "transform" });
+  });
+
+  it("aceita bounds extremos representáveis e rejeita overflow em worldBounds", () => {
+    const extremeCube: EvaluatedCube = {
+      ...evaluateUnitCube(),
+      vertices: [
+        [-Number.MAX_VALUE, 0, 0],
+        [Number.MAX_VALUE, 0, 0],
+      ],
+    };
+
+    const representable = expectSuccess(calculateWorldBounds(extremeCube, identityTransform));
+    expect(representable).toEqual({
+      minimum: [-Number.MAX_VALUE, 0, 0],
+      maximum: [Number.MAX_VALUE, 0, 0],
+    });
+
+    const scaleOverflow = calculateWorldBounds(extremeCube, {
+      translation: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scale: [2, 1, 1],
+    });
+    expect(scaleOverflow).toMatchObject({ success: false, code: "INVALID_INPUT" });
+
+    const rotationOverflow = calculateWorldBounds(
+      {
+        ...evaluateUnitCube(),
+        vertices: [[Number.MAX_VALUE, -Number.MAX_VALUE, 0]],
+      },
+      {
+        translation: [0, 0, 0],
+        rotation: [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3), 0],
+        scale: [1, 1, 1],
+      },
+    );
+    expect(rotationOverflow).toMatchObject({ success: false, code: "INVALID_INPUT" });
   });
 });

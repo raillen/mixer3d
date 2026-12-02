@@ -69,3 +69,13 @@
 - Golden fixture executada contra o runtime: 4 transformações de bounds e 4 entradas inválidas com tolerância `1e-9 + 1e-9·max(|a|,|b|)`; casos em memória de NaN/Infinity, underflow de `halfDimensions`, `q/-q`, não mutação e bounds > 1e6.
 - Fronteira provada por `tsc` sem DOM/Node, teste de imports e smoke headless com `hasDocument: false` e `hasWebGl2Context: false`.
 - Não executado: renderer/Three.js para a primitiva, half-edge, Playwright/axe, GPU real e CI. Divergência do `-0` fica para decisão do orquestrador; MIX-003 não iniciado.
+
+## 2026-12-02 — revisão corretiva MIX-002 (findings F01/F02)
+### Fixed
+- `MIX-002-F01`: `evaluateCube` clona `faces`, `vertexIndices` e `normal` a cada avaliação, evitando referência mutável compartilhada com a constante `CUBE_FACES`.
+- `MIX-002-F02`: `tryRotateVector`, `transformPoint` e `calculateWorldBounds` validam resultados intermediários e finais para rejeitar overflow, `Infinity` e `NaN` com `INVALID_INPUT`, preservando valores derivados finitos até `Number.MAX_VALUE` sem limites arbitrários.
+### Docs
+- Resolvida a divergência documental de `-0`: canonicalização de `-0` pertence à MIX-003 (serialização autoral), mantendo o kernel matemático sem essa responsabilidade e preservando `cube-mathematics.json`.
+### Verification
+- `npm run check` exit 0: `tsconfig.engine.json` + `svelte-check` (0/0) + `tsconfig.node.json`, ESLint (`--max-warnings=0`), Prettier check, Vitest **7 arquivos / 52 testes** (5 novos testes de regressão para isolamento e overflow), build Vite 116 módulos.
+- MIX-003 e MIX-012 não iniciados.
