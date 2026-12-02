@@ -1,6 +1,6 @@
 # ADR-002 — Representação half-edge: implementação própria vs three-mesh-halfedge
 
-- **Status:** proposed — spike de pesquisa; o orquestrador aceita ou adia. Este spike NÃO compromete o kernel de produção com nenhuma representação e NÃO aceita feature v0.4.
+- **Status:** accepted — orquestrador lead, 2026-12-02, após revisão independente Qwen4-Max XHigh em 2 rodadas ([reviews/MIX-012.md](../reviews/MIX-012.md)). Este spike NÃO compromete o kernel de produção com nenhuma representação e NÃO aceita feature v0.4; compromisso formal diferido para v0.4.
 - **Data:** 2026-12-02
 - **Task:** [MIX-012](../tasks/MIX-012.md) (F-22)
 - **Baseline:** `ad6d0dc`
@@ -102,7 +102,7 @@ Biblioteca retém ~1,5× a memória da própria (objetos por elemento vs buffers
 
 ## Recomendação
 
-**Adotar a implementação própria data-oriented como base da representação half-edge do kernel** (densa, IDs estáveis, remap, corners, independente de Three), **rejeitando `three-mesh-halfedge` como dependência de produção** pelas evidências acima. O compromisso formal do kernel e a suíte de operadores ficam **explicitamente diferidos para v0.4**; este spike não aceita feature nem altera `src/`. Status proposed até aceite do orquestrador.
+**Adotar a implementação própria data-oriented como base da representação half-edge do kernel** (densa, IDs estáveis, remap, corners, independente de Three), **rejeitando `three-mesh-halfedge` como dependência de produção** pelas evidências acima. O compromisso formal do kernel e a suíte de operadores ficam **explicitamente diferidos para v0.4**; este spike não aceita feature nem altera `src/`. Status accepted pelo orquestrador em 2026-12-02 (PR #5); devDependency da biblioteca retida para reprodutibilidade da evidência.
 
 ## Pendências e limites desta evidência
 

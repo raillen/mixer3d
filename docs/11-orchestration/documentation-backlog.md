@@ -8,7 +8,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Arquitetura geral | definido | guard de bundle em MIX-001; typecheck do engine sem DOM/Node e teste de imports em MIX-002; grafo completo entre domínios pendente | P0 MIX-001 |
 | Stack/versões/licenças | parcial | stack e lockfile aceitos com ressalvas; licença do projeto, validação em GPU real e TS 7+ pendentes | P0 MIX-001 |
 | Matemática/identidade/Document | parcial | matemática/cube (MIX-002) e document/sessão/canonicalização (MIX-003) implementados e aceitos com revisão independente; digest SHA-256 e duplicate-key parsing pendentes em MIX-007 | P0 MIX-003/007 |
-| Representação half-edge | parcial | benchmark e decisão, invariantes/fixtures físicas | P0 MIX-012; v0.4 |
+| Representação half-edge | definido (decisão) | ADR-002 accepted (MIX-012): direção própria data-oriented, kernel diferido para v0.4; invariantes/fixtures físicas e suíte de operadores pendentes | P1 v0.4 |
 | Dispatcher/erros/revisões | definido v0.1 | schemas + runtime, validar exemplos | P0 MIX-004/005 |
 | Undo/Redo/eventos | definido v0.1 | 23 passos do replay especificados; patch tests, bytes reais, topology/paint futuro | P0 MIX-005 |
 | Catálogo v0.1 | definido (18 descriptors) | registry e teste de contrato real | P0 MIX-004/006 |

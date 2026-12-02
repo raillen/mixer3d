@@ -1,6 +1,6 @@
 # Pacotes de trabalho v0.1
 
-[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2, [revisão](../reviews/MIX-002.md)); [MIX-003](MIX-003.md) **accepted** (PR #3, [revisão](../reviews/MIX-003.md)); [MIX-015](MIX-015.md) **accepted** (PR #4, [revisão](../reviews/MIX-015.md)). [MIX-004](MIX-004.md) liberado em 2026-12-02 (ADR-003); [MIX-012](MIX-012.md) implementado, em revisão independente. Os demais permanecem drafts bloqueados até o aceite das dependências.
+[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2, [revisão](../reviews/MIX-002.md)); [MIX-003](MIX-003.md) **accepted** (PR #3, [revisão](../reviews/MIX-003.md)); [MIX-015](MIX-015.md) **accepted** (PR #4, [revisão](../reviews/MIX-015.md)); [MIX-012](MIX-012.md) **accepted** (PR #5, [revisão](../reviews/MIX-012.md), ADR-002 accepted). [MIX-004](MIX-004.md) liberado em 2026-12-02 (ADR-003), em implementação. Os demais permanecem drafts bloqueados até o aceite das dependências.
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | draft / blocked |
 | [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | draft / blocked |
 | [MIX-011](MIX-011.md) | Integração, segurança, acessibilidade e performance | MIX-009, MIX-010 | draft / blocked |
-| [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | ready / liberado 2026-12-02 |
+| [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | accepted / merged PR #5; ADR-002 accepted |
 | [MIX-013](MIX-013.md) | Spike de bridge local interativo | MIX-009, MIX-010 | draft / blocked |
 | [MIX-014](MIX-014.md) | Revisão e aceite da v0.1 | MIX-011, MIX-012, MIX-013 | draft / blocked |
 | [MIX-015](MIX-015.md) | Cleanup LOW findings da revisão MIX-002 | MIX-002 | accepted / merged PR #4; revisão APPROVED, zero findings |

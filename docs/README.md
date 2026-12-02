@@ -28,6 +28,8 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Contratos | [Arquitetura e contratos implementáveis](10-contracts/README.md) |
 | Orquestração | [DAG, pacotes e protocolo](11-orchestration/README.md) |
 | Decisão | [ADR-001 — bootstrap técnico](11-orchestration/decisions/adr-001-technical-foundation.md) |
+| Decisão | [ADR-002 — representação half-edge](11-orchestration/decisions/adr-002-half-edge-representation.md) |
+| Decisão | [ADR-003 — validação runtime de schema](11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) |
 | Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 

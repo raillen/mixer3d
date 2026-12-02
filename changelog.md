@@ -116,3 +116,15 @@
 ### Verification
 - Revisões independentes Qwen4-Max XHigh: MIX-003 **APPROVED** (`97eebe2`, 35 probes), MIX-015 **APPROVED** (`b0bd7c3`, 53 probes + mutation check). PRs #3 e #4 merged; `npm run check` exit 0 na main `f1ea1ea`: **11 arquivos/94 testes**, svelte-check 0/0, build 116 módulos. `npm ci` exit 0 reproduzido nas worktrees.
 - Débitos não bloqueantes registrados: MIX-003-F01 (getter/Proxy double-read; gatilho antes de validação consumir objetos vivos), MIX-003-F04 (guard de `sessionIdentifier`).
+
+## 2026-12-02 — MIX-012 spike half-edge e ADR-002 (merged)
+### Added
+- `experiments/half-edge/` (11 arquivos): half-edge própria data-oriented (TypedArrays densos, IDs opacos estáveis, n-gons, boundary loops fechados, navegação twin/next/prev, atributos por corner, rejeições tipadas non-manifold, split com `ElementRemap`, serialização validada) + adapter da biblioteca candidata; 26 testes (25 spike + 1 benchmark sem gates de timing).
+- [ADR-002](docs/11-orchestration/decisions/adr-002-half-edge-representation.md) (accepted): adotar direção própria; rejeitar `three-mesh-halfedge` como dependência de produção; kernel e operadores diferidos para v0.4.
+- devDependency `three-mesh-halfedge@1.0.3` exata, retida para reprodutibilidade da evidência (isolamento do vitest verificado por contrafactual; ausente do bundle browser).
+### Changed
+- Rodada corretiva da revisão: deserializer rejeita valores fracionários em topologia/material (`Number.isInteger`, sem reparo); 2 exports mortos removidos; wording do ADR corrigido com números factuais.
+- `tsconfig.node.json` inclui `experiments/**/*.ts`; arquitetura, índices e matriz de aceitação registram a decisão topológica (F-22 aceito).
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED (`7469cb0`) e re-verification APPROVED (`905f6a3`); 8 defeitos da biblioteca reproduzidos; medições reproduzidas (navegação ~3× própria; edição ~50× gap documentado como simplificação copy-on-edit; memória ~1,5× com GC controlado).
+- PR #5 merged; `npm ci` + `npm run check` exit 0 na main `8422f91`: **13 arquivos/120 testes**. `src/` intocado pelo spike.

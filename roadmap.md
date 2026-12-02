@@ -81,3 +81,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm run check` exit 0 na main — **11 arquivos/94 testes**; F-01/F-02 aceitos por reprodução independente; contagens reconciliadas em geometry.md/document.md.
 - MIX-004 (registry + validação runtime) **liberado** conforme [ADR-003](docs/11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) (`@cfworker/json-schema@4.1.7` aprovado); baseline `f1ea1ea`, branch `task/mix-004-command-registry`. MIX-012 em revisão independente.
 - v0.1 continua in-progress; dispatcher/writer, CLI, MCP e persistência pendentes.
+
+## MIX-012 spike half-edge aceito e integrado — 2026-12-02
+- MIX-012 **accepted**: revisão independente XHigh APPROVED em `7469cb0` + rodada corretiva (F01 integer coercion, F02 dead exports, F03/F06 wording) re-verificada APPROVED em `905f6a3` (48 probes, mutation checks); merged via PR #5 (`8422f91`). F-22 aceito.
+- [ADR-002](docs/11-orchestration/decisions/adr-002-half-edge-representation.md) **accepted**: direção própria data-oriented como base do futuro kernel EditableMesh; `three-mesh-halfedge` rejeitada como dependência de produção (8 defeitos reproduzidos em runtime); compromisso formal do kernel e operadores diferidos para v0.4. devDependency retida para reprodutibilidade da evidência.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **13 arquivos/120 testes**. Nenhum código de produção alterado pelo spike (`src/` intocado).
+- Débitos documentados no ADR: copy-on-edit → patch in-place antes da promoção a kernel; limites de bowtie interior/containment côncavo/delete op.
+- v0.1 continua in-progress; MIX-004 (registry + validação runtime) em implementação.

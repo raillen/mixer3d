@@ -12,7 +12,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`. Main local sincronizada; `npm run check` pós-integração exit 0 (11 arquivos/94 testes).
+- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`; PR #5 (MIX-012) merged `8422f91`. Main local sincronizada; `npm ci` + `npm run check` pós-integração exit 0 (13 arquivos/120 testes).
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
@@ -22,7 +22,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
 | MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
 | MIX-004 | in-progress | `task/mix-004-command-registry` | `f1ea1ea` | implementer-mix004 (qwen4-max high): registry + validação runtime conforme ADR-003 |
-| MIX-012 | correções entregues — re-revisão em curso | `task/mix-012-half-edge-spike` | `ad6d0dc` | fix commit `905f6a3` (F01/F02/F03/F06 resolvidos, 78 testes); reviewer-mix012 re-verificando; devDependency retida; ADR-002 endossado, aceite formal após re-revisão |
+| MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
 ## Worktrees
@@ -65,7 +65,6 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar veredito de reviewer-mix012 → aceitar ADR-002 (ou pedir correções) → PR/merge MIX-012 → reconciliar docs.
-2. Coletar handoff de implementer-mix004 → revisão independente xhigh → correções → rebase se main avançou → PR/merge → check pós-integração.
-3. Liberar MIX-005 (writer/history; fixar limites em ADR próprio conforme defaults do ADR-003) e seguir DAG: MIX-006/007 paralelos após 005.
-4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
+1. Coletar handoff de implementer-mix004 → revisão independente xhigh → correções → rebase local (main avançou com PR #5; package.json/lock compartilhados) + `npm install`/`npm ci` + reexecutar check → PR/merge → check pós-integração.
+2. Liberar MIX-005 (writer/history; fixar limites em ADR próprio conforme defaults do ADR-003) e seguir DAG: MIX-006/007 paralelos após 005.
+3. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.

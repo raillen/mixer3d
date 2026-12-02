@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01/F-02 (MIX-001), F-03 (MIX-002) e F-04 (MIX-003) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003; `npm ci` exit 0 reproduzido nas worktrees MIX-003/015/012; `npm run check` exit 0 reexecutado por reviewer independente e na main integrada `f1ea1ea`, 11 arquivos/94 testes). Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `8422f91`, 13 arquivos/120 testes). Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Status: F-01/F-02 (MIX-001), F-03 (MIX-002) e F-04 (MIX-003) **aceitos** em 2026
 | F-19 | Keyboard/a11y | focus, labels, cancel, dialog restoration, zoom/reduced motion básicos | axe + manual |
 | F-20 | Perf | idle sem RAF contínuo, render/input latency medida em hardware disponível | benchmark report, não promessa de metas |
 | F-21 | Bridge spike | pairing, origin/revoke testados ou bloqueio/fallback documentados; sem exposição insegura | ADR + logs |
-| F-22 | Topology spike | comparação representações, license, n-gon/boundary/remap, medição | ADR + fixture |
+| F-22 | Topology spike | comparação representações, license, n-gon/boundary/remap, medição | ADR-002 accepted + fixture — executado em MIX-012 (26 testes, medições reproduzidas por reviewer independente); aceito |
 | F-23 | Docs | contratos/catalog/roadmap/changelog sincronizados com real behavior | review |
 | F-24 | Release | riscos e gates not run explícitos; sem alegação indevida | orchestrator review |
 
