@@ -30,6 +30,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-009 | **accepted / merged PR #14** | `task/mix-009-mcp-stdio` | `e8185a9` (original `3b43a82`) | commit `71d5add`; revisão xhigh APPROVED sem findings bloqueantes (reviews/MIX-009.md); F-16/F-17 completo aceitos (paridade três drivers); D-M9-1/D-M9-2 aplicados; 4 INFO registrados (F01/F04 corrigidos pelo lead) |
 | MIX-010 | **accepted / merged PR #12** | `task/mix-010-browser-editor` | `0414454` (original `4f32dcb`) | commits `5326797` + `d2fde68`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-010.md); F-18/F-19 aceitos; R2-F01 INFO + flake ZIP (MIX-016) registrados |
 | MIX-016 | **accepted / merged PR #13** | `task/mix-016-zip-test-cleanup` | `332402a` | commit `95ecad1` (test-only digest+manifest); revisão xhigh APPROVED zero findings (reviews/MIX-016.md); flake ZIP resolvido, auditoria completa |
+| MIX-011 | in-progress | `task/mix-011-integration-evidence` | `abbaad3` | implementer-mix011 (qwen4-max high): evidência integração/security/a11y/perf (F-20/F-23); tests + evidence doc; CI publicação human-blocked; sem features |
+| MIX-013 | in-progress | `task/mix-013-bridge-spike` | `abbaad3` | implementer-mix013 (qwen4-max high): spike bridge loopback (F-21); experiments/bridge + tests + ADR-007 draft; negativo evidenciado pode fechar |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -45,6 +47,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - `/home/raillen/Documentos/Projetos/mixer3d-mix010` — MIX-010.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix009` — MIX-009.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix016` — MIX-016.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix011` — MIX-011.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix013` — MIX-013.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
 
 ## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
@@ -98,7 +102,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. **Funcionalidade core v0.1 completa.** Preparar/liberar MIX-011 (integração/a11y/security/perf — F-20 perf, screen-reader real, security gates) e MIX-013 (bridge spike — F-21 Origin/Host/DNS-rebinding). Ler packets, verificar dependências (009+010 accepted), preparar write scope/decisões; Architect para contratos incompletos.
-2. MIX-014 gate de aceite v0.1 com Release Verifier Qwen4-Max XHigh: todos os gates F revisados (F-01..F-24 conforme aplicável), riscos explícitos, evidência executada. Não marcar verified sem gates.
+1. Coletar handoffs de implementer-mix011 (evidência F-20/F-23) e implementer-mix013 (spike F-21) → revisões independentes xhigh → correções/findings delimitados → merges → F-20/F-21/F-23 aceitos (spike negativo evidenciado é aceitável).
+2. MIX-014 gate de aceite v0.1 com Release Verifier Qwen4-Max XHigh: todos os gates F revisados (F-01..F-24), riscos/not-run explícitos, evidência executada, F-24 release readiness. Não marcar verified sem gates.
 3. Após v0.1 verified: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-017 com Architect para contratos incompletos.
 4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
