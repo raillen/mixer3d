@@ -61,6 +61,16 @@ Decisão do orquestrador baseada na arquitetura proposta e no contrato de storag
 
 **Fase 2 pendente (NOT RUN):** handlers `project.save`/`project.open`, extensão do lifecycle no dispatcher, bindings no registry, F-13/F-14/F-15 em nível de comando, dirty confirmation, stale during IO, `downloadInitiated ≠ confirmed`. Liberados apenas após aceite de MIX-006.
 
+## Nota de implementação — MIX-010 (browser SHA-256, decisão D-M10-1)
+
+**Desvio da expectativa "WebCrypto":** a porta `Sha256Port.sha256(bytes): string` é SYNC, chamada pelo codec e pelo `contentDirty()` do dispatcher em todo commit autoral/history/save. WebCrypto `crypto.subtle.digest` é ASYNC-only; browsers não têm API SHA-256 sync. A expectativa original do ADR-005 ("browser futuro usará WebCrypto") é inviável sem mudar interfaces compartilhadas.
+
+**Decisão D-M10-1 (orquestrador, 2026-12-02):** adapter browser sync via **`js-sha256@1.1.0`** (MIT, zero transitivos, unpacked 91 kB, mantido por emn178, modificado 2026-11-18 — metadados verificados via `npm view`). Dependência de runtime exata, única adição. `browser-sha256.ts` satisfaz a interface SYNC existente — zero mudanças na porta/dispatcher/codec/Node/CLI.
+
+**Alternativas rejeitadas:** (A) SHA-256 pure-TS próprio (~120 linhas) — reinventa algoritmo especializado que biblioteca proven resolve (architecture.md: "Bibliotecas resolvem algoritmos especializados"; "reutilize antes de reescrever"); (B) porta async + codec/handlers/dispatcher async — toca `src/application`, quebra paridade de dispatch sync, desproporcional à fatia mínima; (C) digest pré-computado no save async — insuficiente (contentDirty em undo/redo também precisa de hash sync); (D) escolhido.
+
+**Gates obrigatórios (MIX-010):** testes diferenciais do adapter vs `node:crypto` (FIPS vectors, fronteiras 0/1/55/56/64/127/128 bytes, buffers aleatórios até 1 MiB, bytes de documento canônico); `npm audit` 0; varredura de licença (MIT, sem GPL); delta de bundle medido vs baseline; guarda de build browser (js-sha256 JS puro, sem Node/MCP). É digest de conteúdo/checksum, não primitiva de autenticação.
+
 ## Nota de implementação — MIX-007 fase 2 (2026-12-02, baseline bebaccd)
 
 **Escopo entregue:** handlers `project.save`/`project.open` (`src/application/commands/handlers/project-save.ts`/`project-open.ts`) reutilizando `encodeMixer3d`/`decodeMixer3d` e os ports memory/Node da fase 1 **sem alteração**; extensão do contrato de lifecycle no dispatcher (`WriterState.savedCheckpoint`; outcome `lifecycle` com `savedRevision`/`dirty`/`checkpointDigest` para open; novo outcome `checkpoint` para save sem substituir documento nem incrementar revision); `AsyncMutationHandler` + entrada `dispatchAsync` (mesmo pipeline serializado, target capturado antes do I/O e revalidado no commit, sem lock através do I/O/consentimento); bindings em `createFoundationStorageRegistry(storage, hash)` (18 handlers reais, discovery anuncia save/open; composições MIX-004/005/006 preservadas). Replay determinístico **completo de 23 steps sem overrides**; F-13/F-14/F-15 em nível de **COMANDO**.
