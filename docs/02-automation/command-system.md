@@ -120,6 +120,102 @@ Verificação empírica (commitada em `tests/contracts/meta-schema-bundle.test.t
 - `npm audit` → 0 vulnerabilidades. Delta do lockfile: +1 pacote (`@cfworker/json-schema@4.1.7`, MIT, zero transitivos).
 - Bundle browser: 568,46 kB min / 146,57 kB gzip (inalterado vs baseline ADR-001); guarda `mixer3d-reject-server-only-modules` passa no build.
 
+## Implementação v0.1 — MIX-005 (writer serializado, histórico, eventos, dedup e pipeline)
+
+Status: implementado na branch `task/mix-005-writer-history` (baseline `62fcadb`). Escopo: pipeline de execução com autorização do host, writer único, patches discriminados, undo/redo, eventos pós-commit e cache de dedup, mais cinco handlers reais mínimos. Limites vinculantes do [ADR-004](../11-orchestration/decisions/adr-004-history-dedup-transport-limits.md). **Sem** preview/tool.* nem selection.set (MIX-006), **sem** save/open/storage (MIX-007); stacks não persistidos em v0.1.
+
+### Módulos e fluxo de dados
+
+| Módulo | Responsabilidade |
+|---|---|
+| `src/application/transactions/command-dispatcher.ts` | Pipeline serializado + estado do writer (documento, sessão, histórico, geração, dirty); commit atômico e emissão pós-commit |
+| `src/application/transactions/request-cache.ts` | Cache de dedup LRU por cliente+requestIdentifier+fingerprint+geração (ADR-004) |
+| `src/application/transactions/canonical-json-string.ts` | Canonicalização D2 para valores JSON arbitrários (envelope/patch/response); autoridade de fingerprint e byte cost |
+| `src/application/transactions/command-response.ts` | Tipo `CommandResponse` (envelope `$defs/response`) |
+| `src/application/history/document-history.ts` | Patches discriminados, aplicar/inverter puros, stacks undo/redo, byte cost e limites |
+| `src/application/events/change-set.ts` | `ChangeSet` imutável + emissor ordenado à prova de falha de subscriber |
+| `src/application/commands/handlers/*.ts` | `MutationHandler` puro + handlers: create-project, create-primitive, transform-object, history-undo-redo |
+| `src/application/commands/command-registry.ts` | `createFoundationWriterRegistry` (adição): bindings das cinco mutações; composição MIX-004 preservada |
+
+Fluxo: envelope → cap de bytes → parse/shape (MIX-004) → descriptor/versão → autenticação/capabilities → dedup → input schema + semântica (target/revision) → handler puro (proposed change) → `validateDocumentData` + `validateOutput` → no-op check → commit atômico (+1 revision, entrada de history) → `ChangeSet` pós-commit → response validada (`validateEnvelopeResponse`). Reuso direto de MIX-004: validação de envelope/input/output e mapeador de diagnósticos; canonicalização D2 (engine `canonicalJson` para digest autoral; `canonicalJsonString` para fingerprint/byte cost de valores não-documento).
+
+### API com exemplos
+
+```ts
+import { createFoundationWriterRegistry } from "./src/application/commands/command-registry.ts";
+import { createCommandDispatcher } from "./src/application/transactions/command-dispatcher.ts";
+
+const dispatcher = createCommandDispatcher({
+  registry: createFoundationWriterRegistry(),
+  clients: new Map([["owner", ["project.create", "document.read", "document.write"]]]), // host confiável
+  createIdentifier: (category) => `${category}-${counter++}`, // filas determinísticas em teste; UUID no produto
+  reportError: (diagnostic) => log(diagnostic),
+  subscribers: [(changeSet) => ui.invalidate(changeSet)],
+  // confirmDirtyReplacement / confirmHistoryOverflow: decisões do host (default: recusar/cancelar)
+});
+
+const response = dispatcher.dispatch("owner", {
+  commandIdentifier: "object.createPrimitive", schemaVersion: 1, requestIdentifier: "cube",
+  documentIdentifier: "document-001", expectedRevision: 0,
+  arguments: { name: "Cube", kind: "cube", dimensions: [1, 1, 1] },
+});
+// response: { status: "applied", documentRevision: 1, changedIdentifiers: [...], output: {...}, historyEntryIdentifier, diagnostics: [] }
+dispatcher.readState(); // inspeção autorizada do harness: document/session/history/generation/dirty
+```
+
+`dispatch` aceita objeto (chamada direta) ou JSON crudo (`string`/`Uint8Array`); o cap de 256 KiB é imposto **antes** do parse/execução. Handlers são puros: recebem `MutationContext { document, session, history, createIdentifier }` e devolvem união discriminada (`authoring`/`noChange`/`lifecycle`/`history`/falha). O dispatcher é o único escritor; confirmação do host é resolvida antes do commit, nunca segurando lock através de await.
+
+### Patches e histórico
+
+Patches discriminados: `addObjectWithGeometry` (objeto+recurso completos; inverso `removeObjectWithGeometry` só com IDs), `replaceObjectTransform` (before/after). `applyPatch`/`invertPatch` puros com precondições de identidade/snapshot; o candidato é validado+congelado por `validateDocumentData` antes do commit. Undo aplica o inverso do topo, move a entrada para redo, +1 revision, preserva os IDs restaurados e sanitiza a seleção (session `ChangeSet` separado, sem re-select). Redo reaplica forward. Nova mutação invalida redo; **no-op não elimina redo**. Create/open lifecycle não entra em Undo. `expectedRevision` obrigatório em undo/redo (pipeline).
+
+### Dedup (ADR-004)
+
+Por cliente autenticado + `requestIdentifier` + fingerprint (`canonicalJsonString` do envelope, sem hash) + geração ativa, **antes** de rejeitar stale de retry exato. Autorização revalidada **antes** de devolver cache (revogação nega sem divulgar output anterior). Retry exato autorizado → mesmo resultado sem novo commit. ID reutilizado com payload diferente → `INVALID_INPUT`. Geração anterior → `STALE_REVISION` sem reexecutar ação externa. Eviction LRU por contagem **E** bytes (o que vier primeiro); pós-eviction o retry reexecuta. Queries não são deduplicadas.
+
+### Eventos
+
+`ChangeSet` único por commit autoral/lifecycle, imutável e ordenado: `eventIdentifier`, `requestIdentifier`, `documentIdentifier`, `previousRevision`, `documentRevision`, `changedObjectIdentifiers`, `changedGeometryIdentifiers`, `categories` utilizadas, `diagnostics`. Categorias emitidas: `documentOpened` (create), `objectAdded`+`resourceChanged`+`historyChanged` (createPrimitive), `transformChanged`+`historyChanged` (transform/undo/redo de transform), `resourceChanged`+`historyChanged` (undo de create), `selectionChanged` (session separado). Rejected/noChange não emitem evento autoral. Exceção de subscriber não desfaz commit: loga diagnóstico e segue. Não é barramento genérico; save events ficam para MIX-007.
+
+### Erros e discriminação
+
+Cap excedido → `RESOURCE_LIMIT` (antes de parse/execução). JSON malformado → `INVALID_INPUT` (requestIdentifier null no transporte). Inteiro não seguro em campo sem `maximum` → `INVALID_INPUT` (ADR-004 §7, complemento aos guards finitos). Versão futura do envelope → `UNSUPPORTED_SCHEMA_VERSION`; comando desconhecido → `UNKNOWN_COMMAND` antes do input; handler planned → `NOT_AVAILABLE`. Capability ausente → `PERMISSION_DENIED` com `documentRevision` null (não divulga estado). Target errado → `CONFLICT`; revisão obsoleta → `STALE_REVISION` (com revisão corrente); objeto locked → `LOCKED`; stack vazia → `NOT_AVAILABLE`. Output/candidato inválido do handler → `INTERNAL_ERROR` + rollback, **sem** `ChangeSet`. Overflow de histórico → `RESOURCE_LIMIT` + decisão do host (`NEEDS_CONFIRMATION`: aplicar sem Undo ou cancelar); cancel → `CANCELLED`. Substituição dirty não confirmada → `CANCELLED`.
+
+### Limites vinculantes (ADR-004) e gate de medição
+
+| Limite | Valor | Fronteira testada |
+|---|---|---|
+| Request JSON UTF-8 | 256 KiB, antes de parse/execução | bytes == cap passa; cap−1 rejeita |
+| Histórico (bytes canônicos) | 64 MiB por sessão | entrada cabe exatamente; excede por 1 byte → overflow |
+| Histórico (entradas) | 10.000 | cabe exatamente; excede por 1 → overflow |
+| Dedup (entradas) | 1.024 LRU | eviction por contagem |
+| Dedup (bytes de responses) | 4 MiB LRU | cabe exatamente; excede por 1 byte → eviction |
+
+**Byte cost real medido das entradas da fixture** (canonical UTF-8, regras D2; ambiente Node v26.13.0):
+
+- `addObjectWithGeometry` (create cube, object-001/geometry-001, TRS identidade, dimensions [1,1,1]): **352 bytes**.
+- `replaceObjectTransform` (transform translation [2,0,0], before/after identidade→translated): **204 bytes**.
+
+Revisão da hipótese 64 MiB com evidência: para entradas do tamanho da fundação, o **cap secundário de 10.000 entradas vincula primeiro** (10.000 × 352 B ≈ 3,36 MiB ≪ 64 MiB). O orçamento de 64 MiB só seria atingido por patches muito maiores (geometrias/topologia futuras); mantém-se como teto de bytes para entradas grandes. Medição registrada nos testes `document-history.test.ts` e `dispatcher-pipeline.test.ts` (byteCost confere com `canonicalByteLength(patch)`).
+
+### Invariantes
+
+Application é o único escritor; documento é a única autoridade autoral. Commit atômico: revision só incrementa em commit autoral/lifecycle; no-op não altera revision/history/redo. Rejected/cancelled → zero efeito autoral. `ChangeSet` só pós-commit. Undo/redo preservam identidade dos recursos. Fingerprint e byte cost usam canonicalização D2 (autoridade única, sem segunda convenção). Sem snapshots integrais por operação; patches discriminados before/after.
+
+### Limitações registradas
+
+- Preview/tool.* e selection.set pendentes (MIX-006); save/open/storage pendentes (MIX-007). Replay completo (23 steps) **not run**; subset de 13 steps executado. Os expects de `validate`/`summary` no fixture pressupõem preview-commit (revision 5) e save (dirty false); no subset o estado final é revision 4 e dirty true — overrides documentados no runner, não escondem bug.
+- Stacks de histórico não persistidos em v0.1 (formato .mixer3d não carrega history/session/tokens).
+- `dirty` é estado de lifecycle declarado pelo host; comparação com digest salvo chega com storage (MIX-007).
+- Writer serializado por run-to-completion (handlers puros/síncronos nesta fatia); confirmação do host resolvida antes do commit. Jobs assíncronos/preview chegam com MIX-006.
+- `command-dispatcher.ts` > 300 linhas: justificado pela coesão do pipeline (etapas isoladas em helpers); revisão registrada.
+- Census guard: nenhum schema de contrato usa `$dynamicRef`/`$dynamicAnchor` (teste `contract-schema-census.test.ts`, restrição ADR-003/D-M4-1a).
+
+### Testes e evidência (MIX-005)
+
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **285 testes preservados byte-idênticos + 54 novos = 339** em `tests/unit/` e `tests/integration/`.
+- Cobertura nova: replay subset determinístico (F-06 revisions 0→1→2→3→4, rev1==rev3 e redo==rev2 canônico; F-07 no-op; F-08 stale/wrong-target; F-09 retry dedup + payload divergente; F-12 ordem/contagem de eventos); patches/stacks/limites de histórico (fronteira exata/1 byte, cap, overflow sem descarte); cache LRU (contagem/bytes, geração, divergência, pós-eviction); emissor ordenado + falha de subscriber; census de keywords; pipeline (cap 256 KiB, JSON malformado, unknown/versão, auth antes do cache, auth revogada, output inválido antes do commit, locked, hemisfério q/-q, no-op preserva redo, history vazia, undo create+redo mesmos IDs, branch após undo, confirmação dirty, invalidação por geração, overflow com decisão do host, falha de subscriber não desfaz commit); gate de medição de byte cost.
+
 ## Sessões de ferramenta
 begin → preflight → snapshot → update preview → diagnostics → commit/cancel. Fonte fixa evita drift; valores absolutos do gesto, não acumular erro. Preview pode ser aproximada com qualidade declarada, commit valida resultado definitivo. Commit falha se revisão obsoleta ou transação expirada; Cancel nunca modifica documento. Entrada numérica, clique-mover-clique, mouse/pen, teclado e agentes usam a mesma operação. Preview token vinculado a sessão/cliente, alvo e revisão.
 

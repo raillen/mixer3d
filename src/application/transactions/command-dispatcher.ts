@@ -1,0 +1,912 @@
+import type { CommandRegistry, RegisteredCommand } from "../commands/command-registry.ts";
+import {
+  validateArguments,
+  validateEnvelopeRequest,
+  validateEnvelopeResponse,
+  validateOutput,
+  type CommandDiagnostic,
+  type DiagnosticCode,
+} from "../commands/command-validation.ts";
+import type {
+  MutationContext,
+  MutationHandler,
+  MutationOutcome,
+  IdentifierCategory,
+} from "../commands/handlers/mutation-handler.ts";
+import type { QueryContext, QueryHandler } from "../queries/query-handler.ts";
+import type { DocumentData, DocumentSnapshot } from "../../engine/document/document-data.ts";
+import { validateDocumentData } from "../../engine/validation/validate-document-data.ts";
+import { isRecord } from "../../engine/mathematics/value-guards.ts";
+import {
+  createEmptySession,
+  sanitizeSelection,
+  type EditorSessionData,
+} from "../../editor/sessions/editor-session.ts";
+import {
+  applyPatch,
+  applyWithoutEntry,
+  createEmptyHistory,
+  createHistoryEntry,
+  pushEntry,
+  DEFAULT_HISTORY_LIMITS,
+  type AuthoringPatch,
+  type DocumentHistory,
+  type DocumentPatch,
+  type HistoryLimits,
+} from "../history/document-history.ts";
+import {
+  createChangeSetEmitter,
+  type ChangeCategory,
+  type ChangeSet,
+  type ChangeSetSubscriber,
+} from "../events/change-set.ts";
+import { createRequestCache, DEFAULT_DEDUP_LIMITS, type DedupLimits } from "./request-cache.ts";
+import { canonicalJsonString } from "./canonical-json-string.ts";
+import type { CommandResponse } from "./command-response.ts";
+import type { JsonObject } from "../commands/command-descriptor.ts";
+import { escapePointerToken } from "../commands/schema-validator.ts";
+
+/** Cap de request JSON UTF-8 imposto ANTES de parse/execução (ADR-004 / storage-and-security). */
+export const REQUEST_BYTE_CAP = 256 * 1024;
+
+export interface DirtyReplacementRequest {
+  readonly documentIdentifier: string;
+  readonly documentRevision: number;
+}
+
+export interface HistoryOverflowRequest {
+  readonly commandIdentifier: string;
+  readonly reason: "byteBudget" | "entryCap";
+  readonly entryByteCost: number;
+}
+
+/** Composição explícita do host; clients/queues/confirmações são confiáveis, nunca do payload. */
+export interface DispatcherDependencies {
+  readonly registry: CommandRegistry;
+  readonly clients: ReadonlyMap<string, readonly string[]>;
+  readonly createIdentifier: (category: IdentifierCategory) => string;
+  readonly reportError: (diagnostic: CommandDiagnostic) => void;
+  readonly subscribers?: readonly ChangeSetSubscriber[];
+  readonly confirmDirtyReplacement?: (request: DirtyReplacementRequest) => boolean;
+  readonly confirmHistoryOverflow?: (
+    request: HistoryOverflowRequest,
+  ) => "applyWithoutUndo" | "cancel";
+  readonly historyLimits?: HistoryLimits;
+  readonly dedupLimits?: DedupLimits;
+  readonly requestByteCap?: number;
+  readonly initialSession?: EditorSessionData;
+}
+
+/** Estado do writer serializado; Application é o único escritor. Inspeção autorizada do harness. */
+export interface WriterState {
+  readonly document: DocumentSnapshot | null;
+  readonly documentDirty: boolean;
+  readonly session: EditorSessionData;
+  readonly history: DocumentHistory;
+  readonly generation: number;
+}
+
+export interface CommandDispatcher {
+  readonly dispatch: (clientIdentifier: string, request: unknown) => CommandResponse;
+  readonly readState: () => WriterState;
+}
+
+interface ValidatedEnvelope {
+  readonly commandIdentifier: string;
+  readonly requestIdentifier: string;
+  readonly documentIdentifier?: string;
+  readonly expectedRevision?: number;
+  readonly arguments: unknown;
+}
+
+/**
+ * Pipeline serializado (dispatcher-and-transactions §Pipeline + foundation-semantics).
+ * Writer único por run-to-completion: handlers são puros e síncronos, confirmação do host
+ * é resolvida ANTES do commit (nunca segurando lock através de await). Coesão do fluxo
+ * justifica o tamanho; helpers isolam cada etapa.
+ */
+export function createCommandDispatcher(deps: DispatcherDependencies): CommandDispatcher {
+  const historyLimits = deps.historyLimits ?? DEFAULT_HISTORY_LIMITS;
+  const requestByteCap = deps.requestByteCap ?? REQUEST_BYTE_CAP;
+  const cache = createRequestCache(deps.dedupLimits ?? DEFAULT_DEDUP_LIMITS);
+  const emitter = createChangeSetEmitter(deps.subscribers ?? [], deps.reportError);
+  const confirmDirty = deps.confirmDirtyReplacement ?? ((): boolean => false);
+  const confirmOverflow = deps.confirmHistoryOverflow ?? ((): "cancel" => "cancel");
+
+  let state: WriterState = {
+    document: null,
+    documentDirty: false,
+    session: deps.initialSession ?? createEmptySession(deps.createIdentifier("session")),
+    history: createEmptyHistory(),
+    generation: 0,
+  };
+
+  const currentRevision = (): number | null => state.document?.revision ?? null;
+
+  function dispatch(clientIdentifier: string, request: unknown): CommandResponse {
+    // 1. Cap de bytes ANTES de parse/execução.
+    const parsed = parseWithinCap(request, requestByteCap);
+    if (!parsed.ok) {
+      return parsed.response;
+    }
+    const envelope = parsed.envelope;
+    // 2. Shape/versão (duas etapas G6 já em MIX-004).
+    const shape = validateEnvelopeRequest(envelope);
+    if (!shape.success) {
+      return buildResponse({
+        requestIdentifier: recoverRequestId(envelope),
+        status: "rejected",
+        documentRevision: null,
+        diagnostics: shape.diagnostics,
+      });
+    }
+    // Shape validado pelo schema do envelope; campos garantidos (invariante de fronteira).
+    const env = envelope as ValidatedEnvelope;
+    // 3. Descriptor + versão: UNKNOWN_COMMAND antes do input.
+    const entry = deps.registry.resolve(env.commandIdentifier);
+    if (entry === null) {
+      return reject(
+        env.requestIdentifier,
+        "UNKNOWN_COMMAND",
+        `comando "${env.commandIdentifier}" não registrado.`,
+        null,
+      );
+    }
+    if (entry.binding.handler === null) {
+      return reject(
+        env.requestIdentifier,
+        "NOT_AVAILABLE",
+        `comando "${env.commandIdentifier}" sem handler disponível.`,
+        null,
+      );
+    }
+    // 4. Autenticação/capabilities ANTES de divulgar estado sensível.
+    const capabilities = deps.clients.get(clientIdentifier);
+    if (
+      capabilities === undefined ||
+      !hasCapabilities(capabilities, entry.descriptor.requiredCapabilities)
+    ) {
+      return reject(
+        env.requestIdentifier,
+        "PERMISSION_DENIED",
+        "cliente autenticado sem capability para o comando.",
+        null,
+      );
+    }
+    // 5. Dedup (somente commands) antes de rejeitar stale; auth já revalidada acima.
+    const fingerprint = canonicalJsonString(envelope);
+    if (entry.descriptor.kind === "command") {
+      const lookup = cache.lookup(
+        clientIdentifier,
+        env.requestIdentifier,
+        fingerprint,
+        state.generation,
+      );
+      if (lookup.kind === "divergentPayload") {
+        return reject(
+          env.requestIdentifier,
+          "INVALID_INPUT",
+          "requestIdentifier reutilizado com payload diferente.",
+          currentRevision(),
+        );
+      }
+      if (lookup.kind === "staleGeneration") {
+        return reject(
+          env.requestIdentifier,
+          "STALE_REVISION",
+          "request de geração de documento anterior; não reexecutado.",
+          currentRevision(),
+        );
+      }
+      if (lookup.kind === "hit") {
+        return lookup.response;
+      }
+    }
+    // 6. Input schema.
+    const argsCheck = validateArguments(entry.schemas, env.arguments);
+    if (!argsCheck.success) {
+      return buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "rejected",
+        documentRevision: currentRevision(),
+        diagnostics: argsCheck.diagnostics,
+      });
+    }
+    // ADR-004 §7: unsafe integers em chamadas diretas onde o schema não tem maximum.
+    const unsafePointer = findUnsafeInteger(env.arguments, "/arguments");
+    if (unsafePointer !== null) {
+      return buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "rejected",
+        documentRevision: currentRevision(),
+        diagnostics: [
+          diagnostic(
+            "INVALID_INPUT",
+            "inteiro fora do intervalo seguro (2^53−1).",
+            "error",
+            unsafePointer,
+          ),
+        ],
+      });
+    }
+    // 7. Semântica: documentIdentifier/expectedRevision (locks são do handler).
+    const targetFailure = validateTarget(entry, env);
+    if (targetFailure !== null) {
+      return buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "rejected",
+        documentRevision: currentRevision(),
+        diagnostics: [targetFailure],
+      });
+    }
+    // 8/9. Operação pura + commit.
+    if (entry.descriptor.kind === "query") {
+      return executeQuery(entry, env);
+    }
+    return executeMutation(entry, env, clientIdentifier, fingerprint);
+  }
+
+  function executeQuery(entry: RegisteredCommand, env: ValidatedEnvelope): CommandResponse {
+    const handler = entry.binding.handler as QueryHandler; // kind query discriminado pelo descriptor
+    const context: QueryContext = {
+      document: state.document,
+      documentDirty: state.documentDirty,
+      session: state.session,
+    };
+    const outcome = handler(context, env.arguments);
+    if (!outcome.success) {
+      return buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "rejected",
+        documentRevision: currentRevision(),
+        diagnostics: outcome.diagnostics,
+      });
+    }
+    const outputCheck = validateOutput(entry.schemas, outcome.output);
+    if (!outputCheck.success) {
+      return internalError(env.requestIdentifier, "output de query inválido antes de emitir.");
+    }
+    return buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "ok",
+      documentRevision: currentRevision(),
+      output: outcome.output,
+      diagnostics: outcome.diagnostics,
+    });
+  }
+
+  function executeMutation(
+    entry: RegisteredCommand,
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+  ): CommandResponse {
+    const handler = entry.binding.handler as MutationHandler; // kind command discriminado pelo descriptor
+    const context: MutationContext = {
+      document: state.document,
+      session: state.session,
+      history: state.history,
+      createIdentifier: deps.createIdentifier,
+    };
+    const captured =
+      state.document === null
+        ? null
+        : { identifier: state.document.document.identifier, revision: state.document.revision };
+    let outcome: MutationOutcome;
+    try {
+      outcome = handler(context, env.arguments);
+    } catch (error) {
+      deps.reportError(diagnostic("INTERNAL_ERROR", `handler lançou exceção: ${errorText(error)}`));
+      return internalError(
+        env.requestIdentifier,
+        "exceção inesperada no handler; nenhuma mutação parcial.",
+      );
+    }
+    if (!outcome.success) {
+      return buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "rejected",
+        documentRevision: currentRevision(),
+        diagnostics: outcome.diagnostics,
+      });
+    }
+    // validateOutput ANTES de commit; output inválido → INTERNAL_ERROR + rollback, sem ChangeSet.
+    const outputCheck = validateOutput(entry.schemas, outcome.output);
+    if (!outputCheck.success) {
+      deps.reportError(diagnostic("INTERNAL_ERROR", "output de handler inválido antes do commit."));
+      return internalError(env.requestIdentifier, "output de handler inválido; commit bloqueado.");
+    }
+    if (outcome.kind === "noChange") {
+      const response = buildResponse({
+        requestIdentifier: env.requestIdentifier,
+        status: "noChange",
+        documentRevision: currentRevision(),
+        output: outcome.output,
+        diagnostics: outcome.diagnostics,
+      });
+      cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+      return response;
+    }
+    if (outcome.kind === "authoring") {
+      return commitAuthoring(
+        entry,
+        env,
+        clientIdentifier,
+        fingerprint,
+        outcome.patch,
+        outcome.output,
+        outcome.diagnostics,
+      );
+    }
+    if (outcome.kind === "history") {
+      return commitHistory(
+        env,
+        clientIdentifier,
+        fingerprint,
+        outcome.patch,
+        outcome.history,
+        outcome.output,
+        outcome.diagnostics,
+      );
+    }
+    return commitLifecycle(
+      env,
+      clientIdentifier,
+      fingerprint,
+      outcome.document,
+      outcome.output,
+      outcome.diagnostics,
+      captured,
+    );
+  }
+
+  function commitAuthoring(
+    entry: RegisteredCommand,
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    patch: AuthoringPatch,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+  ): CommandResponse {
+    const snapshot = state.document;
+    if (snapshot === null) {
+      return internalError(env.requestIdentifier, "commit autoral sem documento ativo.");
+    }
+    const candidate = applyPatch(snapshot.document, patch);
+    if (!candidate.success) {
+      return internalError(env.requestIdentifier, candidate.message);
+    }
+    const validated = validateDocumentData(candidate.value);
+    if (!validated.success) {
+      return internalError(env.requestIdentifier, validated.message);
+    }
+    const historyEntry = createHistoryEntry(deps.createIdentifier("historyEntry"), patch);
+    const push = pushEntry(state.history, historyEntry, historyLimits);
+    const allDiagnostics = [...diagnostics];
+    let newHistory: DocumentHistory;
+    let historyEntryIdentifier: string | undefined;
+    if (!push.ok) {
+      const decision = confirmOverflow({
+        commandIdentifier: entry.descriptor.identifier,
+        reason: push.reason,
+        entryByteCost: historyEntry.byteCost,
+      });
+      if (decision === "cancel") {
+        return reject(
+          env.requestIdentifier,
+          "CANCELLED",
+          "overflow de histórico cancelado pelo host; nenhum efeito autoral.",
+          currentRevision(),
+        );
+      }
+      newHistory = applyWithoutEntry(state.history);
+      allDiagnostics.push(
+        diagnostic(
+          "RESOURCE_LIMIT",
+          "histórico no limite; mudança aplicada sem entrada de Undo por decisão do host.",
+          "warning",
+        ),
+      );
+    } else {
+      newHistory = push.history;
+      historyEntryIdentifier = historyEntry.identifier;
+    }
+    const previousRevision = snapshot.revision;
+    const documentRevision = previousRevision + 1;
+    state = {
+      ...state,
+      document: { document: validated.value, revision: documentRevision },
+      history: newHistory,
+      documentDirty: true,
+    };
+    const affected = patchAffected(patch);
+    emitChangeSet(
+      env.requestIdentifier,
+      validated.value.identifier,
+      previousRevision,
+      documentRevision,
+      affected,
+      [...affected.categories, "historyChanged"],
+      allDiagnostics,
+    );
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision,
+      changedIdentifiers: affected.identifiers,
+      output,
+      diagnostics: allDiagnostics,
+      ...(historyEntryIdentifier !== undefined ? { historyEntryIdentifier } : {}),
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+    return response;
+  }
+
+  function commitHistory(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    patch: DocumentPatch,
+    history: DocumentHistory,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+  ): CommandResponse {
+    const snapshot = state.document;
+    if (snapshot === null) {
+      return internalError(env.requestIdentifier, "undo/redo sem documento ativo.");
+    }
+    const candidate = applyPatch(snapshot.document, patch);
+    if (!candidate.success) {
+      return internalError(env.requestIdentifier, candidate.message);
+    }
+    const validated = validateDocumentData(candidate.value);
+    if (!validated.success) {
+      return internalError(env.requestIdentifier, validated.message);
+    }
+    const previousRevision = snapshot.revision;
+    const documentRevision = previousRevision + 1;
+    state = {
+      ...state,
+      document: { document: validated.value, revision: documentRevision },
+      history,
+      documentDirty: true,
+    };
+    const affected = patchAffected(patch);
+    emitChangeSet(
+      env.requestIdentifier,
+      validated.value.identifier,
+      previousRevision,
+      documentRevision,
+      affected,
+      [...affected.categories, "historyChanged"],
+      diagnostics,
+    );
+    // Sanitização de seleção é session change separado, sem incremento autoral nem re-select.
+    const sanitized = sanitizeSelection(
+      state.session,
+      validated.value.objects.map((object) => object.identifier),
+    );
+    if (selectionChanged(state.session, sanitized)) {
+      const removed = state.session.orderedSelection.filter(
+        (identifier) => !sanitized.orderedSelection.includes(identifier),
+      );
+      state = { ...state, session: sanitized };
+      emitChangeSet(
+        env.requestIdentifier,
+        validated.value.identifier,
+        documentRevision,
+        documentRevision,
+        {
+          identifiers: removed,
+          objectIdentifiers: removed,
+          geometryIdentifiers: [],
+          categories: ["selectionChanged"],
+        },
+        ["selectionChanged"],
+        [],
+      );
+    }
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision,
+      changedIdentifiers: affected.identifiers,
+      output,
+      diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+    return response;
+  }
+
+  function commitLifecycle(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    document: DocumentData,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+    captured: { identifier: string; revision: number } | null,
+  ): CommandResponse {
+    const validated = validateDocumentData(document);
+    if (!validated.success) {
+      return internalError(env.requestIdentifier, validated.message);
+    }
+    if (state.document !== null) {
+      // Revalida target/revision capturados antes do staging; conflito rejeita sem troca.
+      const capturedIdentifier = captured?.identifier;
+      const capturedRevision = captured?.revision;
+      if (
+        captured === null ||
+        capturedIdentifier !== state.document.document.identifier ||
+        capturedRevision !== state.document.revision
+      ) {
+        return reject(
+          env.requestIdentifier,
+          "CONFLICT",
+          "documento ativo mudou durante o staging; substituição abortada.",
+          currentRevision(),
+        );
+      }
+      if (
+        state.documentDirty &&
+        !confirmDirty({
+          documentIdentifier: captured.identifier,
+          documentRevision: captured.revision,
+        })
+      ) {
+        return reject(
+          env.requestIdentifier,
+          "CANCELLED",
+          "substituição de documento dirty não confirmada pelo host.",
+          currentRevision(),
+        );
+      }
+    }
+    const generation = state.generation + 1;
+    const documentIdentifier = validated.value.identifier;
+    const session: EditorSessionData = {
+      ...createEmptySession(deps.createIdentifier("session")),
+      activeDocumentIdentifier: documentIdentifier,
+    };
+    state = {
+      document: { document: validated.value, revision: 0 },
+      documentDirty: true,
+      session,
+      history: createEmptyHistory(),
+      generation,
+    };
+    emitChangeSet(
+      env.requestIdentifier,
+      documentIdentifier,
+      0,
+      0,
+      {
+        identifiers: [],
+        objectIdentifiers: [],
+        geometryIdentifiers: [],
+        categories: ["documentOpened"],
+      },
+      ["documentOpened"],
+      diagnostics,
+    );
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision: 0,
+      output,
+      diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, generation, response);
+    return response;
+  }
+
+  function emitChangeSet(
+    requestIdentifier: string,
+    documentIdentifier: string,
+    previousRevision: number,
+    documentRevision: number,
+    affected: PatchAffected,
+    categories: readonly ChangeCategory[],
+    diagnostics: readonly CommandDiagnostic[],
+  ): void {
+    const changeSet: ChangeSet = {
+      eventIdentifier: deps.createIdentifier("event"),
+      requestIdentifier,
+      documentIdentifier,
+      previousRevision,
+      documentRevision,
+      changedObjectIdentifiers: affected.objectIdentifiers,
+      changedGeometryIdentifiers: affected.geometryIdentifiers,
+      categories,
+      diagnostics,
+    };
+    emitter.emit(changeSet);
+  }
+
+  function validateTarget(
+    entry: RegisteredCommand,
+    env: ValidatedEnvelope,
+  ): CommandDiagnostic | null {
+    const descriptor = entry.descriptor;
+    const isDocumentMutation =
+      descriptor.kind === "command" &&
+      descriptor.scope === "document" &&
+      descriptor.identifier !== "project.create" &&
+      descriptor.identifier !== "project.open";
+    if (isDocumentMutation) {
+      if (env.documentIdentifier === undefined) {
+        return diagnostic(
+          "INVALID_INPUT",
+          "mutação de documento exige documentIdentifier.",
+          "error",
+          "/documentIdentifier",
+        );
+      }
+      if (env.expectedRevision === undefined) {
+        return diagnostic(
+          "INVALID_INPUT",
+          "mutação de documento exige expectedRevision.",
+          "error",
+          "/expectedRevision",
+        );
+      }
+      if (state.document === null) {
+        return diagnostic("NOT_AVAILABLE", "nenhum documento aberto para a mutação.");
+      }
+      if (env.documentIdentifier !== state.document.document.identifier) {
+        return diagnostic(
+          "CONFLICT",
+          "documentIdentifier não corresponde ao documento ativo.",
+          "error",
+          "/documentIdentifier",
+        );
+      }
+      if (env.expectedRevision !== state.document.revision) {
+        return diagnostic(
+          "STALE_REVISION",
+          `expectedRevision ${env.expectedRevision} obsoleta; revisão corrente ${state.document.revision}.`,
+          "error",
+          "/expectedRevision",
+        );
+      }
+    }
+    if (descriptor.kind === "query" && env.documentIdentifier !== undefined) {
+      if (env.documentIdentifier !== state.document?.document.identifier) {
+        return diagnostic(
+          "CONFLICT",
+          "documentIdentifier não corresponde ao documento ativo.",
+          "error",
+          "/documentIdentifier",
+        );
+      }
+    }
+    return null;
+  }
+
+  function reject(
+    requestIdentifier: string,
+    code: DiagnosticCode,
+    message: string,
+    documentRevision: number | null,
+  ): CommandResponse {
+    return buildResponse({
+      requestIdentifier,
+      status: "rejected",
+      documentRevision,
+      diagnostics: [diagnostic(code, message)],
+    });
+  }
+
+  function internalError(requestIdentifier: string, message: string): CommandResponse {
+    return buildResponse({
+      requestIdentifier,
+      status: "rejected",
+      documentRevision: currentRevision(),
+      diagnostics: [diagnostic("INTERNAL_ERROR", message)],
+    });
+  }
+
+  return { dispatch, readState: () => state };
+}
+
+interface PatchAffected {
+  readonly identifiers: readonly string[];
+  readonly objectIdentifiers: readonly string[];
+  readonly geometryIdentifiers: readonly string[];
+  readonly categories: readonly ChangeCategory[];
+}
+
+function patchAffected(patch: DocumentPatch): PatchAffected {
+  if (patch.kind === "addObjectWithGeometry") {
+    return {
+      identifiers: [patch.object.identifier, patch.geometry.identifier],
+      objectIdentifiers: [patch.object.identifier],
+      geometryIdentifiers: [patch.geometry.identifier],
+      categories: ["objectAdded", "resourceChanged"],
+    };
+  }
+  if (patch.kind === "removeObjectWithGeometry") {
+    return {
+      identifiers: [patch.objectIdentifier, patch.geometryIdentifier],
+      objectIdentifiers: [patch.objectIdentifier],
+      geometryIdentifiers: [patch.geometryIdentifier],
+      categories: ["resourceChanged"],
+    };
+  }
+  return {
+    identifiers: [patch.objectIdentifier],
+    objectIdentifiers: [patch.objectIdentifier],
+    geometryIdentifiers: [],
+    categories: ["transformChanged"],
+  };
+}
+
+function selectionChanged(before: EditorSessionData, after: EditorSessionData): boolean {
+  return (
+    before.activeElementIdentifier !== after.activeElementIdentifier ||
+    before.orderedSelection.length !== after.orderedSelection.length ||
+    before.orderedSelection.some(
+      (identifier, index) => identifier !== after.orderedSelection[index],
+    )
+  );
+}
+
+function hasCapabilities(granted: readonly string[], required: readonly string[]): boolean {
+  return required.every((capability) => granted.includes(capability));
+}
+
+function recoverRequestId(envelope: unknown): string | null {
+  return isRecord(envelope) && typeof envelope.requestIdentifier === "string"
+    ? envelope.requestIdentifier
+    : null;
+}
+
+function diagnostic(
+  code: DiagnosticCode,
+  message: string,
+  severity: CommandDiagnostic["severity"] = "error",
+  fieldPath?: string,
+): CommandDiagnostic {
+  return {
+    code,
+    severity,
+    message,
+    relatedIdentifiers: [],
+    ...(fieldPath !== undefined ? { fieldPath } : {}),
+  };
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : "erro desconhecido";
+}
+
+/** JSON.stringify devolve undefined para undefined/function/symbol; tipo honesto p/ guarda. */
+function serializeRequest(request: unknown): string | undefined {
+  try {
+    return JSON.stringify(request);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Primeiro inteiro não seguro (isInteger && !isSafeInteger) em profundidade; null se nenhum. */
+function findUnsafeInteger(value: unknown, pointer: string): string | null {
+  if (typeof value === "number") {
+    return Number.isInteger(value) && !Number.isSafeInteger(value) ? pointer : null;
+  }
+  if (Array.isArray(value)) {
+    for (const [index, element] of value.entries()) {
+      const found = findUnsafeInteger(element, `${pointer}/${index}`);
+      if (found !== null) {
+        return found;
+      }
+    }
+    return null;
+  }
+  if (isRecord(value)) {
+    for (const [key, element] of Object.entries(value)) {
+      const found = findUnsafeInteger(element, `${pointer}/${escapePointerToken(key)}`);
+      if (found !== null) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+type ParseResult =
+  | { readonly ok: true; readonly envelope: unknown }
+  | { readonly ok: false; readonly response: CommandResponse };
+
+function parseWithinCap(request: unknown, cap: number): ParseResult {
+  if (typeof request === "string" || request instanceof Uint8Array) {
+    const bytes = typeof request === "string" ? new TextEncoder().encode(request) : request;
+    if (bytes.length > cap) {
+      return {
+        ok: false,
+        response: buildResponse({
+          requestIdentifier: null,
+          status: "rejected",
+          documentRevision: null,
+          diagnostics: [
+            diagnostic("RESOURCE_LIMIT", `request excede o cap de ${cap} bytes antes do parse.`),
+          ],
+        }),
+      };
+    }
+    try {
+      const text = typeof request === "string" ? request : new TextDecoder().decode(request);
+      return { ok: true, envelope: JSON.parse(text) };
+    } catch {
+      return {
+        ok: false,
+        response: buildResponse({
+          requestIdentifier: null,
+          status: "rejected",
+          documentRevision: null,
+          diagnostics: [diagnostic("INVALID_INPUT", "JSON malformado no request.")],
+        }),
+      };
+    }
+  }
+  const serialized = serializeRequest(request);
+  if (serialized === undefined) {
+    return {
+      ok: false,
+      response: buildResponse({
+        requestIdentifier: null,
+        status: "rejected",
+        documentRevision: null,
+        diagnostics: [diagnostic("INVALID_INPUT", "request não serializável como JSON.")],
+      }),
+    };
+  }
+  if (new TextEncoder().encode(serialized).length > cap) {
+    return {
+      ok: false,
+      response: buildResponse({
+        requestIdentifier: recoverRequestId(request),
+        status: "rejected",
+        documentRevision: null,
+        diagnostics: [
+          diagnostic("RESOURCE_LIMIT", `request excede o cap de ${cap} bytes antes da execução.`),
+        ],
+      }),
+    };
+  }
+  return { ok: true, envelope: request };
+}
+
+/** Monta response, valida contra o envelope e só então emite; falha → INTERNAL_ERROR válido. */
+function buildResponse(draft: {
+  requestIdentifier: string | null;
+  status: CommandResponse["status"];
+  documentRevision: number | null;
+  changedIdentifiers?: readonly string[];
+  diagnostics?: readonly CommandDiagnostic[];
+  output?: JsonObject;
+  historyEntryIdentifier?: string;
+}): CommandResponse {
+  const response: CommandResponse = {
+    requestIdentifier: draft.requestIdentifier,
+    status: draft.status,
+    documentRevision: draft.documentRevision,
+    changedIdentifiers: draft.changedIdentifiers ?? [],
+    diagnostics: draft.diagnostics ?? [],
+    ...(draft.output !== undefined ? { output: draft.output } : {}),
+    ...(draft.historyEntryIdentifier !== undefined
+      ? { historyEntryIdentifier: draft.historyEntryIdentifier }
+      : {}),
+  };
+  if (!validateEnvelopeResponse(response).success) {
+    return {
+      requestIdentifier: draft.requestIdentifier,
+      status: "rejected",
+      documentRevision: null,
+      changedIdentifiers: [],
+      diagnostics: [diagnostic("INTERNAL_ERROR", "response inválida gerada pelo pipeline.")],
+    };
+  }
+  return response;
+}
