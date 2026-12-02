@@ -7,6 +7,9 @@ Status: baseline proposta pelo orquestrador em 2026-12-02; não representa códi
 |---|---|
 | [Fronteiras e composição](module-boundaries.md) | Dependências, ownership, layout, pontos de entrada |
 | [Documento e matemática](document-and-mathematics.md) | Identidades, revisões, unidades, tipos de estado |
+| [Schema do documento](document-v1.schema.json) | Dados autorais v1, subset foundation |
+| [Semântica executável](foundation-semantics.md) | Lifecycle, dirty, dedup, tokens, edge cases |
+| [Golden fixtures](fixtures/README.md) | Corpus de referência matemática, documentos e replay |
 | [Dispatcher e transações](dispatcher-and-transactions.md) | Execução, patch, histórico, eventos e erros |
 | [Schemas foundation](foundation-commands.json) | Catálogo de inputs/outputs propostos v0.1, machine-readable |
 | [Schema de envelopes](command-envelope.schema.json) | Requests e respostas JSON |

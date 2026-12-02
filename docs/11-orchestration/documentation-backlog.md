@@ -7,13 +7,13 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Filosofia/escopo e clean code | definido | fiscalização automatizada real | P0 MIX-001 |
 | Arquitetura geral | definido | enforce imports e bundle test | P0 MIX-001 |
 | Stack/versões/licenças | parcial | spike, pin/lockfile, ADR; licença do projeto pelo usuário | P0 MIX-001 |
-| Matemática/identidade/Document | definido v0.1 | golden fixture, teste de limites e digest | P0 MIX-002/003 |
+| Matemática/identidade/Document | definido v0.1 | schema e golden fixtures publicados; executar testes de limites e digest | P0 MIX-002/003 |
 | Representação half-edge | parcial | benchmark e decisão, invariantes/fixtures físicas | P0 MIX-012; v0.4 |
 | Dispatcher/erros/revisões | definido v0.1 | schemas + runtime, validar exemplos | P0 MIX-004/005 |
-| Undo/Redo/eventos | definido v0.1 | patch tests, bytes reais, topology/paint futuro | P0 MIX-005 |
+| Undo/Redo/eventos | definido v0.1 | 23 passos do replay especificados; patch tests, bytes reais, topology/paint futuro | P0 MIX-005 |
 | Catálogo v0.1 | definido (18 descriptors) | registry e teste de contrato real | P0 MIX-004/006 |
 | Preview e seleção | definido v0.1 | gesture/picking e filtros avançados v0.2 | P0 MIX-006 |
-| Formato .mixer3d | definido subset v1 | codec, manifest fixtures, OPFS/migrations avançadas | P0 MIX-007 |
+| Formato .mixer3d | definido subset v1 | schema document v1 publicado; codec, manifest fixtures hostis, OPFS/migrations avançadas | P0 MIX-007 |
 | MCP/CLI/permissions | definido foundation | SDK pin, real client, replay, authorization; bridge spike | P0 MIX-008/009/013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |
 | Viewport e rendering | parcial | pipeline GPU, geometry adapter tests, overlays/gizmo contracts | P1 MIX-010/v0.2 |
@@ -37,9 +37,11 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Procedural motions/IK | parcial | solver/motion-specific schemas and validation | P2 v1.2 |
 | Spatial analytical | parcial | geometric query precision/section and thickness fixtures | P2 v1.3 |
 | CraftSuite interoperability | parcial | shared schema/version matrix, licensing, roundtrip corpus | P2 v1.4 |
-| Orquestração | definido | gerar packets por tarefa após dependências e revisar evidência | P0 contínuo |
+| Orquestração | definido | 14 task packets publicados (1 ready, 13 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
 | CI/CD e aceite | definido gates | workflow real, runtime/build/test/release evidence | P0 MIX-001/011 |
 | Workforce Prumo | parcial | 54 skills docs/manifest; auxiliares upstream e auditoria scripts quando necessários | P2 sob demanda |
 
 ## Regra de prontidão documental
 Antes de delegar uma funcionalidade, fechar: purpose/out-of-scope; dependencies; owner data/IDs; input/output schema; pre/post/invariants/errors; algorithms/precision; permissions; transaction/undo/preview; events/cache; UX/accessibility; test fixtures and evidence; write scope. Não especificar tudo para v1.4 antes de medir a fundação. Schema de versão posterior só vira normativo após decisão registrada. Reauditar após cada milestone; status do runtime somente em roadmap.md.
+
+Golden fixtures e semântica de fundação agora em [10-contracts/fixtures](../10-contracts/fixtures/README.md) e [foundation-semantics](../10-contracts/foundation-semantics.md). Os resultados esperados não são evidências de runtime.

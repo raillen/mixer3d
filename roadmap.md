@@ -43,3 +43,8 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Schema v0.1 com 18 ações propostas e envelopes JSON; ainda sem runtime.
 - DAG de 14 tarefas, 24 gates e primeiro pacote MIX-001 em [docs/11-orchestration](docs/11-orchestration/README.md). Próxima tarefa: MIX-001, spike e scaffold. Sem aceite de execução.
 - [Lacunas documentais](docs/11-orchestration/documentation-backlog.md) a resolver antes de delegar cada etapa. Stack/versões e half-edge dependem de spike; licença própria pendente.
+
+## Prontidão documental da fundação — 2026-12-02
+- Publicados schema de DocumentData v1, semântica de lifecycle e 3 golden fixtures (cubo, 11 casos de documento, replay de 23 passos).
+- 14 pacotes de implementação publicados em [tasks](docs/11-orchestration/tasks/README.md). Apenas MIX-001 ready; os outros 13 são drafts bloqueados até revisão e aceite das dependências. Nenhum status de runtime mudou.
+- Próximo passo operacional: usuário delega MIX-001; orquestrador revisa commit/PR e evidências antes de liberar MIX-002. Licença própria e versões/compatibilidade reais permanecem pendentes.

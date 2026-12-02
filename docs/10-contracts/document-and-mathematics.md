@@ -20,6 +20,7 @@ Default numérico v0.1: quaternion unitário absTol=1e-6; coordenadas e dimensõ
 IDs opacos, não vazios, únicos no documento, gerados pelo host (UUID ou gerador determinístico injetado em fixture). Não usar nomes, índices de arrays, timestamps ou objetos Three como IDs. Names podem duplicar, UI desambigua por caminho/ID. Revision é inteiro não negativo monotônico durante uma sessão aberta, incrementa somente em commits autorais bem-sucedidos incluindo undo/redo. Novo documento inicia 0. Reabrir carrega a revisão salva; uma nova sessionIdentifier invalida tokens e requests antigos. Dirty calculado pela identidade/checksum do conteúdo autoral em relação ao checkpoint salvo, não apenas por revision (undo pode voltar ao conteúdo salvo). Revisões de recursos são internas e incrementam nas mudanças afetadas; não comparar global revision para invalidação de tudo.
 
 ## Dados v0.1
+Schema estrutural em [document-v1.schema.json](document-v1.schema.json); golden fixtures em [fixtures](fixtures/README.md). Exclusividade de geometry no subset inicial, IDs únicos entre todos os recursos, parentIdentifier null e invariantes de finitude exigem validação semântica adicional.
 ```ts
 type Vector3 = readonly [number, number, number];
 type Quaternion = readonly [number, number, number, number];

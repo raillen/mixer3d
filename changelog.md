@@ -28,3 +28,10 @@
 - Protocolo orquestrador/implementadores, DAG MIX-001–014, 24 critérios de aceite, template de tarefa, primeiro pacote MIX-001 e auditoria documental.
 ### Verification
 - Documentação apenas; build, MCP, UI, benchmarks e testes funcionais ainda not run.
+
+## 2026-12-02 — fixtures e pacotes de execução
+### Added
+- Schema de documento v1, regras de lifecycle/dedup/preview e golden fixtures de matemática, documentos e replay de 23 operações.
+- Drafts MIX-002–014 com gates, context packs, write scope e dependências. MIX-001 continua a única tarefa pronta para delegação.
+### Verification
+- Corpus geométrico validado por produto vetorial e pares de edges durante autoria. Nenhum teste de runtime/CI/SDK executado nesta etapa.

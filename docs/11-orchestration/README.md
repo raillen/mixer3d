@@ -6,6 +6,7 @@ O usuário atua como proprietário do projeto e decide escopo, licença e mudan�
 - [DAG da fundação](foundation-tasks.md)
 - [Critérios de aceitação](foundation-acceptance.md)
 - [Template de pacote de tarefa](task-packet-template.md)
+- [Catálogo dos 14 pacotes de trabalho](tasks/README.md) — MIX-001 pronto; demais drafts condicionados a aceite
 - [Primeira tarefa pronta para delegar](tasks/MIX-001.md)
 - [Auditoria e lacunas da documentação](documentation-backlog.md)
 
