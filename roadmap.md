@@ -1,10 +1,10 @@
 # Roadmap — autoridade de planejamento e status
 
-Baseline de 2026-12-02: documentação inicial e governança de engenharia publicadas; runtime ainda não iniciado. Todos os itens de versão abaixo estão planned. Atualizar após cada grande implementação, com evidência e dependências. Entregas verticais, cada feature incluindo comandos, MCP/CLI, preview, testes e docs. P0 fundação, P1 central, P2 expansão, P3 avançado.
+Baseline de 2026-12-02: documentação inicial, governança e contratos publicados; runtime iniciado apenas como bootstrap técnico (MIX-001), sem funcionalidades de edição. Todos os itens de versão abaixo permanecem planned, exceto v0.1, que está in-progress. Atualizar após cada grande implementação, com evidência e dependências. Entregas verticais, cada feature incluindo comandos, MCP/CLI, preview, testes e docs. P0 fundação, P1 central, P2 expansão, P3 avançado.
 
 | Versão | Entrega | Gate demonstrável | Status |
 |---|---|---|---|
-| v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | planned |
+| v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | in-progress |
 | v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | planned |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
 | v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | planned |
@@ -22,7 +22,7 @@ Baseline de 2026-12-02: documentação inicial e governança de engenharia publi
 Bridge live é spike desde v0.1, liberar somente com segurança e compatibilidade comprovadas. Primeiro protótipo de half-edge compara alternativas. Gate de versão: catálogo atual, testes de paridade, security, migrations, visual/a11y quando aplicável, performance medida e backlog explícito. Complexidade maior: topologia, paint projection, UV, rigging; moderada: persistência, comandos, interface; menor: clay, tool cards, viewport básica. Ordem pode mudar por evidência, mas command-first nunca é adiado.
 
 ## Próxima fatia v0.1
-- [ ] Spike stack/licenças e topologia; regras de lint/format/typecheck; estrutura mínima.
+- [ ] Spike stack/licenças e topologia; regras de lint/format/typecheck; estrutura mínima. (stack e ferramentas entregues em MIX-001; topologia, licenças e aceite pendentes)
 - [ ] Modelo Document e Session, identificadores e revisões; funções de domínio orientadas a dados.
 - [ ] Registry, dispatcher, schema, histórico e erros; comandos/queries primitivos.
 - [ ] CLI e MCP stdio; fixtures headless, paridade, autorização e replay.
@@ -46,5 +46,12 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 
 ## Prontidão documental da fundação — 2026-12-02
 - Publicados schema de DocumentData v1, semântica de lifecycle e 3 golden fixtures (cubo, 11 casos de documento, replay de 23 passos).
-- 14 pacotes de implementação publicados em [tasks](docs/11-orchestration/tasks/README.md). Apenas MIX-001 ready; os outros 13 são drafts bloqueados até revisão e aceite das dependências. Nenhum status de runtime mudou.
-- Próximo passo operacional: usuário delega MIX-001; orquestrador revisa commit/PR e evidências antes de liberar MIX-002. Licença própria e versões/compatibilidade reais permanecem pendentes.
+- 14 pacotes de implementação publicados em [tasks](docs/11-orchestration/tasks/README.md). Naquela revisão, apenas MIX-001 estava ready; os outros 13 eram drafts bloqueados até revisão e aceite. O bootstrap posterior está registrado abaixo.
+- Ação seguinte: MIX-001 foi delegado e implementado; o orquestrador revisa commit/PR e evidências antes de liberar MIX-002. Licença própria e validação em GPU real permanecem pendentes.
+
+## Bootstrap técnico — 2026-12-02 (MIX-001)
+- Status: implemented (código e evidências entregues; aceite do orquestrador pendente). v0.1 continua in-progress e nenhuma feature de edição foi implementada.
+- Entregue: scaffold TypeScript strict + Vite/Svelte + Three.js/WebGL 2, entradas browser e Node separadas, lockfile npm, shell mínimo acessível sem botões falsos, smoke test do entry Node, guard de bundle contra Node/MCP, ESLint/Prettier/Vitest e [ADR-001](docs/11-orchestration/decisions/adr-001-technical-foundation.md) com versões, licenças e a definição pendente de CI.
+- Evidência local: `npm ci` exit 0 (178 pacotes); `npm run check` exit 0 (`svelte-check` 0/0, 3 testes, build 116 módulos); `node src/entries/node.ts` exit 0 sem DOM/WebGL; Chrome 156 headless (SwiftShader) renderizou o cubo WebGL 2; `npm audit` 0 vulnerabilidades. Screenshot em [evidence](docs/11-orchestration/evidence/mix-001-browser-smoke.png).
+- Pendências: aceite do orquestrador; licença do código próprio; validação em GPU/hardware real; SDK MCP em MIX-009; CI não publicado (token sem escopo `workflow`) nem executado em runner; aviso de chunk Three.js (568,46 kB) sem meta de performance.
+- Próximo: revisão do orquestrador. MIX-002 não foi iniciado.

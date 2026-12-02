@@ -5,8 +5,8 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Área | Situação após revisão | Pendência concreta | Prioridade / marco |
 |---|---|---|---|
 | Filosofia/escopo e clean code | definido | fiscalização automatizada real | P0 MIX-001 |
-| Arquitetura geral | definido | enforce imports e bundle test | P0 MIX-001 |
-| Stack/versões/licenças | parcial | spike, pin/lockfile, ADR; licença do projeto pelo usuário | P0 MIX-001 |
+| Arquitetura geral | definido | guard de bundle browser implementado em MIX-001; teste de grafo completo entre domínios pendente | P0 MIX-001 |
+| Stack/versões/licenças | parcial | versões, pin/lockfile e ADR entregues em MIX-001; licença do projeto, validação em GPU real e TS 7+ pendentes | P0 MIX-001 |
 | Matemática/identidade/Document | definido v0.1 | schema e golden fixtures publicados; executar testes de limites e digest | P0 MIX-002/003 |
 | Representação half-edge | parcial | benchmark e decisão, invariantes/fixtures físicas | P0 MIX-012; v0.4 |
 | Dispatcher/erros/revisões | definido v0.1 | schemas + runtime, validar exemplos | P0 MIX-004/005 |
@@ -37,8 +37,8 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Procedural motions/IK | parcial | solver/motion-specific schemas and validation | P2 v1.2 |
 | Spatial analytical | parcial | geometric query precision/section and thickness fixtures | P2 v1.3 |
 | CraftSuite interoperability | parcial | shared schema/version matrix, licensing, roundtrip corpus | P2 v1.4 |
-| Orquestração | definido | 14 task packets publicados (1 ready, 13 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
-| CI/CD e aceite | definido gates | workflow real, runtime/build/test/release evidence | P0 MIX-001/011 |
+| Orquestração | definido | 14 task packets publicados (MIX-001 implementado aguardando revisão; 13 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
+| CI/CD e aceite | definido gates | workflow mínimo escrito em MIX-001, mas não publicado (token sem escopo `workflow`) nem executado; definição no ADR-001 | P0 MIX-001/011 |
 | Workforce Prumo | parcial | 54 skills docs/manifest; auxiliares upstream e auditoria scripts quando necessários | P2 sob demanda |
 
 ## Regra de prontidão documental
