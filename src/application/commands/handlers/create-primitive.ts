@@ -44,19 +44,26 @@ export const createPrimitive: MutationHandler = (context, input) => {
       "/arguments/dimensions",
     );
   }
-  const recipe = { kind: "cube", dimensions: input.dimensions } as const;
+  // Cópia writer-owned (D-M6-2): tuples do caller nunca aliasam a entrada de history;
+  // mutação posterior do request não corrompe undo/redo de create (mesma classe de F01/F03).
+  const recipe = { kind: "cube", dimensions: [...input.dimensions] } as const;
   const cube = evaluateCube(recipe);
   if (!cube.success) {
     return mutationFailure("INVALID_INPUT", cube.message, "/arguments/dimensions");
   }
-  const transform = input.transform === undefined ? IDENTITY_TRANSFORM : input.transform;
-  if (!validateObjectTransform(transform)) {
+  const proposedTransform = input.transform === undefined ? IDENTITY_TRANSFORM : input.transform;
+  if (!validateObjectTransform(proposedTransform)) {
     return mutationFailure(
       "INVALID_INPUT",
       "transform deve ser TRS válido (quaternion unitário, escala positiva).",
       "/arguments/transform",
     );
   }
+  const transform: ObjectTransform = {
+    translation: [...proposedTransform.translation],
+    rotation: [...proposedTransform.rotation],
+    scale: [...proposedTransform.scale],
+  };
 
   const objectIdentifier = context.createIdentifier("object");
   const geometryIdentifier = context.createIdentifier("geometry");
