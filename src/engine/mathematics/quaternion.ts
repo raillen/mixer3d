@@ -68,15 +68,3 @@ export function tryRotateVector(vector: Vector3, rotation: Quaternion): Vector3 
 
   return rotated;
 }
-
-/**
- * Rotação interna: normaliza uma cópia para avaliar dentro da tolerância, sem
- * alterar o quaternion armazenado. Entradas já validadas.
- */
-export function rotateVector(vector: Vector3, rotation: Quaternion): Vector3 {
-  const rotated = tryRotateVector(vector, rotation);
-  if (rotated === null) {
-    throw new RangeError("Quaternion rotation must be finite and yield finite coordinates.");
-  }
-  return rotated;
-}
