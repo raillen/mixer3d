@@ -17,7 +17,7 @@
 | [MIX-011](MIX-011.md) | Integração, segurança, acessibilidade e performance | MIX-009, MIX-010 | accepted / merged PR #16; F-20/F-23 aceitos |
 | [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | accepted / merged PR #5; ADR-002 accepted |
 | [MIX-013](MIX-013.md) | Spike de bridge local interativo | MIX-009, MIX-010 | accepted / merged PR #15; F-21 êxito parcial, ADR-007 |
-| [MIX-014](MIX-014.md) | Revisão e aceite da v0.1 | MIX-011, MIX-012, MIX-013 | ready a liberar (dependências aceitas; gate F-24) |
+| [MIX-014](MIX-014.md) | Revisão e aceite da v0.1 | MIX-011, MIX-012, MIX-013 | ready / liberado 2026-12-02 (Release Verifier xhigh, F-24) |
 | [MIX-015](MIX-015.md) | Cleanup LOW findings da revisão MIX-002 | MIX-002 | accepted / merged PR #4; revisão APPROVED, zero findings |
 | [MIX-016](MIX-016.md) | Cleanup teste flaky bytes ZIP (digest+manifest) | MIX-007 | accepted / merged PR #13; revisão APPROVED, zero findings |
 
