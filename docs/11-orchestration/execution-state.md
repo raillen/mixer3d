@@ -21,6 +21,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-002 review | in-progress | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh) |
 | MIX-003 | in-progress | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 (qwen4-max high) |
 | MIX-012 | in-progress | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 (qwen4-max high) |
+| MIX-004 prep | in-progress | main (read-only) | — | architect-mix004 (qwen4-max xhigh): ADR-003 validador JSON Schema + lacunas do pacote |
 
 ## Worktrees
 - `/home/raillen/Documentos/Projetos/mixer3d-mix003` — MIX-003.
@@ -40,6 +41,10 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Validação em GPU/hardware real pendente.
 - Licença do código próprio pendente (decisão humana).
 - DeepSeek V4.1 Flash indisponível como provider (desvio registrado, não bloqueante).
+
+## Decisões pendentes
+- ADR-003 (validador JSON Schema Draft 2020-12 para MIX-004): em preparação pelo architect-mix004; nenhuma dependência aprovada ainda.
+- MIX-005: limites de history (hipótese 64 MiB) e cache de dedup precisam de decisão documentada na liberação do pacote.
 
 ## Próxima ação executável
 1. Coletar handoffs de implementer-mix003, implementer-mix012 e reviewer-mix002.
