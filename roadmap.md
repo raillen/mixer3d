@@ -88,3 +88,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **13 arquivos/120 testes**. Nenhum código de produção alterado pelo spike (`src/` intocado).
 - Débitos documentados no ADR: copy-on-edit → patch in-place antes da promoção a kernel; limites de bowtie interior/containment côncavo/delete op.
 - v0.1 continua in-progress; MIX-004 (registry + validação runtime) em implementação.
+
+## MIX-004 registry aceito e integrado — 2026-12-02
+- MIX-004 **accepted**: revisão independente Qwen4-Max XHigh **APPROVED** no commit `c4069e7` (proveniência do meta-schema re-fetch + reconstrução mecânica, 24/24 probes de vacuidade, 40 testes de probe, envelopes hostis, pureza com inputs congelados; [revisão](docs/11-orchestration/reviews/MIX-004.md)); merged via PR #6 (`62fcadb`). F-05 aceito.
+- Entregue: registry tipado com composição explícita, validação runtime Draft 2020-12 (`@cfworker/json-schema@4.1.7`, ADR-003 + D-M4-1a), envelope/input/output com uniões discriminadas, discovery ordenado available-only, 5 queries reais read-only, 165 testes novos. Bundle delta 0; npm audit 0; +1 pacote MIT sem transitivos.
+- F01 (LOW, contagens pré-rebase no doc do domínio) reconciliado pelo lead na integração. Débito registrado: census guard anti-`$dynamicRef` atribuído a MIX-005.
+- MIX-005 (writer serializado, patches, histórico, eventos, dedup) **liberado** com [ADR-004](docs/11-orchestration/decisions/adr-004-history-dedup-transport-limits.md) aceito (limites de history/dedup/request); baseline `62fcadb`, branch `task/mix-005-writer-history`. Coordenação de handlers com MIX-006 registrada.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **20 arquivos/285 testes**. v0.1 continua in-progress.

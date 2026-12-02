@@ -31,7 +31,7 @@ Queries são read-only: estado, seleção, geometria resumida, disponibilidade, 
 
 ## Implementação v0.1 — MIX-004 (registry e validação runtime)
 
-Status: implementado na branch `task/mix-004-command-registry` (baseline `f1ea1ea`), escopo G12: registry + validação envelope/input/output + discovery + binding explícito. **Sem** pipeline, writer, dedup ou commit — imposição de output no commit e transações chegam em MIX-005.
+Status: implementado na branch `task/mix-004-command-registry` (baseline `6381518`; original `f1ea1ea` antes do rebase de integração), escopo G12: registry + validação envelope/input/output + discovery + binding explícito. **Sem** pipeline, writer, dedup ou commit — imposição de output no commit e transações chegam em MIX-005.
 
 ### Módulos e fluxo de dados
 
@@ -115,7 +115,7 @@ Verificação empírica (commitada em `tests/contracts/meta-schema-bundle.test.t
 
 ### Testes e evidência (MIX-004)
 
-- `npm run check` → exit 0 (typecheck + lint + format:check + 259 testes + build). 94 testes preservados byte-idênticos + 165 novos em `tests/contracts/` e `tests/unit/query-handlers.test.ts`.
+- `npm run check` → exit 0 (typecheck + lint + format:check + 285 testes + build). 120 testes preservados byte-idênticos + 165 novos em `tests/contracts/` e `tests/unit/query-handlers.test.ts`.
 - Cobertura nova: examples ×18 + outputs válidos ×18 + meta-validação ×36; negativos por keyword (required, additionalProperties, types, enum, const, pattern, bounds, uniqueItems, maxItems, minItems, minLength/maxLength, anyOf, integer); envelope if/then/else por status + G9 status ausente; duas etapas de versão; duplicata/conflito/unknown/binding/schema inválido/ref quebrado; guards finitos NaN/Infinity; cap 32 + truncamento 512/2048 + escaping RFC 6901; discovery só disponíveis; paridade D-M4-6 document-v1 (cfworker vs `validateDocumentData`, classificação semântica explícita); controle de vacuidade D-M4-1a.
 - `npm audit` → 0 vulnerabilidades. Delta do lockfile: +1 pacote (`@cfworker/json-schema@4.1.7`, MIT, zero transitivos).
 - Bundle browser: 568,46 kB min / 146,57 kB gzip (inalterado vs baseline ADR-001); guarda `mixer3d-reject-server-only-modules` passa no build.

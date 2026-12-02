@@ -128,3 +128,17 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED (`7469cb0`) e re-verification APPROVED (`905f6a3`); 8 defeitos da biblioteca reproduzidos; medições reproduzidas (navegação ~3× própria; edição ~50× gap documentado como simplificação copy-on-edit; memória ~1,5× com GC controlado).
 - PR #5 merged; `npm ci` + `npm run check` exit 0 na main `8422f91`: **13 arquivos/120 testes**. `src/` intocado pelo spike.
+
+## 2026-12-02 — MIX-004 command registry e validação runtime (merged)
+### Added
+- `src/application/commands`: registry tipado (`createCommandRegistry`/`createFoundationCommandRegistry`, composição explícita, sem singleton), validação runtime Draft 2020-12 via `@cfworker/json-schema@4.1.7` (pin exato, MIT, zero transitivos; adapter único), meta-schema oficial vendorizado com bundle D-M4-1a (proveniência completa, sha256 pinado em teste, controle de vacuidade permanente), funções puras `validateEnvelopeRequest/Response`, `validateArguments`, `validateOutput` com uniões discriminadas, fieldPath JSON Pointer, cap de 32 diagnostics, guards finitos complementares.
+- `src/application/queries`: 5 handlers reais read-only (`project.getSummary`, `object.list`, `object.inspect`, `selection.get`, `geometry.validate`) sobre Document/Session/evaluateCube; mutações e history.get planejados sem handler.
+- 165 testes novos (examples ×18, negativos por keyword, envelope if/then/else, registry, meta-schema bundle, paridade document-v1, queries); `tests/contracts/` estreado.
+- [ADR-004](docs/11-orchestration/decisions/adr-004-history-dedup-transport-limits.md) (accepted): limites vinculantes de history (64 MiB canônicos + 10.000 entradas), dedup (1.024/4 MiB LRU por geração) e request (256 KiB), com gate de medição em MIX-005.
+### Changed
+- `tsconfig.base.json`: `resolveJsonModule` (import direto dos JSON canônicos, autoridade única; exceção registrada em module-boundaries/ADR-003).
+- `docs/02-automation/command-system.md`: decisão ADR-003 substitui texto obsoleto; seção de implementação v0.1 com API, proveniência e limitações; contagens pós-rebase reconciliadas pelo lead (F01).
+- Pacotes MIX-005 (liberado) e MIX-006 (coordenação de handlers) atualizados.
+### Verification
+- Revisão independente Qwen4-Max XHigh **APPROVED** em `c4069e7`: proveniência re-fetch (8 URLs, hashes conferidos) + reconstrução mecânica do bundle; 24/24 probes de vacuidade; 40 testes de probe; integridade do rebase por cmp de diffs; 120 testes preservados byte-idênticos.
+- PR #6 merged; `npm ci` + `npm run check` exit 0 na main `62fcadb`: **20 arquivos/285 testes**. Bundle delta 0,00 kB vs baseline; guarda de build passa; `npm audit` 0 vulnerabilidades. F-05 aceito.
