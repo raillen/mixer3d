@@ -102,3 +102,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **27 arquivos/345 testes**.
 - MIX-006 (selection/preview) e MIX-007 fase 1 (codec ZIP nativo, [ADR-005](docs/11-orchestration/decisions/adr-005-zip-dependency.md) fflate) **liberados em paralelo** com ownership disjunto; MIX-007 fase 2 (save/open comandos) após MIX-006. Baseline `4120e9f`.
 - v0.1 continua in-progress; CLI/MCP/browser/storage-comando pendentes.
+
+## MIX-007 fase 1 (codec nativo) aceita e integrada — 2026-12-02
+- MIX-007 **fase 1 accepted**: revisão independente Qwen4-Max XHigh **APPROVED** no commit `fc62838` (185+ probes adversariais com builder ZIP próprio, strace de syscalls, medição de pico de memória VmHWM; julgamentos de cap overshoot/symlink defense/atomicidade sound); merged via PR #8 (`10d0b31`).
+- Entregue: codec ZIP `.mixer3d` v1 isomórfico (fflate 0.8.3 MIT), manifest + SHA-256 dos bytes reais por porta injetada, parser strict + staging puro, limites antes/durante descompressão (16/32/64 MiB, 128 entradas, nomes exatos), ports memory/Node (rename atômico POSIX same-fs, IO failure preserva anterior). 52 testes novos; 345 preservados. Bundle delta 0; audit 0; sem GPL.
+- F-15 aceito em nível codec; F-13/F-14 exercitados em nível codec/port (comando pendente fase 2). 1 LOW (F01 completude de container EOCD — sem escape de segurança; doc+test dobrado na fase 2, D-M7-3); F02 INFO engine-level (lone surrogate) escalado como débito.
+- **Fase 2** (save/open comandos + lifecycle extension + registry wiring + replay save/open + F-13/14/15 completos + F01 doc/test) liberada após aceite de MIX-006.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **30 arquivos/397 testes**. v0.1 continua in-progress.

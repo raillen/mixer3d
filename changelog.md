@@ -157,3 +157,16 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `9560453` (41 probes; subset overrides = delta exato; geração keep-and-reject aceito; dispatcher coeso) e re-verification APPROVED `29c996d` (41/41 probes, extensão engine confinada).
 - PR #7 merged; `npm ci` + `npm run check` exit 0 na main `4120e9f`: **27 arquivos/345 testes**. Byte cost medido independentemente (352/204 B). Replay completo 23 steps honestamente NOT RUN (MIX-006/007).
+
+## 2026-12-02 — MIX-007 fase 1 codec nativo e storage ports (merged)
+### Added
+- `src/infrastructure/storage` (10 módulos): codec ZIP `.mixer3d` v1 isomórfico (fflate/browser), manifest canônico + SHA-256 dos bytes reais por `Sha256Port` injetada, parser strict de entradas ZIP com caps de saída real, staging puro (valida assinatura/estrutura/nomes/limites/manifest/checksums/schema+semântica antes de retornar; nunca muta durante parse), ports `ProjectStorage` memory (Map, cópias defensivas) e Node (temp O_CREAT|O_EXCL 0600 + fsync + rename atômico POSIX same-fs; read O_NOFOLLOW + fstat cap; contenção realpath-parent; IO failure preserva anterior; erros redigem paths).
+- 52 testes novos (31 contrato de formato + 21 codec/ports): roundtrip digest, rejeição hostil (checksum/schema futuro/duplicate keys/truncado/zip bomb/lying header/extra entries/traversal/symlink/NUL), limites exatos/+1, IO failure, pureza de staging.
+- `fflate@0.8.3` exato (MIT, zero transitivos runtime); exceção de config D-M7-2 (tsconfig.browser exclude node-*.ts, tsconfig.node include storage/**).
+### Changed
+- `docs/07-platform/local-first.md` + nota de implementação no ADR-005 (versão pinada + resultados dos gates + limitações honestas).
+- Matriz de aceitação: F-15 aceito em nível codec; F-13/F-14 exercitados em nível codec/port (comando pendente fase 2).
+### Verification
+- Revisão independente Qwen4-Max XHigh **APPROVED** em `fc62838`: 185+ probes adversariais (builder ZIP próprio), strace (openat O_EXCL 0600 → fsync → rename; read O_NOFOLLOW; sem dir fsync), pico de memória VmHWM (bomb abort bounded), symlink defense sound (whitelist + nunca extrair + validação de conteúdo), atomicidade sem promessa universal.
+- PR #8 merged; `npm ci` + `npm run check` exit 0 na main `10d0b31`: **30 arquivos/397 testes**. Bundle delta 0; guarda passa; dist grep 0; audit 0; lockfile sem GPL.
+- 1 LOW (F01 EOCD-less container completeness, sem escape; D-M7-3 doc+test na fase 2); F02 INFO engine-level lone-surrogate escalado. Fase 2 (save/open comandos) honestamente NOT RUN.

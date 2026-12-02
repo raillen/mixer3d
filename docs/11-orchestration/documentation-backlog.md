@@ -13,7 +13,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Undo/Redo/eventos | parcial | writer/history/eventos/dedup entregues (MIX-005, aceito); replay subset 13 steps executado; preview/selection em MIX-006; save/open em MIX-007; topology/paint futuro | P0 MIX-006/007 |
 | Catálogo v0.1 | parcial | registry + 5 queries (MIX-004) + 5 mutações mínimas (MIX-005) aceitos; selection/tool/history.get em MIX-006; save/open em MIX-007 | P0 MIX-006/007 |
 | Preview e seleção | definido v0.1 | gesture/picking e filtros avançados v0.2 | P0 MIX-006 |
-| Formato .mixer3d | parcial | schema document v1 publicado; codec ZIP + manifest + fixtures hostis em MIX-007 fase 1 (ADR-005 fflate); save/open comando na fase 2; OPFS/migrations avançadas futuras | P0 MIX-007 |
+| Formato .mixer3d | parcial | codec ZIP + manifest + fixtures hostis entregues e aceitos (MIX-007 fase 1, PR #8, ADR-005 fflate); save/open comando + F-13/14 completos na fase 2; OPFS/migrations/browser adapter futuras | P0 MIX-007 fase 2 |
 | MCP/CLI/permissions | definido foundation | SDK pin, real client, replay, authorization; bridge spike | P0 MIX-008/009/013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |
 | Viewport e rendering | parcial | pipeline GPU, geometry adapter tests, overlays/gizmo contracts | P1 MIX-010/v0.2 |

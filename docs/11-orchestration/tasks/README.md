@@ -10,7 +10,7 @@
 | [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | accepted / merged PR #6; revisão APPROVED |
 | [MIX-005](MIX-005.md) | Writer serializado, patches e histórico | MIX-004 | accepted / merged PR #7; revisão APPROVED em 2 rodadas |
 | [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | ready / liberado 2026-12-02 |
-| [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | ready / fase 1 liberada 2026-12-02 (ADR-005); fase 2 após MIX-006 |
+| [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | fase 1 accepted / merged PR #8 (ADR-005); fase 2 (save/open comandos) após MIX-006 |
 | [MIX-008](MIX-008.md) | CLI e replay determinístico | MIX-006, MIX-007 | draft / blocked |
 | [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | draft / blocked |
 | [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | draft / blocked |
