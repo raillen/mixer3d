@@ -1,0 +1,41 @@
+# Arquitetura e stack
+
+Motor híbrido próprio, não engine de jogos. Three.js é renderer e adaptador de animação, não kernel editável. Bibliotecas resolvem algoritmos especializados; contratos canônicos próprios evitam lock-in.
+
+```mermaid
+flowchart TD
+ UI[Svelte UI] --> D[Dispatcher]
+ CLI[CLI] --> D
+ MCP[MCP local] --> D
+ TEST[Test harness] --> D
+ D --> E[Application single writer]
+ E --> DOC[Document canonical]
+ E --> S[Editor Session]
+ E --> G[Geometry / UV / Paint / Rig]
+ G --> W[Workers / WASM adapters]
+ DOC --> R[Render adapter / Three.js]
+ S --> R
+ E --> F[Feedback / Diagnostics / Learning]
+ F --> UI
+ DOC --> P[Storage adapters]
+```
+
+## Stack proposta
+TypeScript strict, Svelte 5 + Vite (sem SvelteKit obrigatório), Tailwind e Lucide; Three.js versão fixa validada; WebGL 2 inicial, WebGPU opcional após testes. gl-matrix (matemática independente); Earcut (triangulação); polygon-clipping (perfis 2D); Manifold WASM (booleanas sólidas); three-mesh-bvh (raycasting); xAtlas WASM (UV); meshoptimizer (otimização); Canvas/GLSL; fflate (ZIP); IndexedDB/OPFS/File System Access; Service Worker; Vitest, fast-check, Playwright, axe-core. Bits UI/Floating UI, Fuse.js/MiniSearch, OpenCV.js somente quando necessidade comprovada. Node.js para CLI/MCP local opcional. Não exigir compilar Rust/C++; usar WASM pré-compilado e medir gargalos.
+
+## Módulos
+src/engine/{mathematics,geometry,topology,operations,procedural,materials,textures,uv,skeleton,animation,document,validation}; src/application/{commands,queries,transactions,history,events,jobs}; src/editor/{tools,selection,sessions}; src/experience/{references,feedback,spatial,diagnostics,learning,accessibility}; src/rendering/{three,viewport,overlays,shaders}; src/infrastructure/{storage,workers,interchange}; src/interface/{components,workspaces,panels,stores}; src/automation/{protocol,cli,mcp,bridge}; tests/{unit,contracts,fixtures,e2e,visual,accessibility,performance}. Proposta de organização, não criar diretórios vazios por obrigação. Começar único pacote TS com fronteiras testáveis, extrair bibliotecas quando usadas.
+
+## Ownership
+Document: SceneObject, GeometrySource, EditableMesh, Material, TextureResource, PaintDocument, ReferenceSet/View, Skeleton, Clip, annotations, modifiers, IDs estáveis. EditorSession: seleção ordenada, ativo, câmera, workplane, pivot temporário, ferramenta, preview e timeline playhead. Preferences: temas, keymap, ajuda, layout e qualidade. Infra: jobs, handles, cache, permissões. Renderer: recursos GPU descartáveis.
+
+Objeto procedural guarda receita/seed e parâmetros; EditableGeometry guarda polígonos e atributos; RenderGeometry é triangulada derivada com mapa face/corner/vertex. Converter procedural para editável explicitamente; não regenerar por cima de edições. Instâncias e recursos compartilhados distintos; edição de recurso compartilhado exige escopo claro.
+
+## Invariantes
+Single writer na Application; queries sem mutação; commands validados; worker retorna snapshot versionado; renderer nunca escreve Document. DTOs tipados para interface, não observabilidade reativa de todos os vértices. ID estável distinto de índice de armazenamento; revisões por posição/topologia/UV/material/texture/rig/transform. Separar geometry kernel, command dispatcher, texture, animation, document e tool controller. Experience consome consultas e eventos; pode emitir comandos, não alterar diretamente dados.
+
+## Estratégia de escolha topológica
+Prototype comparar half-edge própria e three-mesh-halfedge (MIT declarada, conferir): n-gons, borders, vertex/edge IDs, atributos por corner, edição, remap, custo, cancelamento, serialização e independência Three. mda.js, Geometry Processing JS, OpenMesh, Geometry Central e BMesh como estudo; MeshLib (licenciamento/tamanho), OpenCascade.js (CAD) e Polygonjs (node-oriented) não são base inicial. Manifold não é estrutura principal: sólidos triangulados fechados não substituem malha de autoria aberta/poligonal. Decisão pendente por benchmark e licença.
+
+## Integração futura
+Adaptadores para PolyCraft, PropCraft, Flora Gen, CharsCraft. Extrair geometry/materials/shaders/animation/viewport/interchange/schema/design-system compartilhados só após duplicação real. Exportar para Godot, Unity, Unreal, Petunia Engine; testar cada destino.

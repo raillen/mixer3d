@@ -1,7 +1,26 @@
-# Mixer3D — documentação de produto e engenharia
+# Mixer3D — base documental
 
-**Baseline documental:** 2026-12-02. Status: proposta inicial; nenhuma funcionalidade implementada ou testada ainda.
+Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, motor híbrido e edição assistida. O nome oficial do projeto é Mixer3D. Estado inicial: documentação; APIs, versões, metas e algoritmos propostos necessitam validação. Nenhum recurso de runtime está declarado entregue.
 
-Mixer3D é um editor 3D web, local-first, voltado a assets de jogos, com modelagem, texturização e animação. Reference-first, shape-first, feedback-first, acessibilidade, aprendizagem contextual e desempenho em hardware modesto são princípios centrais. A arquitetura é command-first e MCP-ready desde a primeira entrega.
+## Ordem de leitura
+| Domínio | Documento |
+|---|---|
+| Produto | [Visão, escopo e constituição](00-product/constitution.md) |
+| Pesquisa | [Auditoria Petunia3D e CraftSuite](00-product/research.md) |
+| Arquitetura | [Motor, stack, documento e fronteiras](01-engine/architecture.md) |
+| Geometria | [Kernel, ferramentas e operações](01-engine/geometry.md) |
+| Automação | [Command Engine](02-automation/command-system.md) |
+| Automação | [MCP, CLI, bridge e agentes](02-automation/mcp.md) |
+| Automação | [Catálogo inicial de comandos](02-automation/command-catalog.md) |
+| Experiência | [Interface, acessibilidade e aprendizagem](03-experience/interface-accessibility-learning.md) |
+| Experiência | [Feedback, percepção espacial e diagnóstico](03-experience/feedback-spatial.md) |
+| Referências | [Reference Studio, traçado e projeção](04-reference/reference-studio.md) |
+| Superfícies | [Materiais, UV e pintura](05-surface/materials-uv-paint.md) |
+| Movimento | [Animação e Smart Rig](06-animation/animation-rig.md) |
+| Local-first | [Persistência, offline, segurança e formatos](07-platform/local-first.md) |
+| Performance | [Jobs, caches, memória e orçamento](08-performance/performance.md) |
+| Entrega | [Roadmap e critérios de aceite](09-delivery/roadmap.md) |
+| Entrega | [Qualidade, agentes e governança](09-delivery/quality-and-agents.md) |
+| Fontes | [Referências técnicas e proveniência](references.md) |
 
-A documentação consolidada será organizada por domínio; a constituição e o guia de agentes definirão os gates de implementação. Não confundir pesquisa, decisão, código e evidência de execução.
+Regras transversais: UI, CLI, MCP, testes e atalhos usam um único dispatcher; documentos, sessão e render são separados. Consulte [AGENTS.md](../AGENTS.md). Não introduzir novos sistemas sem necessidade demonstrada.
