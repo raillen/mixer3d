@@ -316,6 +316,93 @@ dispatcher.dispatch("owner", {
 - `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **397 testes preservados byte-idênticos (main pós-MIX-007 fase 1) + 46 novos + 5 regressões de ownership (D-M6-1/D-M6-2) = 448** (30→33 arquivos).
 - Cobertura nova: replay subset 21 steps (F-10 preview/cancel com fonte intacta, commit único rev 5/undo 3/golden cube, token consumido; F-11 select sem revision; F-12 ampliado com evento de sessão; F-05..F-09 preservados); negativos de preview (token alheio, duplicate begin, stale update/commit, cancel stale, token consumido/desconhecido, no-op commit sem history, hemisfério q/-q, invalidação por geração, locked em transform/begin/commit); seleção (ordem/dedup, active válido, undo create remove seleção inválida, redo restaura IDs sem re-selecionar, capability negada); `history.get` (contagens, determinismo, read-only, cliente read-only); availability real (16 handlers, save/open planned) + schemas/examples canônicos; guards de chamada direta dos handlers e pureza do registry de preview; regressões de ownership D-M6-1/D-M6-2 (identidade não-aliased do proposedTransform, scratch-reuse incrementa previewRevision, commit aplica valor previewado após mutação do caller, undo/redo íntegros após mutação do transform no limite autoral, undo/redo de create restauram transform/dimensions originais após mutação do caller).
 
+## Implementação v0.1 — MIX-007 fase 2 (save/open como comando, extensão de lifecycle e persistência)
+
+Status: implementado na branch `task/mix-007-save-open` (baseline `bebaccd`). Escopo: handlers `project.save`/`project.open` reutilizando o codec/ports da fase 1, extensão do contrato de lifecycle no dispatcher (revision salva/dirty/checkpoint digest), bindings no registry e replay determinístico completo (23 steps). Autoridade semântica: [foundation-semantics.md](../10-contracts/foundation-semantics.md) (§Document lifecycle e dirty, §Regras por ação — prevalece) e [storage-and-security.md](../10-contracts/storage-and-security.md) (§Save/open). **Sem** OPFS robusto/migrations/glTF externo/browser file adapter (MIX-010); `downloadInitiated` é semântica reservada ao adapter browser futuro, não implementada aqui.
+
+### Módulos e fluxo de dados
+
+| Módulo | Responsabilidade |
+|---|---|
+| `src/application/commands/handlers/project-save.ts` | `createProjectSaveHandler(storage, hash)`: encode do snapshot corrente (valida + digest dos bytes reais) → `storage.write` → propõe outcome `checkpoint` (savedRevision/contentDigest/durability). Não limpa dirty nem registra checkpoint. |
+| `src/application/commands/handlers/project-open.ts` | `createProjectOpenHandler(storage, hash)`: `storage.read` (bytes limitados pelo port) → `decodeMixer3d` (staging strict: ZIP/manifest/checksums/schema/semântica ANTES da troca) → propõe outcome `lifecycle` com revision salva/dirty false/checkpoint digest. |
+| `src/application/commands/handlers/mutation-handler.ts` | `AsyncMutationHandler` (I/O externo); outcome `lifecycle` ganha `savedRevision?/dirty?/checkpointDigest?` (create omite → 0/true/null); novo outcome `checkpoint`; `storageFailureOutcome` traduz falha de storage/codec para código canônico. |
+| `src/application/transactions/command-dispatcher.ts` | Preflight síncrono compartilhado (`prepare`); `dispatch` (sync) + `dispatchAsync` (aguarda handlers de I/O); `WriterState.savedCheckpoint`; `commitLifecycle` estendido (open) e `commitCheckpoint` (save); target capturado antes do staging/I/O e revalidado no commit. |
+| `src/application/commands/command-registry.ts` | `createFoundationStorageRegistry(storage, hash)` (adição): 18 handlers reais (6 queries + 12 commands), save/open disponíveis com `requiresAsyncDispatch`; composições MIX-004/005/006 preservadas. |
+| `src/infrastructure/storage/project-storage.ts` | `StorageWriteSuccess.durability` ganha `downloadInitiated` (reservado ao browser MIX-010; memory/Node nunca o reportam). Codec/ports da fase 1 reutilizados sem alteração. |
+
+Fluxo save: envelope → preflight (cap/shape/descriptor/auth/dedup/input/target+revision) → handler assíncrono encode+write → `validateOutput` → `commitCheckpoint`: revalida identidade/geração capturadas (substituição durante I/O → `CONFLICT`), registra checkpoint e deriva dirty (revision corrente == salva → false; avançou no I/O → true), emite `saved` sem avançar revision. Fluxo open: preflight → handler read+decode (staging) → `commitLifecycle`: revalida target/revision/geração capturados, resolve confirmação de dirty do host, troca documento (revision salva, dirty false, checkpoint), nova geração+session, history/tokens reset, emite `documentOpened`.
+
+### Entrada assíncrona e writer serializado
+
+`dispatch` permanece síncrono para os 16 comandos sem I/O (MIX-005/006 byte-idênticos). `dispatchAsync(client, request): Promise<CommandResponse>` executa o **mesmo pipeline** (preflight/commit compartilhados), aguardando handlers de I/O externo. O target (identidade+revision+geração) é capturado **antes** do await; nenhum lock é segurado através do I/O ou da confirmação do host. Se o documento muda durante o I/O, o commit revalida e rejeita (`CONFLICT` para substituição; save com revision avançada registra a revision salva e mantém dirty). Comandos com `requiresAsyncDispatch` rejeitam pela entrada síncrona **sem executar o handler** (nenhum efeito colateral vazado).
+
+### Lifecycle, dirty e checkpoint
+
+- `project.create`: revision 0, dirty true, `savedCheckpoint` null (comportamento MIX-005 preservado).
+- `project.open`: carrega a revision salva do arquivo, dirty false (checkpoint estabelecido), respeita o `documentIdentifier` do arquivo, nova `documentSessionIdentifier`, history/selection/tokens reset. Open do mesmo documento mantém ID/revision salva + nova session/history vazio.
+- `project.save`: **não** muda a revision autoral nem cria entrada de Undo; registra `savedCheckpoint {documentIdentifier, revision, digest}`. Dirty é a comparação do conteúdo corrente com o digest salvo: dentro da mesma geração a revision identifica o conteúdo univocamente, logo revision corrente == salva ⟺ digest igual → dirty false; revision avançou no I/O → dirty permanece true.
+- `downloadInitiated` ≠ `confirmed`: write sem confirmação de gravação (adapter browser futuro) não registra checkpoint, não limpa dirty e não emite `saved`. Memory (`volatile`) e Node (`persistent`) confirmam a gravação → `confirmed`.
+- Eventos: `documentOpened` após substituição (open) e `saved` (save confirmed) não avançam revision (`previousRevision == documentRevision`).
+
+### API com exemplos
+
+```ts
+import { createFoundationStorageRegistry } from "./src/application/commands/command-registry.ts";
+import { createCommandDispatcher } from "./src/application/transactions/command-dispatcher.ts";
+import { createMemoryProjectStorage } from "./src/infrastructure/storage/memory-project-storage.ts";
+import { createNodeSha256 } from "./src/infrastructure/storage/node-sha256.ts";
+
+const storage = createMemoryProjectStorage(); // ou createNodeProjectStorage({rootDirectory, grants})
+const dispatcher = createCommandDispatcher({
+  registry: createFoundationStorageRegistry(storage, createNodeSha256()),
+  clients: new Map([["owner", ["project.create", "project.save", "project.open", "document.read", "document.write", "filesystem.readGranted", "filesystem.writeGranted", "session.control"]]]),
+  createIdentifier: (category) => `${category}-${counter++}`,
+  reportError: (diagnostic) => log(diagnostic),
+  // confirmDirtyReplacement: decisão do host para substituir documento dirty (default recusar)
+});
+
+// save/open são assíncronos (I/O externo): use dispatchAsync
+const saved = await dispatcher.dispatchAsync("owner", {
+  commandIdentifier: "project.save", schemaVersion: 1, requestIdentifier: "save",
+  documentIdentifier: "document-001", expectedRevision: 5,
+  arguments: { resourceIdentifier: "fixture-file" },
+}); // → { savedRevision: 5, contentDigest: "<64 hex>", durability: "confirmed" }
+const opened = await dispatcher.dispatchAsync("owner", {
+  commandIdentifier: "project.open", schemaVersion: 1, requestIdentifier: "open",
+  documentIdentifier: "document-001", expectedRevision: 5,
+  arguments: { resourceIdentifier: "fixture-file" },
+}); // → revision salva 5, dirty false, nova session, history vazio
+```
+
+### Erros e discriminação (MIX-007)
+
+| Situação | Código | Efeito |
+|---|---|---|
+| save/open sem target/revision (save) ou target errado | `INVALID_INPUT`/`CONFLICT`/`STALE_REVISION` | pipeline; sem I/O |
+| resource sem capability do host (Node grant) | `PERMISSION_DENIED` | `documentRevision` null |
+| cliente sem capability | `PERMISSION_DENIED` | `documentRevision` null |
+| arquivo hostil/corrompido/truncado/duplicata/traversal | `INVALID_DOCUMENT` | staging rejeita; documento/history/seleção/arquivo anteriores intactos |
+| schema futuro do manifest/document | `UNSUPPORTED_SCHEMA_VERSION` | sem substituir arquivo |
+| limite de bytes/zip bomb | `RESOURCE_LIMIT` | sem substituir |
+| falha de I/O (read/write) | `IO_ERROR` | preserva arquivo anterior + documento; dirty não limpo |
+| documento substituído durante I/O (open/save) | `CONFLICT` | sem troca / sem checkpoint |
+| dirty sem confirmação do host (open) | `CANCELLED` | preserva documento/history/seleção/arquivo |
+| output de handler inválido antes do commit | `INTERNAL_ERROR` | rollback, sem ChangeSet |
+
+### Limitações registradas (MIX-007 fase 2)
+
+- `downloadInitiated` é semântica de contrato reservada ao adapter browser (MIX-010); nenhum adapter shipping a reporta. Testado em nível de comando com port stub do host (não é adapter browser real).
+- Save memory adapter confirma bytes armazenados (`volatile`); não prova atomicidade no browser/Node real. Node adapter: rename atômico POSIX same-filesystem, sem fsync de diretório (limitações declaradas na fase 1).
+- Autosave/recovery OPFS, multiple tabs, migrations e browser file adapter permanecem no roadmap (MIX-010+); não implementados nem fingidos.
+- `command-dispatcher.ts` > 300 linhas: coesão do pipeline justificada (preflight/commits isolados em helpers); revisão registrada.
+
+### Testes e evidência (MIX-007 fase 2)
+
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **448 testes preservados byte-idênticos + 37 novos = 485** (33→37 arquivos de teste). Novos: replay completo 4 + save/open como comando 27 + extensão de lifecycle 5 + F01 streaming 1. Bundle 568,46/146,57 kB (delta 0; application/storage fora do grafo do entry browser).
+- Cobertura nova: replay completo determinístico de 23 steps **sem overrides** (`foundation-replay-full.test.ts`; save/open incluídos → validate/summary revision 5 + dirty false conferem com o fixture); F-13 (digest igual save/open, revision salva, nova session/history reset); F-12 completo (eventos autorais/lifecycle/sessão + `saved` + `documentOpened` sem avanço de revision); save/open como comando (`save-open-commands.test.ts`: positivos, stale/wrong/missing target, permissões, dirty confirmation cancel/accept, stale during I/O save/open, documento substituído durante I/O, `downloadInitiated ≠ confirmed`, IO failure preservando arquivo+documento, open do mesmo documento, arquivo hostil F-15 — checksum/future schema/traversal/duplicata/truncado/zip bomb — e Node adapter real same-filesystem); extensão de lifecycle isolada (`dispatcher-lifecycle.test.ts`); F01 semântica streaming fflate (`storage-streaming-limitation.test.ts`).
+- F-13/F-14/F-15 exercitados em nível de **COMANDO** (antes apenas codec/port na fase 1). Replay completo agora executado; subsets de 13/21 steps de MIX-005/006 permanecem byte-idênticos.
+
 ## Sessões de ferramenta
 begin → preflight → snapshot → update preview → diagnostics → commit/cancel. Fonte fixa evita drift; valores absolutos do gesto, não acumular erro. Preview pode ser aproximada com qualidade declarada, commit valida resultado definitivo. Commit falha se revisão obsoleta ou transação expirada; Cancel nunca modifica documento. Entrada numérica, clique-mover-clique, mouse/pen, teclado e agentes usam a mesma operação. Preview token vinculado a sessão/cliente, alvo e revisão.
 

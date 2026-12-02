@@ -12,9 +12,10 @@ import type {
   MutationHandler,
   MutationOutcome,
   IdentifierCategory,
+  AsyncMutationHandler,
 } from "../commands/handlers/mutation-handler.ts";
 import type { QueryContext, QueryHandler, QueryOutcome } from "../queries/query-handler.ts";
-import type { DocumentData, DocumentSnapshot } from "../../engine/document/document-data.ts";
+import type { DocumentSnapshot } from "../../engine/document/document-data.ts";
 import { validateDocumentData } from "../../engine/validation/validate-document-data.ts";
 import { isRecord } from "../../engine/mathematics/value-guards.ts";
 import {
@@ -65,6 +66,13 @@ export interface HistoryOverflowRequest {
   readonly entryByteCost: number;
 }
 
+/** Checkpoint persistido confirmado: identidade + revision salva + digest dos bytes reais. */
+export interface SavedCheckpoint {
+  readonly documentIdentifier: string;
+  readonly revision: number;
+  readonly digest: string;
+}
+
 /** Composição explícita do host; clients/queues/confirmações são confiáveis, nunca do payload. */
 export interface DispatcherDependencies {
   readonly registry: CommandRegistry;
@@ -91,10 +99,18 @@ export interface WriterState {
   readonly generation: number;
   /** Tokens de preview ativos (MIX-006); escopados por cliente+geração, limpos em lifecycle. */
   readonly previews: PreviewRegistry;
+  /** Último checkpoint save confirmado (MIX-007); null sem save/open. create o descarta. */
+  readonly savedCheckpoint: SavedCheckpoint | null;
 }
 
 export interface CommandDispatcher {
   readonly dispatch: (clientIdentifier: string, request: unknown) => CommandResponse;
+  /**
+   * Entrada assíncrona: mesmo pipeline serializado, aguardando handlers de I/O externo
+   * (project.save/open). O target é capturado ANTES do await e revalidado no commit;
+   * nenhum lock é segurado através do I/O ou da confirmação do host.
+   */
+  readonly dispatchAsync: (clientIdentifier: string, request: unknown) => Promise<CommandResponse>;
   readonly readState: () => WriterState;
 }
 
@@ -105,6 +121,28 @@ interface ValidatedEnvelope {
   readonly expectedRevision?: number;
   readonly arguments: unknown;
 }
+
+/** Resultado do preflight síncrono (etapas 1–7), compartilhado por dispatch/dispatchAsync. */
+type Prepared =
+  | { readonly kind: "response"; readonly response: CommandResponse }
+  | { readonly kind: "query"; readonly entry: RegisteredCommand; readonly env: ValidatedEnvelope }
+  | MutationPrepared;
+
+interface MutationPrepared {
+  readonly kind: "mutation";
+  readonly entry: RegisteredCommand;
+  readonly env: ValidatedEnvelope;
+  readonly clientIdentifier: string;
+  readonly fingerprint: string;
+}
+
+type LifecycleOutcome = Extract<MutationOutcome, { readonly kind: "lifecycle" }>;
+type CheckpointOutcome = Extract<MutationOutcome, { readonly kind: "checkpoint" }>;
+type CapturedTarget = {
+  readonly identifier: string;
+  readonly revision: number;
+  readonly generation: number;
+} | null;
 
 /**
  * Pipeline serializado (dispatcher-and-transactions §Pipeline + foundation-semantics).
@@ -127,46 +165,60 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     history: createEmptyHistory(),
     generation: 0,
     previews: emptyPreviewRegistry(),
+    savedCheckpoint: null,
   };
 
   const currentRevision = (): number | null => state.document?.revision ?? null;
 
-  function dispatch(clientIdentifier: string, request: unknown): CommandResponse {
+  /**
+   * Preflight síncrono (etapas 1–7 do pipeline): cap/parse/shape/descriptor/auth/dedup/
+   * input/semântica. Nenhuma mutação nem I/O; compartilhado pelas entradas sync e async.
+   */
+  function prepare(clientIdentifier: string, request: unknown): Prepared {
     // 1. Cap de bytes ANTES de parse/execução.
     const parsed = parseWithinCap(request, requestByteCap);
     if (!parsed.ok) {
-      return parsed.response;
+      return { kind: "response", response: parsed.response };
     }
     const envelope = parsed.envelope;
     // 2. Shape/versão (duas etapas G6 já em MIX-004).
     const shape = validateEnvelopeRequest(envelope);
     if (!shape.success) {
-      return buildResponse({
-        requestIdentifier: recoverRequestId(envelope),
-        status: "rejected",
-        documentRevision: null,
-        diagnostics: shape.diagnostics,
-      });
+      return {
+        kind: "response",
+        response: buildResponse({
+          requestIdentifier: recoverRequestId(envelope),
+          status: "rejected",
+          documentRevision: null,
+          diagnostics: shape.diagnostics,
+        }),
+      };
     }
     // Shape validado pelo schema do envelope; campos garantidos (invariante de fronteira).
     const env = envelope as ValidatedEnvelope;
     // 3. Descriptor + versão: UNKNOWN_COMMAND antes do input.
     const entry = deps.registry.resolve(env.commandIdentifier);
     if (entry === null) {
-      return reject(
-        env.requestIdentifier,
-        "UNKNOWN_COMMAND",
-        `comando "${env.commandIdentifier}" não registrado.`,
-        null,
-      );
+      return {
+        kind: "response",
+        response: reject(
+          env.requestIdentifier,
+          "UNKNOWN_COMMAND",
+          `comando "${env.commandIdentifier}" não registrado.`,
+          null,
+        ),
+      };
     }
     if (entry.binding.handler === null) {
-      return reject(
-        env.requestIdentifier,
-        "NOT_AVAILABLE",
-        `comando "${env.commandIdentifier}" sem handler disponível.`,
-        null,
-      );
+      return {
+        kind: "response",
+        response: reject(
+          env.requestIdentifier,
+          "NOT_AVAILABLE",
+          `comando "${env.commandIdentifier}" sem handler disponível.`,
+          null,
+        ),
+      };
     }
     // 4. Autenticação/capabilities ANTES de divulgar estado sensível.
     const capabilities = deps.clients.get(clientIdentifier);
@@ -174,12 +226,15 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       capabilities === undefined ||
       !hasCapabilities(capabilities, entry.descriptor.requiredCapabilities)
     ) {
-      return reject(
-        env.requestIdentifier,
-        "PERMISSION_DENIED",
-        "cliente autenticado sem capability para o comando.",
-        null,
-      );
+      return {
+        kind: "response",
+        response: reject(
+          env.requestIdentifier,
+          "PERMISSION_DENIED",
+          "cliente autenticado sem capability para o comando.",
+          null,
+        ),
+      };
     }
     // 5. Dedup (somente commands) antes de rejeitar stale; auth já revalidada acima.
     const fingerprint = canonicalJsonString(envelope);
@@ -191,67 +246,103 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         state.generation,
       );
       if (lookup.kind === "divergentPayload") {
-        return reject(
-          env.requestIdentifier,
-          "INVALID_INPUT",
-          "requestIdentifier reutilizado com payload diferente.",
-          currentRevision(),
-        );
+        return {
+          kind: "response",
+          response: reject(
+            env.requestIdentifier,
+            "INVALID_INPUT",
+            "requestIdentifier reutilizado com payload diferente.",
+            currentRevision(),
+          ),
+        };
       }
       if (lookup.kind === "staleGeneration") {
-        return reject(
-          env.requestIdentifier,
-          "STALE_REVISION",
-          "request de geração de documento anterior; não reexecutado.",
-          currentRevision(),
-        );
+        return {
+          kind: "response",
+          response: reject(
+            env.requestIdentifier,
+            "STALE_REVISION",
+            "request de geração de documento anterior; não reexecutado.",
+            currentRevision(),
+          ),
+        };
       }
       if (lookup.kind === "hit") {
-        return lookup.response;
+        return { kind: "response", response: lookup.response };
       }
     }
     // 6. Input schema.
     const argsCheck = validateArguments(entry.schemas, env.arguments);
     if (!argsCheck.success) {
-      return buildResponse({
-        requestIdentifier: env.requestIdentifier,
-        status: "rejected",
-        documentRevision: currentRevision(),
-        diagnostics: argsCheck.diagnostics,
-      });
+      return {
+        kind: "response",
+        response: buildResponse({
+          requestIdentifier: env.requestIdentifier,
+          status: "rejected",
+          documentRevision: currentRevision(),
+          diagnostics: argsCheck.diagnostics,
+        }),
+      };
     }
     // ADR-004 §7: unsafe integers em chamadas diretas onde o schema não tem maximum.
     const unsafePointer = findUnsafeInteger(env.arguments, "/arguments");
     if (unsafePointer !== null) {
-      return buildResponse({
-        requestIdentifier: env.requestIdentifier,
-        status: "rejected",
-        documentRevision: currentRevision(),
-        diagnostics: [
-          diagnostic(
-            "INVALID_INPUT",
-            "inteiro fora do intervalo seguro (2^53−1).",
-            "error",
-            unsafePointer,
-          ),
-        ],
-      });
+      return {
+        kind: "response",
+        response: buildResponse({
+          requestIdentifier: env.requestIdentifier,
+          status: "rejected",
+          documentRevision: currentRevision(),
+          diagnostics: [
+            diagnostic(
+              "INVALID_INPUT",
+              "inteiro fora do intervalo seguro (2^53−1).",
+              "error",
+              unsafePointer,
+            ),
+          ],
+        }),
+      };
     }
     // 7. Semântica: documentIdentifier/expectedRevision (locks são do handler).
     const targetFailure = validateTarget(entry, env);
     if (targetFailure !== null) {
-      return buildResponse({
-        requestIdentifier: env.requestIdentifier,
-        status: "rejected",
-        documentRevision: currentRevision(),
-        diagnostics: [targetFailure],
-      });
+      return {
+        kind: "response",
+        response: buildResponse({
+          requestIdentifier: env.requestIdentifier,
+          status: "rejected",
+          documentRevision: currentRevision(),
+          diagnostics: [targetFailure],
+        }),
+      };
     }
-    // 8/9. Operação pura + commit.
     if (entry.descriptor.kind === "query") {
-      return executeQuery(entry, env);
+      return { kind: "query", entry, env };
     }
-    return executeMutation(entry, env, clientIdentifier, fingerprint);
+    return { kind: "mutation", entry, env, clientIdentifier, fingerprint };
+  }
+
+  function dispatch(clientIdentifier: string, request: unknown): CommandResponse {
+    const prepared = prepare(clientIdentifier, request);
+    if (prepared.kind === "response") {
+      return prepared.response;
+    }
+    if (prepared.kind === "query") {
+      return executeQuery(prepared.entry, prepared.env);
+    }
+    return executeMutationSync(prepared);
+  }
+
+  function dispatchAsync(clientIdentifier: string, request: unknown): Promise<CommandResponse> {
+    const prepared = prepare(clientIdentifier, request);
+    if (prepared.kind === "response") {
+      return Promise.resolve(prepared.response);
+    }
+    if (prepared.kind === "query") {
+      return Promise.resolve(executeQuery(prepared.entry, prepared.env));
+    }
+    return executeMutationAsync(prepared);
   }
 
   function executeQuery(entry: RegisteredCommand, env: ValidatedEnvelope): CommandResponse {
@@ -292,14 +383,8 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     });
   }
 
-  function executeMutation(
-    entry: RegisteredCommand,
-    env: ValidatedEnvelope,
-    clientIdentifier: string,
-    fingerprint: string,
-  ): CommandResponse {
-    const handler = entry.binding.handler as MutationHandler; // kind command discriminado pelo descriptor
-    const context: MutationContext = {
+  function buildMutationContext(clientIdentifier: string): MutationContext {
+    return {
       document: state.document,
       session: state.session,
       history: state.history,
@@ -308,13 +393,35 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       generation: state.generation,
       previews: state.previews,
     };
-    const captured =
-      state.document === null
-        ? null
-        : { identifier: state.document.document.identifier, revision: state.document.revision };
+  }
+
+  /** Captura identidade/revisão/geração ANTES do handler (staging/I/O); revalidada no commit. */
+  function captureTarget(): CapturedTarget {
+    return state.document === null
+      ? null
+      : {
+          identifier: state.document.document.identifier,
+          revision: state.document.revision,
+          generation: state.generation,
+        };
+  }
+
+  function executeMutationSync(prepared: MutationPrepared): CommandResponse {
+    const { entry, env, clientIdentifier, fingerprint } = prepared;
+    // Comando de I/O externo nunca executa pela entrada síncrona (sem efeito colateral vazado).
+    if (entry.binding.requiresAsyncDispatch === true) {
+      return reject(
+        env.requestIdentifier,
+        "INTERNAL_ERROR",
+        `comando "${entry.descriptor.identifier}" executa I/O externo assíncrono; use dispatchAsync.`,
+        currentRevision(),
+      );
+    }
+    const context = buildMutationContext(clientIdentifier);
+    const captured = captureTarget();
     let outcome: MutationOutcome;
     try {
-      outcome = handler(context, env.arguments);
+      outcome = (entry.binding.handler as MutationHandler)(context, env.arguments);
     } catch (error) {
       deps.reportError(diagnostic("INTERNAL_ERROR", `handler lançou exceção: ${errorText(error)}`));
       return internalError(
@@ -322,6 +429,38 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         "exceção inesperada no handler; nenhuma mutação parcial.",
       );
     }
+    return commitOutcome(entry, env, clientIdentifier, fingerprint, outcome, captured);
+  }
+
+  async function executeMutationAsync(prepared: MutationPrepared): Promise<CommandResponse> {
+    const { entry, env, clientIdentifier, fingerprint } = prepared;
+    const context = buildMutationContext(clientIdentifier);
+    // Capturado antes do await: o writer pode mudar durante o I/O; o commit revalida.
+    const captured = captureTarget();
+    let outcome: MutationOutcome;
+    try {
+      outcome = await (entry.binding.handler as MutationHandler | AsyncMutationHandler)(
+        context,
+        env.arguments,
+      );
+    } catch (error) {
+      deps.reportError(diagnostic("INTERNAL_ERROR", `handler lançou exceção: ${errorText(error)}`));
+      return internalError(
+        env.requestIdentifier,
+        "exceção inesperada no handler; nenhuma mutação parcial.",
+      );
+    }
+    return commitOutcome(entry, env, clientIdentifier, fingerprint, outcome, captured);
+  }
+
+  function commitOutcome(
+    entry: RegisteredCommand,
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    outcome: MutationOutcome,
+    captured: CapturedTarget,
+  ): CommandResponse {
     if (!outcome.success) {
       return buildResponse({
         requestIdentifier: env.requestIdentifier,
@@ -398,15 +537,10 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         outcome.diagnostics,
       );
     }
-    return commitLifecycle(
-      env,
-      clientIdentifier,
-      fingerprint,
-      outcome.document,
-      outcome.output,
-      outcome.diagnostics,
-      captured,
-    );
+    if (outcome.kind === "checkpoint") {
+      return commitCheckpoint(env, clientIdentifier, fingerprint, outcome, captured);
+    }
+    return commitLifecycle(env, clientIdentifier, fingerprint, outcome, captured);
   }
 
   /**
@@ -645,27 +779,34 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     return response;
   }
 
+  /**
+   * Lifecycle (project.create/open): substitui o documento após revalidar o target capturado
+   * antes do staging e resolver a confirmação de dirty do host (nunca segurando lock no I/O).
+   * create: revision 0, dirty true, sem checkpoint. open: revision salva do arquivo, dirty
+   * false, checkpoint estabelecido. Nova geração + session; history e tokens de preview reset.
+   * O evento documentOpened não incrementa revision (previous == current == revision carregada).
+   */
   function commitLifecycle(
     env: ValidatedEnvelope,
     clientIdentifier: string,
     fingerprint: string,
-    document: DocumentData,
-    output: JsonObject,
-    diagnostics: readonly CommandDiagnostic[],
-    captured: { identifier: string; revision: number } | null,
+    outcome: LifecycleOutcome,
+    captured: CapturedTarget,
   ): CommandResponse {
-    const validated = validateDocumentData(document);
+    const validated = validateDocumentData(outcome.document);
     if (!validated.success) {
       return internalError(env.requestIdentifier, validated.message);
     }
     if (state.document !== null) {
-      // Revalida target/revision capturados antes do staging; conflito rejeita sem troca.
+      // Revalida target/revision/geração capturados antes do staging; conflito rejeita sem troca.
       const capturedIdentifier = captured?.identifier;
       const capturedRevision = captured?.revision;
+      const capturedGeneration = captured?.generation;
       if (
         captured === null ||
         capturedIdentifier !== state.document.document.identifier ||
-        capturedRevision !== state.document.revision
+        capturedRevision !== state.document.revision ||
+        capturedGeneration !== state.generation
       ) {
         return reject(
           env.requestIdentifier,
@@ -691,24 +832,35 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     }
     const generation = state.generation + 1;
     const documentIdentifier = validated.value.identifier;
+    const revision = outcome.savedRevision ?? 0;
+    const dirty = outcome.dirty ?? true;
+    const savedCheckpoint: SavedCheckpoint | null =
+      outcome.savedRevision !== undefined && outcome.checkpointDigest !== undefined
+        ? {
+            documentIdentifier,
+            revision: outcome.savedRevision,
+            digest: outcome.checkpointDigest,
+          }
+        : null;
     const session: EditorSessionData = {
       ...createEmptySession(deps.createIdentifier("session")),
       activeDocumentIdentifier: documentIdentifier,
     };
     state = {
-      document: { document: validated.value, revision: 0 },
-      documentDirty: true,
+      document: { document: validated.value, revision },
+      documentDirty: dirty,
       session,
       history: createEmptyHistory(),
       generation,
       // Lifecycle descarta tokens de preview da geração anterior (close/revoke).
       previews: emptyPreviewRegistry(),
+      savedCheckpoint,
     };
     emitChangeSet(
       env.requestIdentifier,
       documentIdentifier,
-      0,
-      0,
+      revision,
+      revision,
       {
         identifiers: [],
         objectIdentifiers: [],
@@ -716,16 +868,89 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         categories: ["documentOpened"],
       },
       ["documentOpened"],
-      diagnostics,
+      outcome.diagnostics,
     );
     const response = buildResponse({
       requestIdentifier: env.requestIdentifier,
       status: "applied",
-      documentRevision: 0,
-      output,
-      diagnostics,
+      documentRevision: revision,
+      output: outcome.output,
+      diagnostics: outcome.diagnostics,
     });
     cache.store(clientIdentifier, env.requestIdentifier, fingerprint, generation, response);
+    return response;
+  }
+
+  /**
+   * Save (project.save): registra o checkpoint sem substituir o documento nem incrementar
+   * revision. O target é capturado antes do I/O; se o documento foi substituído (geração/
+   * identidade mudou durante o I/O) o checkpoint não é registrado (CONFLICT). Se apenas a
+   * revision avançou durante o I/O, registra a revision salva e dirty permanece (conteúdo
+   * corrente difere do digest salvo). `downloadInitiated` não confirma persistência: não
+   * registra checkpoint, não limpa dirty e não emite evento `saved`. O evento `saved`
+   * (confirmed) não avança revision (previous == current).
+   */
+  function commitCheckpoint(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    outcome: CheckpointOutcome,
+    captured: CapturedTarget,
+  ): CommandResponse {
+    const snapshot = state.document;
+    if (snapshot === null) {
+      return internalError(env.requestIdentifier, "save sem documento ativo.");
+    }
+    const capturedIdentifier = captured?.identifier;
+    const capturedGeneration = captured?.generation;
+    if (
+      captured === null ||
+      capturedIdentifier !== snapshot.document.identifier ||
+      capturedGeneration !== state.generation
+    ) {
+      return reject(
+        env.requestIdentifier,
+        "CONFLICT",
+        "documento ativo substituído durante o I/O de save; checkpoint não registrado.",
+        currentRevision(),
+      );
+    }
+    if (outcome.durability === "confirmed") {
+      // Dentro da mesma geração, revision identifica o conteúdo univocamente: revision igual
+      // à salva ⟺ digest corrente igual ao salvo; revision avançou no I/O → dirty permanece.
+      const dirty = snapshot.revision !== outcome.savedRevision;
+      state = {
+        ...state,
+        documentDirty: dirty,
+        savedCheckpoint: {
+          documentIdentifier: snapshot.document.identifier,
+          revision: outcome.savedRevision,
+          digest: outcome.contentDigest,
+        },
+      };
+      emitChangeSet(
+        env.requestIdentifier,
+        snapshot.document.identifier,
+        snapshot.revision,
+        snapshot.revision,
+        {
+          identifiers: [],
+          objectIdentifiers: [],
+          geometryIdentifiers: [],
+          categories: ["saved"],
+        },
+        ["saved"],
+        outcome.diagnostics,
+      );
+    }
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision: currentRevision(),
+      output: outcome.output,
+      diagnostics: outcome.diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
     return response;
   }
 
@@ -757,13 +982,15 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     env: ValidatedEnvelope,
   ): CommandDiagnostic | null {
     const descriptor = entry.descriptor;
-    // tool.begin é session mas exige target/revision (dispatcher-and-transactions §Pipeline 3).
+    // tool.begin (session) e project.save (external) exigem target/revision
+    // (dispatcher-and-transactions §Pipeline 3; foundation-semantics §Regras por ação).
     const requiresTargetRevision =
       descriptor.kind === "command" &&
       ((descriptor.scope === "document" &&
         descriptor.identifier !== "project.create" &&
         descriptor.identifier !== "project.open") ||
-        descriptor.identifier === "tool.begin");
+        descriptor.identifier === "tool.begin" ||
+        descriptor.identifier === "project.save");
     if (requiresTargetRevision) {
       if (env.documentIdentifier === undefined) {
         return diagnostic(
@@ -793,6 +1020,29 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         );
       }
       if (env.expectedRevision !== state.document.revision) {
+        return diagnostic(
+          "STALE_REVISION",
+          `expectedRevision ${env.expectedRevision} obsoleta; revisão corrente ${state.document.revision}.`,
+          "error",
+          "/expectedRevision",
+        );
+      }
+    }
+    // project.open: sem documento anterior não exige target; com documento ativo,
+    // documentIdentifier/expectedRevision capturam a origem e são conferidos quando presentes.
+    if (descriptor.identifier === "project.open" && state.document !== null) {
+      if (
+        env.documentIdentifier !== undefined &&
+        env.documentIdentifier !== state.document.document.identifier
+      ) {
+        return diagnostic(
+          "CONFLICT",
+          "documentIdentifier não corresponde ao documento ativo.",
+          "error",
+          "/documentIdentifier",
+        );
+      }
+      if (env.expectedRevision !== undefined && env.expectedRevision !== state.document.revision) {
         return diagnostic(
           "STALE_REVISION",
           `expectedRevision ${env.expectedRevision} obsoleta; revisão corrente ${state.document.revision}.`,
@@ -840,7 +1090,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     });
   }
 
-  return { dispatch, readState: () => state };
+  return { dispatch, dispatchAsync, readState: () => state };
 }
 
 interface PatchAffected {
