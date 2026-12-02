@@ -106,7 +106,7 @@ Verificação empírica (commitada em `tests/contracts/meta-schema-bundle.test.t
 ### Limitações registradas
 
 - Sem pipeline/writer/dedup/commit/Undo (MIX-005); `validateOutput` pronta, imposição no commit depois. Cap de 256 KiB de request é do adapter/pipeline (MIX-005), não desta fatia.
-- Entry Node nativo com import attributes `with { type: "json" }` adiado para MIX-008; imports JSON atuais funcionam sob Vite/vitest/tsc (moduleResolution bundler). Entries não foram alterados.
+- Entry Node nativo com import attributes `with { type: "json" }`: **resolvido em MIX-008** (ver [Implementação v0.1 — MIX-008](#implementação-v01--mix-008-cli-e-replay-determinístico)); os imports JSON da application permanecem sem atributos sob Vite/vitest/tsc (moduleResolution bundler) e o entry Node registra um hook de load para o ESM nativo.
 - `$ref` remotos não suportados pelo validador → rejeitados no registro por resolvabilidade.
 - `dirty` é estado de lifecycle declarado pelo host no `QueryContext` (comparação com digest salvo chega com storage, MIX-007); não derivável do snapshot.
 - Sem documento aberto: `object.list`/`geometry.validate` projetam read model vazio (`total 0` / `valid:true, checkedObjectCount 0`); `project.getSummary` → `NOT_AVAILABLE` (description do catálogo); `selection.get` projeta a sessão verbatim (sanitização é do host/editor, MIX-003).
@@ -407,6 +407,94 @@ const opened = await dispatcher.dispatchAsync("owner", {
 - Cobertura nova: replay completo determinístico de 23 steps **sem overrides** (`foundation-replay-full.test.ts`; save/open incluídos → validate/summary revision 5 + dirty false conferem com o fixture); F-13 (digest igual save/open, revision salva, nova session/history reset); F-12 completo (eventos autorais/lifecycle/sessão + `saved` + `documentOpened` sem avanço de revision); save/open como comando (`save-open-commands.test.ts`: positivos, stale/wrong/missing target, permissões, dirty confirmation cancel/accept, stale during I/O save/open, documento substituído durante I/O, `downloadInitiated ≠ confirmed`, IO failure preservando arquivo+documento, open do mesmo documento, arquivo hostil F-15 — checksum/future schema/traversal/duplicata/truncado/zip bomb — e Node adapter real same-filesystem); extensão de lifecycle isolada (`dispatcher-lifecycle.test.ts`); F01 semântica streaming fflate (`storage-streaming-limitation.test.ts`).
 - F-13/F-14/F-15 exercitados em nível de **COMANDO** (antes apenas codec/port na fase 1). Replay completo agora executado; subsets de 13/21 steps de MIX-005/006 permanecem byte-idênticos.
 - **P2-F01 (rodada corretiva):** regressões de dirty content-based — create→cube→save→transform→undo de volta ao conteúdo salvo → dirty false + `project.getSummary` false; transform-away-and-back → false; open→transform→undo → false; transform+undo durante I/O de save → false; redo após undo-back → true de novo; re-save do mesmo conteúdo → false. Verificado via dispatch real + readState + getSummary (`save-open-commands.test.ts`).
+
+## Implementação v0.1 — MIX-008 (CLI e replay determinístico)
+
+Status: implementado na branch `task/mix-008-cli-replay` (baseline `4f32dcb`). Escopo: CLI `list/describe/execute/query/replay` sobre o **mesmo dispatcher** da UI/testes, runner determinístico de fixtures (23 steps do `foundation-replay.json`), entry Node nativo e paridade CLI vs dispatcher (F-17 parcial). **Sem** MCP/bridge/browser renderer (MIX-009/010); sem histórico cross-process. Autoridade: [automation-and-evidence.md](../10-contracts/automation-and-evidence.md) §CLI e [fixtures/README.md](../10-contracts/fixtures/README.md) §Replay v1.
+
+### Módulos e fluxo de dados
+
+| Módulo | Responsabilidade |
+|---|---|
+| `src/automation/cli/run-cli.ts` | Tradução argv/stdin → dispatcher; gate de kind execute/query; stdout JSON, stderr logs, exit codes |
+| `src/automation/cli/cli-arguments.ts` | Parsing de argv em comando discriminado (usage inválido → exit 2) |
+| `src/automation/cli/cli-exit-codes.ts` | Mapeamento status/diagnóstico → exit 0/2/3/4/5 (contrato §CLI) |
+| `src/automation/cli/replay-fixture.ts` | Validação de fronteira do fixture e do host confiável (unknown → tipado) |
+| `src/automation/cli/replay-references.ts` | `$from`/JSON Pointer RFC 6901 e comparação parcial (arrays exatos) |
+| `src/automation/cli/replay-expectations.ts` | Avaliação dos expects contra response + `readState()` autorizado |
+| `src/automation/cli/replay-runner.ts` | Dispatcher vivo em processo; filas de ID; relatório com canonicalJson por passo |
+| `src/automation/cli/identifier-queue.ts` | Gerador determinístico por categoria (fila do host + fallback `${category}-${nnn}`) |
+| `src/automation/cli/granted-storage.ts` | Grant de `authorizedResources` sobre o port memory; composição do storage confiável |
+| `src/entries/node.ts` | Entry CLI: hook JSON, cap de stdin, ports Node (storage/hash) e config confiável do fixture |
+
+A automation não duplica lógica de domínio: discovery/validação/commit são do registry/dispatcher inalterados (MIX-004–007). Adapters concretos (memory/Node) e o hash são injetados pelo entry; `automation/cli` é isomórfico (sem `node:*`), então a guarda do bundle browser e o typecheck browser continuam passando sem exceções novas.
+
+### Invocação, stdout/stderr e exit codes
+
+O script `npm run mixer` proposto no contrato depende de `package.json` (fora do write scope de MIX-008; consolidação do lead). A invocação real é o entry nativo:
+
+```bash
+node src/entries/node.ts commands list
+node src/entries/node.ts commands describe object.transform
+node src/entries/node.ts commands execute [--client owner|readOnly] < envelope.json
+node src/entries/node.ts commands query [--client owner|readOnly] < envelope.json
+node src/entries/node.ts commands replay < docs/10-contracts/fixtures/foundation-replay.json
+```
+
+Sem argumentos, o entry preserva o relatório de runtime headless (comportamento MIX-001, teste byte-idêntico). **stdout = somente JSON** (um valor por invocação); **stderr = logs/diagnósticos** (vazio em sucesso). Exit codes do contrato:
+
+| Exit | Significado | Mapeamento |
+|---|---|---|
+| 0 | success/noChange/ok | status `ok`/`applied`/`noChange`; replay com todos os expects passando |
+| 2 | invalid input/contract | usage/argv; JSON malformado; `INVALID_INPUT`/`UNKNOWN_COMMAND`/`UNSUPPORTED_SCHEMA_VERSION`/`RESOURCE_LIMIT`/`INVALID_DOCUMENT`; fixture inválido; expects de replay falhando |
+| 3 | rejected business/permission/stale | `STALE_REVISION`/`PERMISSION_DENIED`/`NOT_FOUND`/`NOT_AVAILABLE`/`CONFLICT`/`LOCKED`/`UNSUPPORTED_TOPOLOGY`/`NEEDS_CONFIRMATION` |
+| 4 | IO/internal | `IO_ERROR`/`INTERNAL_ERROR`; exceção inesperada |
+| 5 | cancelled | status `cancelled` ou diagnóstico `CANCELLED` |
+
+`execute`/`query` leem o envelope JSON crudo de stdin e o entregam ao `dispatchAsync` — cap de 256 KiB, parse e validação são autoridade do pipeline; o adapter acrescenta apenas o **gate de kind** (descriptor de query não passa por `execute` e vice-versa; read-only não é burlável) e o cap de transporte de stdin antes do parse. `--client` seleciona um cliente da configuração confiável do host (capabilities do fixture); cliente desconhecido → `PERMISSION_DENIED` sem divulgar estado. Chamadas isoladas **não compartilham estado** entre processos: cada invocação compõe um dispatcher novo (sem documento); contexto explícito vem do replay com fixture, nunca de sessão fictícia.
+
+### Runner determinístico de replay
+
+Host é configuração **confiável** lida do fixture (capabilities por cliente, filas de ID por categoria, storage/grants), validada na fronteira — jamais input público de MCP. O runner:
+
+1. resolve apenas objetos com **exatamente** `{$from, pointer}` contra responses de steps anteriores (JSON Pointer RFC 6901, escaping `~0`/`~1`); referência a step inexistente → erro explícito exit 2; objetos com keys extras são dados inertes; sem eval/rede/arquivos;
+2. mantém um **dispatcher vivo em processo** entre os 23 steps (`dispatchAsync`, inclusive save/open);
+3. injeta filas de ID determinísticas por categoria e **captura os IDs reais** nos outputs (`document-001`/`object-001`/`geometry-001`);
+4. compara `status`/`code`/`revision`/`outputContains` (parcial recursivo, arrays exatos)/`history`/`documentGolden` (canonicalJson D2)/`unchangedSincePrevious` (digest+revision+stacks)/`newDocumentSession` (geração, tokens, histórico, sessão) contra o response e o `readState()` autorizado;
+5. emite relatório JSON com response inteiro e `documentCanonicalJson` por passo + estado final — evidência de paridade sem normalização.
+
+Storage: `host.storage.kind "memory"` usa o adapter em memória com camada de grants `authorizedResources` do host (resourceIdentifier opaco sem grant → `PERMISSION_DENIED`); `"node"` usa o adapter Node real (`rootDirectory` + mapa de grants opacos, contenção/symlink/caps herdados de MIX-007). Nenhum path livre no envelope; arquivos só por resource grant de configuração confiável de teste.
+
+### Import attributes JSON (item diferido de MIX-004 — resolvido)
+
+Node ESM nativo (Node ≥24, verificado em v26.13.0) exige `with { type: "json" }` para importar JSON; os imports canônicos de `src/application` (escopo congelado) não têm o atributo. Resolução em duas partes, sem alterar application/configs:
+
+- Arquivos próprios (entry Node e testes novos) importam JSON **com** `with { type: "json" }` — aceito por Node nativo, Vite 8/vitest e tsc/svelte-check (module ESNext + resolveJsonModule).
+- O entry registra um hook síncrono `registerHooks({ load })` de `node:module` restrito à **whitelist das 3 URLs JSON canônicas** que a application importa sem atributo: `docs/10-contracts/foundation-commands.json`, `docs/10-contracts/command-envelope.schema.json` e `src/application/commands/draft-2020-12-meta-schema.bundle.json` (dado confiável do repo, validado por `JSON.parse` antes de traduzir em módulo ES com default export — a mesma tradução que Vite/vitest já fazem). **Qualquer outra URL** (fora do repo, `node_modules`, `require()` CJS, `.json` arbitrário) cai no loader nativo via `nextLoad`; no caminho CJS o contexto chega com `importAttributes` undefined em runtime e é guardado com optional chain (review F01/F02). Imports **com** atributo passam intactos ao loader nativo. O hook é registrado antes do import dinâmico do grafo CLI/application; dados de fixture/envelope nunca viram módulo (entram por stdin como dados). Não é shell/eval: nenhum código vindo de fixture é executado.
+
+Alternativas consideradas: adicionar atributos em `src/application` (proibido no write scope — exigiria decisão do orquestrador) e bundling do entry Node (mudança de config proibida). A guarda `mixer3d-reject-server-only-modules` continua passando: o entry Node e `node:*` não entram no bundle browser; `automation/cli` é isomórfico e fica fora do grafo do entry browser (delta de bundle 0).
+
+### Paridade CLI vs dispatcher (F-17 parcial)
+
+Os mesmos 23 steps executados (a) pelo runner CLI in-process e (b) por processo Node real (`node src/entries/node.ts commands replay`) produzem estado autoral **equivalente** ao dispatcher direto (harness MIX-007 inalterado): responses inteiras iguais (IDs reais, diagnostics, outputs, `changedIdentifiers`, `historyEntryIdentifier`), `canonicalJson` por passo igual e estado final igual (revision 5, dirty false, histórico resetado pelo open). Nenhuma diferença autoral é normalizada; um teste negativo demonstra que a comparação detecta diferença de canonicalJson. F-17 completo (MCP real) permanece com MIX-009.
+
+### Testes e evidência (MIX-008)
+
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **491 testes preservados byte-idênticos + 52 novos = 543** (37→41 arquivos): `cli-commands.test.ts` (19), `cli-replay.test.ts` (18), `cli-parity.test.ts` (4), `cli-node-entry.test.ts` (11).
+- **Rodada corretiva (review independente F01/F02/F03):** hook com whitelist das 3 URLs + guard optional-chain para o contexto CJS (`require()` de `.json` arbitrário no processo do entry não quebra; JSON fora da whitelist não é interceptado); record de responses do runner com **null prototype** e lookup `Object.hasOwn` — `$from:"constructor"/"toString"/"__proto__"` resolve como step desconhecido (exit 2). Regressões novas: require CJS + tradução fiel da whitelist (subprocesso real), fallthrough nativo, keys de protótipo via replay e via `resolveFrom`. O harness frozen (`dispatcher-harness.ts`) permanece byte-idêntico com o débito herdado registrado.
+- Replay completo de 23 steps via CLI: exit 0, stderr vazio, todos os expects do fixture passando (F-06–F-13 exercitados via CLI); determinismo in-process e cross-process (stdout byte-idêntico).
+- Negativos: JSON malformado (envelope e fixture), unknown command, usage/argv, exit codes 0/2/3/4/5, grant ausente (memory e Node), referência a step inexistente, `{$from,pointer,extra}` inerte, strings eval/shell como dados, shapes inválidos de fixture, gate de kind, cliente sem capability, cap de stdin.
+- Storage Node real via CLI: fixture com grants de teste grava `.mixer3d` em root autorizado (23 passos, exit 0).
+- Bundle browser: guarda passa no build; delta 0 kB (automation fora do grafo browser).
+
+### Limitações registradas (MIX-008)
+
+- Sem histórico/estado cross-process: cada invocação isolada é um dispatcher novo; contexto explícito só via replay com fixture/projeto.
+- MCP/bridge não implementados (MIX-009); `npm run mixer`/`agent:mcp` dependem de `package.json` (consolidação do lead).
+- `list` sem filtros/paginação (propostos para MCP no contrato); discovery ordenado available-only já conforme F-05.
+- `--client` é seleção de cliente da config confiável do harness local, não autenticação de cliente remoto; grants valem somente para configuração de teste concedida.
+- Adapter memory é volátil; atomicidade/durabilidade do adapter Node herdadas de MIX-007 (rename same-filesystem, sem fsync de diretório).
+- O hook JSON do entry vale para o processo Node nativo; sob vitest/Vite a tradução de JSON é do próprio bundler (comportamento preservado).
 
 ## Sessões de ferramenta
 begin → preflight → snapshot → update preview → diagnostics → commit/cancel. Fonte fixa evita drift; valores absolutos do gesto, não acumular erro. Preview pode ser aproximada com qualidade declarada, commit valida resultado definitivo. Commit falha se revisão obsoleta ou transação expirada; Cancel nunca modifica documento. Entrada numérica, clique-mover-clique, mouse/pen, teclado e agentes usam a mesma operação. Preview token vinculado a sessão/cliente, alvo e revisão.
