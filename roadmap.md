@@ -59,3 +59,12 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 ## Revisão do orquestrador — 2026-12-02
 - MIX-001 aceito para avanço com ressalvas: revisão estática do PR #1 e lockfile, evidência local relatada no ADR-001, sem reexecução independente. CI zero check runs; resolver antes de aceite v0.1. [Revisão](docs/11-orchestration/reviews/MIX-001.md).
 - MIX-002 ready: [pacote](docs/11-orchestration/tasks/MIX-002.md) e [API matemática](docs/10-contracts/foundation-mathematics-api.md). Nenhuma implementação do core nesta revisão; v0.1 in-progress. MIX-003 e MIX-012 aguardam aceite de MIX-002.
+
+## Matemática e primitiva cube — 2026-12-02 (MIX-002)
+- Status: implemented (código e evidências entregues; revisão do orquestrador pendente). v0.1 continua in-progress.
+- Entregue conforme [contrato da API](docs/10-contracts/foundation-mathematics-api.md): `Vector3`/`Quaternion` com guards, `ObjectTransform` e `T × R × S`, `MathematicsResult` com `INVALID_INPUT`/`fieldPath`, `evaluateCube` (8/12/6/12, CCW, outward, bounds local) e `calculateWorldBounds`; imports relativos `.ts`, sem Three.js/DOM/Node/IDs.
+- Gates novos: `tsconfig.engine.json` (ES2022, `types: []`), teste de fronteira de imports do engine, smoke headless real em Node >= 24 e preservação dos 3 testes do bootstrap.
+- Revisão corretiva (`MIX-002-F01` e `MIX-002-F02`): `evaluateCube` clona `faces` (`vertexIndices` e `normal`) por avaliação; `transformPoint`, `tryRotateVector` e `calculateWorldBounds` validam intermediários e saída final contra overflow/`NaN`/`Infinity` sem limites arbitrários em derivados finitos. Divergência do `-0` resolvida: responsabilidade de MIX-003, não do núcleo matemático.
+- Evidência local: `npm run check` exit 0 com 7 arquivos/52 testes (49 novos), `svelte-check` 0/0, ESLint sem warnings e build inalterado (116 módulos); regressões para isolamento de faces, `Number.MAX_VALUE`, overflow de escala/rotação/bounds e golden fixture preservado.
+- Pendências: revisão/aceite de MIX-002 via PR; identidade/sessão/canonicalização em MIX-003; CI e GPU real continuam pendentes.
+- Próximo: revisão do orquestrador no PR de `task/mix-002-mathematics`. MIX-003 e MIX-012 não iniciados.

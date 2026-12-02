@@ -1,6 +1,6 @@
 # MIX-002 — contrato concreto da API matemática e de avaliação
 
-Status: especificação de implementação liberada pelo orquestrador; código ainda não implementado. Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
+Status: implementado em MIX-002 (2026-12-02), aguardando revisão do orquestrador. Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
 
 ## Fronteiras e arquivos
 - src/engine/mathematics: tipos, validação, rotação quaternion e TRS, bounds. Nomes de arquivos coesos e imports explícitos.
@@ -71,3 +71,13 @@ Validações puras; Vector3 verifica shape e finitude, limites de entrada autora
 - Teste headless do módulo real (Node >=24) sem renderer, DOM ou SDK. Preservar testes bootstrap. Rodar npm ci, npm run check e teste focado.
 - Golden fixture: 8 vertices, 12 edges, 6 faces, 12 tris, winding/outward normals, 4 cenários de bounds, 4 invalidCases e casos adicionais em memória. Testar invariantes de adjacência, índices no range, não mutação, q/-q, rotação não trivial, norm tolerance boundary, underflow extremo e bounds > input limit.
 - Não introduzir dependência de matemática nesta tarefa: operações pequenas têm referência independente suficiente. Dependência futura exige ADR e revisão.
+
+## Implementação (MIX-002)
+
+Arquivos: `src/engine/mathematics/{vector3,quaternion,bounds,transform,result,value-guards}.ts`, `src/engine/geometry/{cube,world-bounds}.ts`. Todos os símbolos do contrato existem com os formatos acima; `tryRotateVector` e `rotateVector` são helpers internos exportados apenas para o próprio engine. Testes: `tests/unit/{mathematics,cube,cube-fixture,engine-imports,engine-node}.test.ts`, helper `fixture-tolerance.ts` e smoke `tests/headless/engine-smoke.ts`.
+
+Revisão corretiva aplicada (`MIX-002-F01` e `MIX-002-F02`):
+
+- `evaluateCube` clona `faces` (array, objetos de face, `vertexIndices` e `normal`) a cada chamada para impedir compartilhamento de referências mutáveis.
+- `transformPoint` e `tryRotateVector` validam resultados intermediários (escala, produto vetorial, delta de rotação) e finais contra overflow/NaN (`INVALID_INPUT`), e `calculateWorldBounds` valida que `minimum`/`maximum` finais sejam finitos sem impor limites arbitrários a valores derivados representáveis.
+- Resolução da divergência documental: a canonicalização de `-0` pertence à MIX-003 (serialização autoral), não ao núcleo matemático. `fixtures/cube-mathematics.json` é mantido inalterado e o caso permanece fora do kernel MIX-002.

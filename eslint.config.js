@@ -20,6 +20,11 @@ export default tseslint.config(
         extraFileExtensions: [".svelte"],
       },
     },
+    rules: {
+      // Diagnósticos e chaves interpolam coordenadas numéricas; String() explícito
+      // continua exigido para objetos e símbolos.
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+    },
   },
   ...svelte.configs.recommended,
   {

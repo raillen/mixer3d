@@ -33,6 +33,8 @@ As entradas são separadas: `src/entries/browser.ts` monta a UI Svelte e `src/en
 
 Ainda **não instalados**: SvelteKit, Tailwind, Lucide, gl-matrix, Earcut, polygon-clipping, Manifold, three-mesh-bvh, xAtlas, meshoptimizer, fflate, workers, IndexedDB/OPFS, Playwright, axe-core, fast-check e SDK MCP. O SDK MCP será avaliado em MIX-009; a representação half-edge continua spike em MIX-012/v0.4. Nenhuma meta de performance foi medida. Os gates de browser foram executados em Chrome headless com SwiftShader, não em GPU real, e o CI ainda não rodou em runner.
 
+MIX-002 acrescentou `src/engine/mathematics` (tipos, guards, TRS e `MathematicsResult`) e `src/engine/geometry` (`evaluateCube` e `calculateWorldBounds`) sem novas dependências, ainda sem renderer, IDs ou Document. O engine é compilado por `tsconfig.engine.json` sem DOM/Node e tem teste de fronteira de imports e smoke headless. Detalhes, tolerâncias e evidências estão em [geometry.md](geometry.md).
+
 ## Módulos
 src/engine/{mathematics,geometry,topology,operations,procedural,materials,textures,uv,skeleton,animation,document,validation}; src/application/{commands,queries,transactions,history,events,jobs}; src/editor/{tools,selection,sessions}; src/experience/{references,feedback,spatial,diagnostics,learning,accessibility}; src/rendering/{three,viewport,overlays,shaders}; src/infrastructure/{storage,workers,interchange}; src/interface/{components,workspaces,panels,stores}; src/automation/{protocol,cli,mcp,bridge}; tests/{unit,contracts,fixtures,e2e,visual,accessibility,performance}. Proposta de organização, não criar diretórios vazios por obrigação. Começar único pacote TS com fronteiras testáveis, extrair bibliotecas quando usadas.
 
