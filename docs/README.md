@@ -19,8 +19,11 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Movimento | [Animação e Smart Rig](06-animation/animation-rig.md) |
 | Local-first | [Persistência, offline, segurança e formatos](07-platform/local-first.md) |
 | Performance | [Jobs, caches, memória e orçamento](08-performance/performance.md) |
-| Entrega | [Roadmap e critérios de aceite](09-delivery/roadmap.md) |
+| Entrega | [Roadmap e critérios de aceite](../roadmap.md) |
 | Entrega | [Qualidade, agentes e governança](09-delivery/quality-and-agents.md) |
+| Engenharia | [Padrões de código e organização](09-delivery/engineering-standards.md) |
+| Workforce | [Agentes e skills](09-delivery/workforce.md) |
+| Histórico | [Changelog](../changelog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 
 Regras transversais: UI, CLI, MCP, testes e atalhos usam um único dispatcher; documentos, sessão e render são separados. Consulte [AGENTS.md](../AGENTS.md). Não introduzir novos sistemas sem necessidade demonstrada.

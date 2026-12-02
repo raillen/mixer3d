@@ -1,6 +1,7 @@
 # Qualidade, governança e agentes
 
 ## Clean code e decisões
+Regras normativas: [AGENTS.md](../../AGENTS.md) e [engineering-standards.md](engineering-standards.md). Preferir DOD, tipos/records e funções, composição em vez de classes/herança. Toda implementação atualiza o capítulo canônico; grandes entregas atualizam [roadmap.md](../../roadmap.md) e [changelog.md](../../changelog.md). Consulte [workforce](workforce.md) para papéis e skills.
 Nomes completos, funções coesas/pequenas, dados separados de comportamento, comentários de intenção apenas, TypeScript strict, sem dependências especulativas. Single writer, IDs estáveis, fronteiras de adapters. ADRs datados com contexto, alternativas, decisão, consequências, status e evidência; atualizar docs no PR. Sem alegar conformidade por existir especificação. Licenças: Petunia3D declara GPL-3.0-or-later na análise; PropCraft declara MIT; verificar cada fonte e biblioteca antes de reutilizar. Reimplementação independente é direção proposta, licença Mixer3D pendente. Não copiar código/imagens protegidas sem autorização.
 
 ## Gates
