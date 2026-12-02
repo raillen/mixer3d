@@ -30,6 +30,10 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Decisão | [ADR-001 — bootstrap técnico](11-orchestration/decisions/adr-001-technical-foundation.md) |
 | Decisão | [ADR-002 — representação half-edge](11-orchestration/decisions/adr-002-half-edge-representation.md) |
 | Decisão | [ADR-003 — validação runtime de schema](11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) |
+| Decisão | [ADR-004 — limites de histórico/dedup/request](11-orchestration/decisions/adr-004-history-dedup-limits.md) |
+| Decisão | [ADR-005 — codec ZIP nativo (fflate)](11-orchestration/decisions/adr-005-native-zip-codec.md) |
+| Decisão | [ADR-006 — SDK MCP e servidor stdio local](11-orchestration/decisions/adr-006-mcp-sdk-stdio-architecture.md) |
+| Decisão | [ADR-007 — bridge loopback local (spike)](11-orchestration/decisions/adr-007-local-bridge-loopback-spike.md) |
 | Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 

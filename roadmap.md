@@ -22,13 +22,14 @@ Baseline de 2026-12-02: documentação inicial, governança e contratos publicad
 Bridge live é spike desde v0.1, liberar somente com segurança e compatibilidade comprovadas. Primeiro protótipo de half-edge compara alternativas. Gate de versão: catálogo atual, testes de paridade, security, migrations, visual/a11y quando aplicável, performance medida e backlog explícito. Complexidade maior: topologia, paint projection, UV, rigging; moderada: persistência, comandos, interface; menor: clay, tool cards, viewport básica. Ordem pode mudar por evidência, mas command-first nunca é adiado.
 
 ## Próxima fatia v0.1
-- [ ] Spike stack/licenças e topologia; regras de lint/format/typecheck; estrutura mínima. (stack e ferramentas entregues em MIX-001; topologia, licenças e aceite pendentes)
-- [ ] Modelo Document e Session, identificadores e revisões; funções de domínio orientadas a dados.
-- [ ] Registry, dispatcher, schema, histórico e erros; comandos/queries primitivos.
-- [ ] CLI e MCP stdio; fixtures headless, paridade, autorização e replay.
-- [ ] Persistência mínima e reabertura; preview/cancel, primeiro cubo testável.
-- [ ] UI mínima acessível e smoke; benchmark inicial e evidência.
-- [ ] Atualizar docs, catálogo, roadmap e changelog antes do aceite.
+- [x] Spike stack/licenças e topologia; regras de lint/format/typecheck; estrutura mínima. (MIX-001 stack/ferramentas; MIX-012 topologia ADR-002; licenças verificadas nos spikes; aceite final via MIX-014)
+- [x] Modelo Document e Session, identificadores e revisões; funções de domínio orientadas a dados. (MIX-003)
+- [x] Registry, dispatcher, schema, histórico e erros; comandos/queries primitivos. (MIX-004/005/006)
+- [x] CLI e MCP stdio; fixtures headless, paridade, autorização e replay. (MIX-008/009; paridade três drivers)
+- [x] Persistência mínima e reabertura; preview/cancel, primeiro cubo testável. (MIX-007/006/002)
+- [x] UI mínima acessível e smoke; benchmark inicial e evidência. (MIX-010/011; perf SwiftShader honesto, GPU real human-needed)
+- [x] Atualizar docs, catálogo, roadmap e changelog antes do aceite. (F-23 auditoria MIX-011; labels D1–D8 corrigidos pelo lead)
+- [ ] Gate de aceite v0.1 (MIX-014, F-24 release readiness, Release Verifier Qwen4-Max XHigh).
 
 ## Estados e atualização
 planned = especificado; in-progress = trabalho iniciado; blocked = impedimento explícito; implemented = código entregue, gates pendentes; verified = critérios executados e aceitos. Cada mudança grande registra data, versão/feature, estado, evidência (commit/teste), pendências e próximo passo. Não criar roadmap paralelo. Sem release tag antes de aceite.

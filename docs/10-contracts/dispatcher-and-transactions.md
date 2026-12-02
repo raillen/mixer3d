@@ -1,6 +1,6 @@
 # Dispatcher, transações, histórico e eventos
 
-Status: contrato de fundação proposto. [foundation-semantics.md](foundation-semantics.md) refina lifecycle/dedup/preview e prevalece sobre ambiguidades deste texto. Validar output e estado candidato antes de commit; replay esperado em [fixtures](fixtures/README.md). Schemas em foundation-commands.json e command-envelope.schema.json; usar validação runtime derivada de uma autoridade, não manter validação TypeScript e JSON incompatíveis.
+Status: implementado e aceito (MIX-005–009). [foundation-semantics.md](foundation-semantics.md) refina lifecycle/dedup/preview e prevalece sobre ambiguidades deste texto. Validar output e estado candidato antes de commit; replay esperado em [fixtures](fixtures/README.md). Schemas em foundation-commands.json e command-envelope.schema.json; usar validação runtime derivada de uma autoridade, não manter validação TypeScript e JSON incompatíveis.
 
 ## Registro
 Descriptor por ação: identifier, schemaVersion, title, description, kind command/query, scope document/session/external/none, requiredCapabilities, inputSchema, outputSchema, examples; código associa handler, availability e undoPolicy. Registry rejeita duplicata, schema inválido e command/query em namespace conflitante; discovery ordenado por identifier. A UI usa título, help e availability; MCP lista e descreve schemas. Sem cadastro manual paralelo de handlers em cada adapter.

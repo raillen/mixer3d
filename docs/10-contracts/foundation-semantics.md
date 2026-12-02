@@ -1,6 +1,6 @@
 # Semântica executável complementar da v0.1
 
-Status: refinamento proposto para implementação, sem runtime. Resolve ambiguidades de edge cases; schema de envelope e catálogo continuam autoridade estrutural. Gate: MIX-002 a MIX-009. Qualquer mudança exige revisão do orquestrador.
+Status: implementado e aceito (MIX-002–009), enforced por testes (640 casos). Resolve ambiguidades de edge cases; schema de envelope e catálogo continuam autoridade estrutural. Gate: MIX-002 a MIX-009 (aceitos). Qualquer mudança exige revisão do orquestrador.
 
 ## Document lifecycle e dirty
 Novo documento sem checkpoint persistido é dirty=true, revision=0; criação não entra em Undo. Open valida/stage bytes, digest e versão antes de trocar o documento ativo. Se houver documento ativo, expectedRevision e documentIdentifier capturam a origem, confirmation do host é necessária para dirty; revalidar no commit, não segurar lock enquanto aguarda I/O/consentimento. Open mesmo documento mantém ID do arquivo, revision salva, nova documentSessionIdentifier; limpa seleção, tokens e history. Mesmo documento ativo e outro cliente não significam permissão implícita. Save usa snapshot e expectedRevision; ao concluir confirmed registra digest/revision salvos, dirty é comparação do conteúdo atual com digest salvo. downloadInitiated não confirma persistência nem limpa dirty. Nenhum stack/history/token/permissão em archive.

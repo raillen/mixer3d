@@ -1,6 +1,6 @@
 # Contratos de implementação
 
-Status: baseline proposta pelo orquestrador em 2026-12-02; não representa código existente ou execução. Esta pasta especifica fronteiras e dados para implementação por agentes menores. As regras do AGENTS.md e as decisões aprovadas pelo usuário prevalecem. Dentro da v0.1, o refinamento concreto desta pasta prevalece sobre exemplos conceituais anteriores; conflitos devem virar ADR, nunca ser resolvidos silenciosamente pelo implementador.
+Status: contratos da v0.1 implementados e aceitos (MIX-001–013; F-01..F-23); schemas/semantics/surface ≡ runtime (paridade três drivers verificada). Esta pasta especifica fronteiras e dados; o refinamento concreto prevalece sobre exemplos conceituais anteriores. As regras do AGENTS.md e as decisões aprovadas prevalecem. Conflitos devem virar ADR, nunca ser resolvidos silenciosamente pelo implementador.
 
 ## Ordem de leitura
 | Contrato | Autoridade |

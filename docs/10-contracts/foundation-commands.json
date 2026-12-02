@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
   "phase": "v0.1",
-  "status": "proposed-contract-not-runtime",
+  "status": "implemented-v0.1-runtime-catalog",
   "notes": [
     "Registry runtime must be generated from or checked against these descriptors; no second authoritative schema.",
     "JSON Schema structural validation does not replace finite number, quaternion norm, ID, authorization or revision validation.",

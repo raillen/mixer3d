@@ -1,6 +1,6 @@
 # MIX-002 — contrato concreto da API matemática e de avaliação
 
-Status: implementado em MIX-002 (2026-12-02), aguardando revisão do orquestrador. Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
+Status: implementado e aceito em MIX-002 (2026-12-02, F-03, revisão independente APPROVED). Complementa document-and-mathematics.md e fixtures/cube-mathematics.json. Não alterar o formato de autoria nem criar um kernel half-edge neste pacote.
 
 ## Fronteiras e arquivos
 - src/engine/mathematics: tipos, validação, rotação quaternion e TRS, bounds. Nomes de arquivos coesos e imports explícitos.

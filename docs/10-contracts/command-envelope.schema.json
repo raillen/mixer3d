@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mixer3d.local/contracts/command-envelope-v1.json",
   "title": "Mixer3D command envelope",
-  "description": "Proposed foundation protocol; validate request or response using $defs. Host authentication and grants are not part of the JSON payload.",
+  "description": "Implemented v0.1 foundation protocol (MIX-004–009); validate request or response using $defs. Host authentication and grants are not part of the JSON payload.",
   "$defs": {
     "request": {
       "type": "object",
