@@ -7,5 +7,5 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts", "src/**/*.svelte"],
-  "exclude": ["src/entries/node.ts"]
+  "exclude": ["src/entries/node.ts", "src/infrastructure/storage/node-*.ts"]
 }

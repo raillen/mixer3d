@@ -12,6 +12,7 @@
   "include": [
     "src/engine/**/*.ts",
     "src/entries/node.ts",
+    "src/infrastructure/storage/**/*.ts",
     "tests/**/*.ts",
     "experiments/**/*.ts",
     "vite.config.ts",
