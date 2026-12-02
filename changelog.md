@@ -13,3 +13,10 @@
 ### Docs
 - Padrões de engenharia e fluxo de documentação/aceite detalhados. Histórico anterior preservado.
 - Nenhuma implementação de runtime ou teste de build nesta etapa.
+
+## 2026-12-02 — workforce do Prumo
+### Added
+- 20 agentes e 60 skills selecionados do Prumo, revisão fixada `f6e582903c1bb6d672b0a8785ff00d940da45cd3`, com avisos MIT, catálogo e guia de roteamento.
+- 6 pacotes completos de skills fundamentais (architecture-quality, clean-code, mcp-integration, mcp-security, mcp-tooling, testing-quality); 54 perfis documentais com manifestos e links para materiais auxiliares upstream.
+### Verification
+- Importação documental via GitHub; scripts upstream não executados. Nenhum runtime, build ou testes funcionais implementados.

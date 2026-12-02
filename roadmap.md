@@ -32,3 +32,8 @@ Bridge live é spike desde v0.1, liberar somente com segurança e compatibilidad
 
 ## Estados e atualização
 planned = especificado; in-progress = trabalho iniciado; blocked = impedimento explícito; implemented = código entregue, gates pendentes; verified = critérios executados e aceitos. Cada mudança grande registra data, versão/feature, estado, evidência (commit/teste), pendências e próximo passo. Não criar roadmap paralelo. Sem release tag antes de aceite.
+
+## Marco documental concluído — 2026-12-02
+- Governança de engenharia e DOD: AGENTS.md, agent.md, padrões de código e política documental publicados.
+- Workforce: 20 agentes, 60 skills (6 completos), proveniência MIT, catálogo e guia de uso. Importação documental; execução e adaptação de scripts ainda not run.
+- Próxima etapa permanece v0.1; nenhuma feature de runtime marcada como implementada ou verificada.
