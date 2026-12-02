@@ -280,6 +280,30 @@ describe("MIX-012 spike — implementação própria half-edge", () => {
     }
   });
 
+  it("desserialização rejeita topologia/material fracionários sem truncar (MIX-012-F01)", () => {
+    const mesh = buildOwn(cubeSoup);
+    const wire = serializeHalfEdgeMesh(mesh);
+    const fractionalCases = [
+      {
+        corrupt: wire.replace(/"vertexHalfEdge":\[-?\d+,/, '"vertexHalfEdge":[0.5,'),
+        fieldPath: "vertexHalfEdge",
+      },
+      {
+        corrupt: wire.replace(/"cornerMaterial":\[-?\d+,/, '"cornerMaterial":[0.5,'),
+        fieldPath: "cornerMaterial",
+      },
+    ];
+    for (const testCase of fractionalCases) {
+      expect(testCase.corrupt).not.toBe(wire);
+      const result = deserializeHalfEdgeMesh(testCase.corrupt);
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.code).toBe("INVALID_INPUT");
+        expect(result.fieldPath).toBe(testCase.fieldPath);
+      }
+    }
+  });
+
   it("IDs estáveis e opacos: únicos, independentes de slot, preservados no split", () => {
     const source = createDeterministicIdentifierSource();
     const mesh = buildOwn(cubeSoup, source);

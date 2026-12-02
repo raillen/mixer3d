@@ -61,7 +61,7 @@ Registro denso: `Float64Array` de posições, `Int32Array` paralelos (origin/twi
 
 | Operação | Própria | three-mesh-halfedge | Leitura |
 |---|---|---|---|
-| Build | 1,53 (1,61) | 1,45 (1,36) | Empate dentro do ruído (drift A/A ~1,8%) |
+| Build | 1,53 (1,61) | 1,45 (1,36) | Biblioteca ligeiramente mais rápida (~5–18% em todas as três séries, incluindo a série independente da revisão); custo único por mesh, não relevante para a decisão |
 | Navegação (todos os loops de face) | 0,067 (0,071) | 0,181 (0,228) | Própria ~2,7–3,2× mais rápida (arrays densos vs objetos+geradores) |
 | Edit (split de face) | 0,206 (0,198) | 0,0042 (0,0029) | Biblioteca ~49–68× mais rápida: a própria copia o registro inteiro (copy-on-edit do spike); não é custo inerente ao layout denso |
 | Serialização roundtrip | 4,53 (4,05) | not run — sem API | — |
@@ -75,7 +75,7 @@ Cube/plane/hexágono têm medianas sub-milissegundo (dominadas por ruído); regi
 | Própria | 350.763 | 348.835 | 348.839 |
 | Biblioteca | 524.953 | 523.912 | 523.975 |
 
-Biblioteca retém ~1,5× a memória da própria (objetos por elemento vs buffers densos). Contagem lógica exata do registro próprio (byteLength dos buffers + identificadores em UTF-16): 423.220 B; o heap físico é menor porque o V8 armazena strings de um byte de forma compacta. Variação entre séries <0,3% — evidência estável, ao contrário dos deltas sem GC.
+Biblioteca retém ~1,5× a memória da própria (objetos por elemento vs buffers densos). Contagem lógica exata do registro próprio (byteLength dos buffers + identificadores em UTF-16): 423.220 B; o heap físico é menor porque o V8 armazena strings de um byte de forma compacta. Variação entre séries da própria: coeficiente de variação 0,26%, spread máximo par a par 0,55% (biblioteca: CV 0,09%, spread 0,20%) — evidência estável, ao contrário dos deltas sem GC.
 
 **Comandos executados:** `npm ci` (exit 0); `npm view three-mesh-halfedge --json` (exit 0); `npm install --save-dev --save-exact three-mesh-halfedge@1.0.3` (exit 0); `npx vitest run tests/unit/half-edge-spike.test.ts` (24 passed, exit 0); `npx vitest run tests/unit/half-edge-spike-benchmark.test.ts --reporter=verbose --silent=false` (1 passed, exit 0, duas séries); `node --expose-gc experiments/half-edge/run-memory-measurement.ts` (exit 0); `npm run check` (resultado registrado no handoff).
 

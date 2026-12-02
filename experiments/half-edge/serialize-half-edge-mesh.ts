@@ -106,6 +106,17 @@ function expectNumberArray(value: unknown, field: string): HalfEdgeResult<number
   return halfEdgeSuccess(value);
 }
 
+/** Topology indices and material slots must be integers; Int32Array would truncate. */
+function expectIntegerArray(value: unknown, field: string): HalfEdgeResult<number[]> {
+  if (
+    !Array.isArray(value) ||
+    !value.every((item): item is number => typeof item === "number" && Number.isInteger(item))
+  ) {
+    return halfEdgeFailure("INVALID_INPUT", field, "Expected an array of integers.");
+  }
+  return halfEdgeSuccess(value);
+}
+
 interface IdentifierArrays {
   readonly vertexIds: string[];
   readonly halfEdgeIds: string[];
@@ -152,35 +163,35 @@ interface TopologyNumberArrays {
 function readTopologyNumberArrays(
   record: Record<string, unknown>,
 ): HalfEdgeResult<TopologyNumberArrays> {
-  const vertexHalfEdge = expectNumberArray(record.vertexHalfEdge, "vertexHalfEdge");
+  const vertexHalfEdge = expectIntegerArray(record.vertexHalfEdge, "vertexHalfEdge");
   if (!vertexHalfEdge.success) {
     return vertexHalfEdge;
   }
-  const halfEdgeOrigin = expectNumberArray(record.halfEdgeOrigin, "halfEdgeOrigin");
+  const halfEdgeOrigin = expectIntegerArray(record.halfEdgeOrigin, "halfEdgeOrigin");
   if (!halfEdgeOrigin.success) {
     return halfEdgeOrigin;
   }
-  const halfEdgeTwin = expectNumberArray(record.halfEdgeTwin, "halfEdgeTwin");
+  const halfEdgeTwin = expectIntegerArray(record.halfEdgeTwin, "halfEdgeTwin");
   if (!halfEdgeTwin.success) {
     return halfEdgeTwin;
   }
-  const halfEdgeNext = expectNumberArray(record.halfEdgeNext, "halfEdgeNext");
+  const halfEdgeNext = expectIntegerArray(record.halfEdgeNext, "halfEdgeNext");
   if (!halfEdgeNext.success) {
     return halfEdgeNext;
   }
-  const halfEdgePrevious = expectNumberArray(record.halfEdgePrevious, "halfEdgePrevious");
+  const halfEdgePrevious = expectIntegerArray(record.halfEdgePrevious, "halfEdgePrevious");
   if (!halfEdgePrevious.success) {
     return halfEdgePrevious;
   }
-  const halfEdgeFace = expectNumberArray(record.halfEdgeFace, "halfEdgeFace");
+  const halfEdgeFace = expectIntegerArray(record.halfEdgeFace, "halfEdgeFace");
   if (!halfEdgeFace.success) {
     return halfEdgeFace;
   }
-  const halfEdgeEdge = expectNumberArray(record.halfEdgeEdge, "halfEdgeEdge");
+  const halfEdgeEdge = expectIntegerArray(record.halfEdgeEdge, "halfEdgeEdge");
   if (!halfEdgeEdge.success) {
     return halfEdgeEdge;
   }
-  const faceHalfEdge = expectNumberArray(record.faceHalfEdge, "faceHalfEdge");
+  const faceHalfEdge = expectIntegerArray(record.faceHalfEdge, "faceHalfEdge");
   if (!faceHalfEdge.success) {
     return faceHalfEdge;
   }
@@ -213,7 +224,7 @@ function readGeometryNumberArrays(
   if (!cornerUv.success) {
     return cornerUv;
   }
-  const cornerMaterial = expectNumberArray(record.cornerMaterial, "cornerMaterial");
+  const cornerMaterial = expectIntegerArray(record.cornerMaterial, "cornerMaterial");
   if (!cornerMaterial.success) {
     return cornerMaterial;
   }

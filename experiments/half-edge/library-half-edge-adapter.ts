@@ -54,7 +54,3 @@ export function libraryFaceLoop(face: Face): Halfedge[] {
 export function libraryBoundaryHalfEdges(structure: HalfedgeDS): Halfedge[] {
   return structure.halfedges.filter((halfedge) => halfedge.isBoundary());
 }
-
-export function libraryFaceVertexPositions(face: Face): Vector3[] {
-  return libraryFaceLoop(face).map((halfedge) => halfedge.vertex.position);
-}

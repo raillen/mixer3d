@@ -1,4 +1,4 @@
-import { floatAt, intAt, stringAt } from "./dense-array-access.ts";
+import { floatAt, intAt } from "./dense-array-access.ts";
 import type { HalfEdgeMesh } from "./half-edge-mesh.ts";
 
 /** Half-edge slots of one face loop, in winding order. Throws on corrupt links. */
@@ -237,8 +237,4 @@ export function vertexSlotByIdentifier(mesh: HalfEdgeMesh, identifier: string): 
     throw new Error(`Vertex identifier ${identifier} not found.`);
   }
   return slot;
-}
-
-export function halfEdgeIdentifierAt(mesh: HalfEdgeMesh, slot: number): string {
-  return stringAt(mesh.halfEdgeIds, slot);
 }
