@@ -57,7 +57,6 @@ function makePreview(overrides: Partial<TransformPreviewSession> = {}): Transfor
     previewIdentifier: "preview-unit",
     clientIdentifier: "owner",
     generation: 1,
-    documentIdentifier: "document-001",
     sourceRevision: 1,
     sourceDocument: fixtureSnapshot("cube", 1).document,
     objectIdentifier: "object-001",

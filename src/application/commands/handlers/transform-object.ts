@@ -5,6 +5,7 @@ import {
   type ObjectTransform,
 } from "../../../engine/mathematics/transform.ts";
 import { isSchemaText } from "../../../engine/validation/document-structure.ts";
+import type { JsonObject } from "../command-descriptor.ts";
 import { transformsEqual } from "../../history/document-history.ts";
 import { mutationFailure, type MutationHandler } from "./mutation-handler.ts";
 
@@ -51,9 +52,13 @@ export const transformObject: MutationHandler = (context, input) => {
   }
   const before = object.transform;
   const after = input.transform;
-  const output = {
+  const output: JsonObject = {
     objectIdentifier: object.identifier,
-    transform: { translation: after.translation, rotation: after.rotation, scale: after.scale },
+    transform: {
+      translation: [...after.translation],
+      rotation: [...after.rotation],
+      scale: [...after.scale],
+    },
   };
   if (isNoOpTransform(before, after)) {
     return { success: true, kind: "noChange", output, diagnostics: [] };
@@ -61,11 +66,28 @@ export const transformObject: MutationHandler = (context, input) => {
   return {
     success: true,
     kind: "authoring",
-    patch: { kind: "replaceObjectTransform", objectIdentifier: object.identifier, before, after },
+    patch: {
+      kind: "replaceObjectTransform",
+      objectIdentifier: object.identifier,
+      before: copyTransform(before),
+      after: copyTransform(after),
+    },
     output,
     diagnostics: [],
   };
 };
+
+/**
+ * Cópia writer-owned no limite autoral (D-M6-1/F03): tuples do caller/documento nunca
+ * aliasam a entrada de history nem o output; mutação posterior do caller não quebra undo.
+ */
+function copyTransform(transform: ObjectTransform): ObjectTransform {
+  return {
+    translation: [...transform.translation],
+    rotation: [...transform.rotation],
+    scale: [...transform.scale],
+  };
+}
 
 /**
  * q e -q representam a mesma rotação; equivalência só para comparação, nunca mutação.

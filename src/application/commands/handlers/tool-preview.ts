@@ -76,7 +76,6 @@ export const beginTransformPreview: MutationHandler = (context, input) => {
     previewIdentifier: context.createIdentifier("preview"),
     clientIdentifier: context.clientIdentifier,
     generation: context.generation,
-    documentIdentifier: context.document.document.identifier,
     sourceRevision: context.document.revision,
     sourceDocument: context.document.document,
     objectIdentifier: object.identifier,
@@ -134,7 +133,13 @@ export const updateTransformPreview: MutationHandler = (context, input) => {
   }
   const updated: TransformPreviewSession = {
     ...preview,
-    proposedTransform: input.transform,
+    // Cópia writer-owned (D-M6-1/F01): o registry nunca aliasa memória mutável do caller;
+    // scratch reutilizado por gesto incremental não pode auto-comparar como noChange.
+    proposedTransform: {
+      translation: [...input.transform.translation],
+      rotation: [...input.transform.rotation],
+      scale: [...input.transform.scale],
+    },
     previewRevision: preview.previewRevision + 1,
   };
   return {

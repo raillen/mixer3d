@@ -11,7 +11,6 @@ export interface TransformPreviewSession {
   readonly previewIdentifier: string;
   readonly clientIdentifier: string;
   readonly generation: number;
-  readonly documentIdentifier: string;
   readonly sourceRevision: number;
   /** Snapshot fixo capturado no begin; nunca substituído por estado autoral corrente. */
   readonly sourceDocument: DocumentData;

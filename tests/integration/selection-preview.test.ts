@@ -745,3 +745,97 @@ describe("availability real e schemas (MIX-006)", () => {
     expect(missingOperation.diagnostics[0]?.code).toBe("INVALID_INPUT");
   });
 });
+
+/** Regressões de ownership da revisão independente (D-M6-1: F01 preview, F03 limite autoral). */
+describe("ownership writer-owned (D-M6-1)", () => {
+  it("F01 identidade: proposedTransform no registry não aliasa o transform do caller", () => {
+    const seeded = seed();
+    const token = beginPreview(seeded);
+    const callerTransform = { translation: [3, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+    const update = send(seeded.harness, "owner", updateRequest(token, callerTransform));
+    expect(update.status).toBe("applied");
+    const stored = seeded.harness.dispatcher.readState().previews.get(token)?.proposedTransform;
+    expect(stored).toEqual(callerTransform);
+    expect(stored).not.toBe(callerTransform);
+    expect(stored?.translation).not.toBe(callerTransform.translation);
+    expect(stored?.rotation).not.toBe(callerTransform.rotation);
+    expect(stored?.scale).not.toBe(callerTransform.scale);
+  });
+
+  it("F01 scratch-reuse: mesmo objeto mutável com valores diferentes incrementa previewRevision", () => {
+    const seeded = seed();
+    const token = beginPreview(seeded);
+    const scratch = { translation: [3, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+    const first = send(seeded.harness, "owner", updateRequest(token, scratch));
+    expect(first.status).toBe("applied");
+    expect(first.output?.previewRevision).toBe(1);
+    scratch.translation[0] = 5;
+    const second = send(seeded.harness, "owner", updateRequest(token, scratch, "update-2"));
+    expect(second.status).toBe("applied");
+    expect(second.output?.previewRevision).toBe(2);
+    expect(second.output?.proposedTransform).toEqual({
+      translation: [5, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+    });
+  });
+
+  it("F01 mutação pós-dispatch: commit aplica o valor PREVIEWED, não o mutado pelo caller", () => {
+    const seeded = seed();
+    const { harness, documentIdentifier } = seeded;
+    const token = beginPreview(seeded);
+    const callerTransform = { translation: [3, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+    send(harness, "owner", updateRequest(token, callerTransform));
+    callerTransform.translation[0] = 999;
+    const commit = send(harness, "owner", commitRequest(documentIdentifier, token, 1));
+    expect(commit.status).toBe("applied");
+    expect(commit.output?.transform).toEqual({
+      translation: [3, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+    });
+    expect(
+      harness.dispatcher.readState().document?.document.objects[0]?.transform.translation,
+    ).toEqual([3, 0, 0]);
+  });
+
+  it("F03 limite autoral: mutação do caller após object.transform não quebra undo/redo", () => {
+    const seeded = seed();
+    const { harness, documentIdentifier, objectIdentifier } = seeded;
+    const callerTransform = { translation: [2, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+    const applied = send(harness, "owner", {
+      commandIdentifier: "object.transform",
+      schemaVersion: 1,
+      requestIdentifier: "transform-owned",
+      documentIdentifier,
+      expectedRevision: 1,
+      arguments: { objectIdentifier, transform: callerTransform },
+    });
+    expect(applied.status).toBe("applied");
+    callerTransform.translation[0] = 999;
+    const undo = send(harness, "owner", {
+      commandIdentifier: "history.undo",
+      schemaVersion: 1,
+      requestIdentifier: "undo-owned",
+      documentIdentifier,
+      expectedRevision: 2,
+      arguments: {},
+    });
+    expect(undo.status).toBe("applied");
+    expect(
+      harness.dispatcher.readState().document?.document.objects[0]?.transform.translation,
+    ).toEqual([0, 0, 0]);
+    const redo = send(harness, "owner", {
+      commandIdentifier: "history.redo",
+      schemaVersion: 1,
+      requestIdentifier: "redo-owned",
+      documentIdentifier,
+      expectedRevision: 3,
+      arguments: {},
+    });
+    expect(redo.status).toBe("applied");
+    expect(
+      harness.dispatcher.readState().document?.document.objects[0]?.transform.translation,
+    ).toEqual([2, 0, 0]);
+  });
+});
