@@ -21,7 +21,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-002 review | completed — APPROVED | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh); relatório em reviews/MIX-002.md |
 | MIX-003 | implemented — aguardando revisão independente | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 concluído: commit `97eebe2`, npm run check exit 0, 89 testes (52 preservados + 37 novos) |
 | MIX-003 review | in-progress | worktree mix003 (read-only) | `ad6d0dc..97eebe2` | reviewer-mix003 (qwen4-max xhigh) |
-| MIX-012 | in-progress | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 (qwen4-max high) |
+| MIX-012 | implemented — aguardando revisão independente | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 concluído: commit `7469cb0`, npm run check exit 0, 77 testes (52 + 24 spike + 1 benchmark); ADR-002 proposed (adopt own, reject three-mesh-halfedge, defer kernel p/ v0.4); reviewer-mix012 (xhigh) em curso |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 | MIX-015 | implemented — aguardando revisão independente | `task/mix-015-mathematics-cleanup` | `d91ddd1` | implementer-mix015 concluído: commit `b0bd7c3`, npm run check exit 0, 57 testes (52 + 5 novos); reviewer-mix015 (xhigh) em curso |
 
