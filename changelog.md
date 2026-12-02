@@ -207,3 +207,11 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `411b8e9` (51 probes subprocess + paridade independente tamper-sensitive) + re-verification APPROVED `5e23507` (F01/F02/F03 fixed, probes reais).
 - PR #11 merged; `npm run check` exit 0 na main `64d8b4f`: **41 arquivos/543 testes**. 23-step CLI replay via subprocesso real exit 0; `npm run mixer commands list` exit 0. Bundle delta 0. **F-17 parcial aceito.** 1 LOW latente (R2-F01 CJS require de JSON whitelisted, non-shipped) registrado como débito.
+
+## 2026-12-02 — ADR-006 aceito: SDK MCP e servidor stdio local (MIX-009)
+### Added
+- [ADR-006](docs/11-orchestration/decisions/adr-006-mcp-sdk-stdio-architecture.md) (accepted): `@modelcontextprotocol/sdk@1.32.2` exato (MIT, metadados verificados via npm view + tarball npm pack read-only), low-level Server + StdioServerTransport, sem zod/ajv diretos (CfWorkerJsonSchemaValidator override, autoridade única de schema), 8 tools, entry separado src/entries/mcp.ts, uma conexão = uma identidade, grants do host read-only default, stdio only. G1–G10 ratificados (tool surface, schema mapping, identity/grants, paridade via InMemoryTransport linked pair + smoke stdio, error mapping, list filters, session/generation, framing/limits, entry/write scope, old-protocol).
+### Changed
+- Pacote MIX-009 liberado (ready) com baseline 3b43a82, write scope e plano de reuso do MIX-008; índices/backlog atualizados.
+### Verification
+- Análise read-only do architect-mix009 (qwen4-max xhigh); nenhuma dependência instalada nem runtime exercitado. Gates de install/paridade/protocolo são obrigatórios em MIX-009.

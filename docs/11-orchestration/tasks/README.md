@@ -12,7 +12,7 @@
 | [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | accepted / merged PR #9; revisão APPROVED em 2 rodadas |
 | [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | accepted / merged PRs #8 (fase 1) + #10 (fase 2); revisão APPROVED |
 | [MIX-008](MIX-008.md) | CLI e replay determinístico | MIX-006, MIX-007 | accepted / merged PR #11; revisão APPROVED em 2 rodadas |
-| [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | ready a liberar (dependência MIX-008 accepted) |
+| [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | ready / liberado 2026-12-02 (ADR-006) |
 | [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | ready / liberado 2026-12-02 |
 | [MIX-011](MIX-011.md) | Integração, segurança, acessibilidade e performance | MIX-009, MIX-010 | draft / blocked |
 | [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | accepted / merged PR #5; ADR-002 accepted |
