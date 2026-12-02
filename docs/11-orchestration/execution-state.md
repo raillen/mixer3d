@@ -28,7 +28,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-007 fase 2 | **accepted / merged PR #10** | `task/mix-007-save-open` | `1462e46` (original `bebaccd`) | commits `0b2c2c6` + `9ffca5c`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-007.md); F-13/14/15 aceitos comando; full 23-step replay sem overrides |
 | MIX-008 | **accepted / merged PR #11** | `task/mix-008-cli-replay` | `ef18cf0` (original `4f32dcb`) | commits `411b8e9` + `5e23507`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-008.md); F-17 parcial aceito; script `npm run mixer` adicionado pelo lead; R2-F01 LOW latente registrado |
 | MIX-009 | in-progress | `task/mix-009-mcp-stdio` | `3b43a82` | implementer-mix009 (qwen4-max high): MCP stdio low-level Server (ADR-006, SDK 1.32.2, sem zod direto), 8 tools, entry mcp.ts, grants host, paridade real SDK client F-16/F-17 completo |
-| MIX-010 | review APPROVED — rodada corretiva LOW em curso | `task/mix-010-browser-editor` | `0414454` (original `4f32dcb`) | commits `c2a01ee` + `5326797`; revisão xhigh APPROVED (reviews/MIX-010.md; F-18/F-19 MET, evidência visual real 3 formas, axe 0 violations); F01/F02 LOW + F03 INFO; implementer-mix010 corrigindo (filename suffix, diagnostics merge, axe gate); re-revisão focada antes do merge |
+| MIX-010 | correção F01/F02/F03 entregue — re-revisão focada em curso | `task/mix-010-browser-editor` | `0414454` (original `4f32dcb`) | fix `d2fde68` (541 testes; gate robusto check→e2e→check); reviewer-mix010 re-verificando (narrow); merge após APPROVED → F-18/F-19 |
+| MIX-016 | in-progress | `task/mix-016-zip-test-cleanup` | `b4dcdd0` | implementer-mix016 (qwen4-max high): teste flaky bytes ZIP → digest+manifest (contrato); test-only, auditoria de outras comparações ZIP-byte |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
@@ -43,6 +44,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - `/home/raillen/Documentos/Projetos/mixer3d-mix008` — MIX-008.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix010` — MIX-010.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix009` — MIX-009.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix016` — MIX-016.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
 
 ## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
@@ -89,11 +91,14 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - MIX-007-F02 (INFO, engine-level): lone-surrogate strings passam `isSchemaText` (type/length only); roundtrip storage estável. Gatilho: antes de consumidor codificar strings fora de JSON.stringify (TextEncoder raw no browser, MIX-010). Território MIX-003.
 - Canonicalizador D2 genérico em 2 cópias documentadas (application/transactions + infrastructure/manifest); refactor futuro autorizado para engine (infrastructure ↛ application).
 - MIX-004 review: census guard anti-`$dynamicRef`/`$dynamicAnchor` nos schemas de contrato → **atribuído a MIX-005** (teste contratual). Cap 256 KiB/safe-integer no transporte → MIX-005 (ADR-004). Import attributes Node → MIX-008. Orçamento numérico de bundle → fixar após MIX-010 (primeira integração real ao grafo browser).
+- **Flaky test bytes ZIP (MIX-007 fase 2, pré-existente):** `save-open-commands.test.ts` F-14 compara bytes ZIP brutos re-encodados na assertion; fflate DOS mod-time 2s → flake intermitente; viola storage-and-security.md "não exigir ZIP bytes determinísticos". **MIX-016** criado para corrigir (digest+manifest). Flag honesto do implementer-mix010; não bloqueia MIX-010.
+- MIX-010-F01/F02/F03: **resolvidos** por d2fde68 (correção); R2-F01 MIX-008 (CJS require whitelisted JSON, non-shipped) e F03/F04 harness frozen: débitos LOW registrados.
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar correção F01/F02/F03 de implementer-mix010 → re-revisão focada xhigh → rebase sobre main → PR/merge → check pós-integração → F-18/F-19 aceitos.
-2. Coletar handoff de implementer-mix009 (MCP) → revisão independente xhigh → correções → rebase (package.json/lock compartilhado com MIX-010; integrar MIX-010 antes se ambos prontos) + npm install reconcile → PR/merge → F-16/F-17 completo aceitos.
-3. Após 009+010: MIX-011 (integração/a11y/security/perf) e MIX-013 (bridge spike). MIX-014 gate v0.1 com Release Verifier Qwen4-Max XHigh.
-4. Após v0.1 verified: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-016 com Architect para contratos incompletos.
-5. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
+1. Coletar re-revisão de reviewer-mix010 (d2fde68) → APPROVED → rebase sobre main → PR/merge → check pós-integração → F-18/F-19 aceitos.
+2. Coletar handoff de implementer-mix009 (MCP) → revisão xhigh → correções → rebase (package.json/lock compartilhado com MIX-010; integrar MIX-010 antes) + npm install reconcile → PR/merge → F-16/F-17 completo aceitos.
+3. Coletar handoff de implementer-mix016 (cleanup ZIP test) → revisão proporcional xhigh → merge (test-only, disjunto).
+4. Após 009+010: MIX-011 (integração/a11y/security/perf) e MIX-013 (bridge spike). MIX-014 gate v0.1 com Release Verifier Qwen4-Max XHigh.
+5. Após v0.1 verified: prosseguir v0.2 (viewport/primitivas/selection/transform/clay/medidas) — decompor em novos task packets a partir de MIX-017 com Architect para contratos incompletos.
+6. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
