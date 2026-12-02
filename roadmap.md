@@ -109,3 +109,11 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - F-15 aceito em nível codec; F-13/F-14 exercitados em nível codec/port (comando pendente fase 2). 1 LOW (F01 completude de container EOCD — sem escape de segurança; doc+test dobrado na fase 2, D-M7-3); F02 INFO engine-level (lone surrogate) escalado como débito.
 - **Fase 2** (save/open comandos + lifecycle extension + registry wiring + replay save/open + F-13/14/15 completos + F01 doc/test) liberada após aceite de MIX-006.
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **30 arquivos/397 testes**. v0.1 continua in-progress.
+
+## MIX-006 selection/preview aceito e integrado — 2026-12-02
+- MIX-006 **accepted**: revisão independente Qwen4-Max XHigh inicial CHANGES_REQUIRED (F01 MEDIUM ownership aliasing em tool.update) + rodada corretiva D-M6-1/D-M6-2 re-verificada **APPROVED** no commit `2e0075b` (reviewer fresco após falhas de runtime; 5/5 probes adversariais de ownership, expectativas de caracterização corrigidas); merged via PR #9 (`bebaccd`). F-10/F-11 aceitos.
+- Entregue: selection.set (session command, ordered/unique/existing, active∈selection, zero revision autoral, ChangeSet separado), tool.begin/update/cancel/commit (preview de transform com token opaco scoped client+generation+sourceRevision sobre snapshot congelado), history.get read-only, registry aditivo (16 handlers reais). Classe de ownership fechada uniformemente (preview update, transform before/after/output, create recipe/transform).
+- Replay subset 21 steps ALL PASS (único override summary.dirty=true = delta do save excluído). 51 testes novos; 397 preservados byte-idênticos.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **33 arquivos/448 testes**.
+- MIX-007 **fase 2** (save/open comandos + lifecycle extension + registry wiring + full 23-step replay + F-13/14/15 completos + F01 doc/test D-M7-3) **liberada**; baseline `bebaccd`, branch `task/mix-007-save-open`.
+- v0.1 continua in-progress; CLI/MCP/browser pendentes.

@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-06/F-07/F-08/F-09/F-12 (MIX-005) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-004/MIX-005/MIX-007/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `10d0b31`, 30 arquivos/397 testes). F-10/F-11 (preview/selection) pendentes do aceite de MIX-006; F-13/F-14/F-15 exercitados em nível codec/port (MIX-007 fase 1), aceitação como COMANDO pendente da fase 2. Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-06/F-07/F-08/F-09/F-12 (MIX-005), F-10/F-11 (MIX-006) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002/MIX-003/MIX-004/MIX-005/MIX-006/MIX-007/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `bebaccd`, 33 arquivos/448 testes). F-13/F-14/F-15 exercitados em nível codec/port (MIX-007 fase 1), aceitação como COMANDO pendente da fase 2. Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -13,8 +13,8 @@ Status: F-01/F-02 (MIX-001), F-03 (MIX-002), F-04 (MIX-003), F-05 (MIX-004), F-0
 | F-07 | No-op | revision/history/redo inalterados | contract test — executado em MIX-005 (no-op preserva redo); aceito |
 | F-08 | Stale/wrong target | rejeição sem alteração em digest/history/events | negative replay — executado em MIX-005 (stale/CONFLICT/denied sem efeito); aceito |
 | F-09 | Retry | request idêntico replay sem novo commit; ID/payload divergente rejeitado | contract test — executado em MIX-005 (dedup antes de stale; divergente INVALID_INPUT, inclusive `__proto__` após correção); aceito |
-| F-10 | Preview/cancel | fonte intacta, token scoped, stale commit rejeitado, commit único | integration |
-| F-11 | Selection | ordered deduplicated; active válido; sem revision autoral; invalid selection removida após undo | unit/integration |
+| F-10 | Preview/cancel | fonte intacta, token scoped, stale commit rejeitado, commit único | integration — executado em MIX-006 (21-step replay + probes independentes de ciclo de token); aceito |
+| F-11 | Selection | ordered deduplicated; active válido; sem revision autoral; invalid selection removida após undo | unit/integration — executado em MIX-006 (selection.set + sanitize após undo-create); aceito |
 | F-12 | Event order | emit após commit, um evento, subscriber error não desfaz | contract test — executado em MIX-005 (ChangeSet pós-commit, subscriber falho não desfaz); aceito |
 | F-13 | Save/open | canonical digest igual; revision salva; nova session e history reset | codec + storage fixture — digest/revision roundtrip executado em MIX-007 fase 1 (nível codec); nova session/history reset como COMANDO pendente fase 2 |
 | F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture — IO failure preserva arquivo anterior executado em MIX-007 fase 1 (nível port); dirty confirmation como COMANDO pendente fase 2 |

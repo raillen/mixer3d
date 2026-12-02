@@ -9,10 +9,10 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Stack/versões/licenças | parcial | stack e lockfile aceitos com ressalvas; licença do projeto, validação em GPU real e TS 7+ pendentes | P0 MIX-001 |
 | Matemática/identidade/Document | parcial | matemática/cube (MIX-002) e document/sessão/canonicalização (MIX-003) implementados e aceitos com revisão independente; digest SHA-256 e duplicate-key parsing pendentes em MIX-007 | P0 MIX-003/007 |
 | Representação half-edge | definido (decisão) | ADR-002 accepted (MIX-012): direção própria data-oriented, kernel diferido para v0.4; invariantes/fixtures físicas e suíte de operadores pendentes | P1 v0.4 |
-| Dispatcher/erros/revisões | parcial | registry + validação runtime (MIX-004) e pipeline/writer/dedup/commit (MIX-005) aceitos; preview/session em MIX-006; save/open lifecycle em MIX-007 fase 2 | P0 MIX-006/007 |
-| Undo/Redo/eventos | parcial | writer/history/eventos/dedup entregues (MIX-005, aceito); replay subset 13 steps executado; preview/selection em MIX-006; save/open em MIX-007; topology/paint futuro | P0 MIX-006/007 |
-| Catálogo v0.1 | parcial | registry + 5 queries (MIX-004) + 5 mutações mínimas (MIX-005) aceitos; selection/tool/history.get em MIX-006; save/open em MIX-007 | P0 MIX-006/007 |
-| Preview e seleção | definido v0.1 | gesture/picking e filtros avançados v0.2 | P0 MIX-006 |
+| Dispatcher/erros/revisões | parcial | registry + validação runtime (MIX-004), pipeline/writer/dedup/commit (MIX-005) e preview/session (MIX-006) aceitos; save/open lifecycle em MIX-007 fase 2 | P0 MIX-007 fase 2 |
+| Undo/Redo/eventos | parcial | writer/history/eventos/dedup (MIX-005) e preview/selection (MIX-006) aceitos; replay subset 21 steps executado; save/open + full replay em MIX-007 fase 2; topology/paint futuro | P0 MIX-007 fase 2 |
+| Catálogo v0.1 | parcial | registry + 5 queries (MIX-004) + 5 mutações (MIX-005) + selection/tool/history.get (MIX-006) aceitos (16 handlers); save/open em MIX-007 fase 2 | P0 MIX-007 fase 2 |
+| Preview e seleção | definido v0.1 | selection.set + tool.* preview entregues (MIX-006, aceito); gesture/picking e filtros avançados v0.2 | P1 v0.2 |
 | Formato .mixer3d | parcial | codec ZIP + manifest + fixtures hostis entregues e aceitos (MIX-007 fase 1, PR #8, ADR-005 fflate); save/open comando + F-13/14 completos na fase 2; OPFS/migrations/browser adapter futuras | P0 MIX-007 fase 2 |
 | MCP/CLI/permissions | definido foundation | SDK pin, real client, replay, authorization; bridge spike | P0 MIX-008/009/013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |

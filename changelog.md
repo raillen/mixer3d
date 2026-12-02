@@ -170,3 +170,15 @@
 - Revisão independente Qwen4-Max XHigh **APPROVED** em `fc62838`: 185+ probes adversariais (builder ZIP próprio), strace (openat O_EXCL 0600 → fsync → rename; read O_NOFOLLOW; sem dir fsync), pico de memória VmHWM (bomb abort bounded), symlink defense sound (whitelist + nunca extrair + validação de conteúdo), atomicidade sem promessa universal.
 - PR #8 merged; `npm ci` + `npm run check` exit 0 na main `10d0b31`: **30 arquivos/397 testes**. Bundle delta 0; guarda passa; dist grep 0; audit 0; lockfile sem GPL.
 - 1 LOW (F01 EOCD-less container completeness, sem escape; D-M7-3 doc+test na fase 2); F02 INFO engine-level lone-surrogate escalado. Fase 2 (save/open comandos) honestamente NOT RUN.
+
+## 2026-12-02 — MIX-006 selection, preview de transform e history query (merged)
+### Added
+- `selection.set` (comando de sessão: IDs ordenados/únicos/existentes, active∈selection, zero mudança autoral, ChangeSet selectionChanged separado); `tool.begin/update/cancel/commit` (preview de object.transform: token opaco scoped client+generation+sourceRevision sobre snapshot fixo congelado, previewRevision incrementa só em mudança, noChange idêntico incl. q/-q, cancel válido stale, commit revalida owner/source/locks e aplica uma vez consumindo token em applied/noChange, CONFLICT/PERMISSION_DENIED/NOT_FOUND/STALE_REVISION); `history.get` (query read-only).
+- Novos outcome kinds puros `selection`/`preview`; registry aditivo `createFoundationSelectionPreviewRegistry` (16 handlers reais; save/open planejados); helper compartilhado `composeCatalogRegistry` (DRY behavior-preserving).
+- 51 testes novos (46 slice + 5 regressões de ownership); replay subset 21 steps.
+### Changed
+- Rodada corretiva D-M6-1/D-M6-2 (classe de ownership fechada uniformemente): tool.update copia tuples do proposedTransform; transform-object copia patch.before/after + output.transform; create-primitive copia transform + recipe.dimensions; campo morto documentIdentifier removido.
+- Contagens/baseline do command-system.md normalizados pelo lead na integração (R2-F01).
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: CHANGES_REQUIRED inicial (F01 MEDIUM) + re-verification **APPROVED** em `2e0075b` (reviewer fresco, 5/5 probes adversariais de ownership com expectativas corrigidas).
+- PR #9 merged; `npm ci` + `npm run check` exit 0 na main `bebaccd`: **33 arquivos/448 testes**. F-10/F-11 aceitos. Full 23-step replay honestamente NOT RUN (save/open MIX-007 fase 2).

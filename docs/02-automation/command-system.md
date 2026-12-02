@@ -313,7 +313,7 @@ dispatcher.dispatch("owner", {
 
 ### Testes e evidência (MIX-006)
 
-- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **345 testes preservados byte-idênticos + 46 novos + 5 regressões de ownership (D-M6-1/D-M6-2) = 396** (27→30 arquivos).
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **397 testes preservados byte-idênticos (main pós-MIX-007 fase 1) + 46 novos + 5 regressões de ownership (D-M6-1/D-M6-2) = 448** (30→33 arquivos).
 - Cobertura nova: replay subset 21 steps (F-10 preview/cancel com fonte intacta, commit único rev 5/undo 3/golden cube, token consumido; F-11 select sem revision; F-12 ampliado com evento de sessão; F-05..F-09 preservados); negativos de preview (token alheio, duplicate begin, stale update/commit, cancel stale, token consumido/desconhecido, no-op commit sem history, hemisfério q/-q, invalidação por geração, locked em transform/begin/commit); seleção (ordem/dedup, active válido, undo create remove seleção inválida, redo restaura IDs sem re-selecionar, capability negada); `history.get` (contagens, determinismo, read-only, cliente read-only); availability real (16 handlers, save/open planned) + schemas/examples canônicos; guards de chamada direta dos handlers e pureza do registry de preview; regressões de ownership D-M6-1/D-M6-2 (identidade não-aliased do proposedTransform, scratch-reuse incrementa previewRevision, commit aplica valor previewado após mutação do caller, undo/redo íntegros após mutação do transform no limite autoral, undo/redo de create restauram transform/dimensions originais após mutação do caller).
 
 ## Sessões de ferramenta

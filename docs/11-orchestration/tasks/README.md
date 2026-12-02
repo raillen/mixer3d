@@ -1,6 +1,6 @@
 # Pacotes de trabalho v0.1
 
-[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2); [MIX-003](MIX-003.md) **accepted** (PR #3); [MIX-015](MIX-015.md) **accepted** (PR #4); [MIX-012](MIX-012.md) **accepted** (PR #5, ADR-002); [MIX-004](MIX-004.md) **accepted** (PR #6, ADR-003); [MIX-005](MIX-005.md) **accepted** (PR #7, [revisão](../reviews/MIX-005.md), ADR-004). [MIX-006](MIX-006.md) e [MIX-007](MIX-007.md) (fase 1) liberados em 2026-12-02, em implementação paralela com ownership disjunto. Os demais permanecem drafts bloqueados até o aceite das dependências.
+[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2); [MIX-003](MIX-003.md) **accepted** (PR #3); [MIX-015](MIX-015.md) **accepted** (PR #4); [MIX-012](MIX-012.md) **accepted** (PR #5, ADR-002); [MIX-004](MIX-004.md) **accepted** (PR #6, ADR-003); [MIX-005](MIX-005.md) **accepted** (PR #7, ADR-004); [MIX-006](MIX-006.md) **accepted** (PR #9, [revisão](../reviews/MIX-006.md)); [MIX-007](MIX-007.md) fase 1 **accepted** (PR #8, ADR-005), fase 2 liberada. Os demais permanecem drafts bloqueados até o aceite das dependências.
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
@@ -9,8 +9,8 @@
 | [MIX-003](MIX-003.md) | Documento, sessão e canonicalização | MIX-002 | accepted / merged PR #3; revisão APPROVED |
 | [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | accepted / merged PR #6; revisão APPROVED |
 | [MIX-005](MIX-005.md) | Writer serializado, patches e histórico | MIX-004 | accepted / merged PR #7; revisão APPROVED em 2 rodadas |
-| [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | ready / liberado 2026-12-02 |
-| [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | fase 1 accepted / merged PR #8 (ADR-005); fase 2 (save/open comandos) após MIX-006 |
+| [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | accepted / merged PR #9; revisão APPROVED em 2 rodadas |
+| [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | fase 1 accepted / merged PR #8; fase 2 (save/open) liberada 2026-12-02 |
 | [MIX-008](MIX-008.md) | CLI e replay determinístico | MIX-006, MIX-007 | draft / blocked |
 | [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | draft / blocked |
 | [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | draft / blocked |
