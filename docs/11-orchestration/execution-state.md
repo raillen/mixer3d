@@ -13,12 +13,12 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 
 ## Estado Git reconciliado (2026-12-02)
 - PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc` em origin/main; main local sincronizada por fast-forward.
-- MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: merged/accepted para avanço; verificação independente pós-merge em curso (diff `1df4a4a..a851268`).
+- MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
 | ID | Estado | Branch | Baseline | Responsável |
 |---|---|---|---|---|
-| MIX-002 review | in-progress | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh) |
+| MIX-002 review | completed — APPROVED | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh); relatório em reviews/MIX-002.md |
 | MIX-003 | in-progress | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 (qwen4-max high) |
 | MIX-012 | in-progress | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 (qwen4-max high) |
 | MIX-004 prep | in-progress | main (read-only) | — | architect-mix004 (qwen4-max xhigh): ADR-003 validador JSON Schema + lacunas do pacote |
@@ -46,10 +46,15 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - ADR-003 (validador JSON Schema Draft 2020-12 para MIX-004): em preparação pelo architect-mix004; nenhuma dependência aprovada ainda.
 - MIX-005: limites de history (hipótese 64 MiB) e cache de dedup precisam de decisão documentada na liberação do pacote.
 
+## Débitos técnicos registrados (não bloqueantes)
+- MIX-002-R2-F01 (LOW): dead code `rotateVector` em quaternion.ts → MIX-015 (draft).
+- MIX-002-R2-F02 (LOW): `calculateWorldBounds` lança TypeError para cube null/malformado → MIX-015 (draft).
+- MIX-002-R2-F03 (INFORMATIONAL): canonicalização `-0` deve ser coberta por MIX-003 (já nos critérios de aceitação).
+- Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
+
 ## Próxima ação executável
-1. Coletar handoffs de implementer-mix003, implementer-mix012 e reviewer-mix002.
-2. Persistir relatório MIX-002 em `reviews/MIX-002.md`; tratar findings se houver.
-3. Revisar MIX-003 e MIX-012 com Qwen4-Max XHigh (contexto independente, diff exato).
-4. Corrigir findings via implementer; repetir até APPROVED.
-5. Push das branches, PRs, merge sequencial, `npm run check` pós-integração.
-6. Atualizar roadmap/changelog/índices; liberar MIX-004 (e MIX-005 após 004) e reiniciar o ciclo.
+1. Coletar handoffs de implementer-mix003, implementer-mix012 e architect-mix004.
+2. Revisar MIX-003 e MIX-012 com Qwen4-Max XHigh (contexto independente, diff exato).
+3. Corrigir findings via implementer; repetir até APPROVED.
+4. Push das branches, PRs, merge sequencial, `npm run check` pós-integração.
+5. Atualizar roadmap/changelog/índices; liberar MIX-004 (com ADR-003 aceito) e MIX-015 quando houver slot; reiniciar o ciclo.

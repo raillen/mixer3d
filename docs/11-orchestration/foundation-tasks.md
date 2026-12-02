@@ -1,6 +1,6 @@
 # DAG de implementação v0.1
 
-Estado: MIX-001 aceito para avanço com ressalvas; MIX-002 implementado e merged via PR #2 (`ad6d0dc`), aceito para avanço com verificação independente pós-merge em curso; MIX-003 e MIX-012 liberados em 2026-12-02. A tabela define dependências e resultados; roadmap.md é autoridade de status de milestone. Tasks restantes possuem draft antecipado, fechado/liberado somente após evidências das dependências; não enviar esta tabela inteira como pedido para um modelo pequeno implementar tudo.
+Estado: MIX-001 aceito para avanço com ressalvas; MIX-002 merged via PR #2 (`ad6d0dc`) e **accepted** (verificação independente APPROVED em [reviews/MIX-002.md](reviews/MIX-002.md)); MIX-003 e MIX-012 liberados em 2026-12-02; MIX-015 draft de cleanup LOW. A tabela define dependências e resultados; roadmap.md é autoridade de status de milestone. Tasks restantes possuem draft antecipado, fechado/liberado somente após evidências das dependências; não enviar esta tabela inteira como pedido para um modelo pequeno implementar tudo.
 
 | ID | Dependências | Entrega | Write scope proposto | Gate essencial |
 |---|---|---|---|---|

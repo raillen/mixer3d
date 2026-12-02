@@ -88,3 +88,10 @@
 - [execution-state.md](docs/11-orchestration/execution-state.md): checkpoint operacional de retomada (meta persistente, modelos verificados, branches, bloqueios, próxima ação).
 ### Verification
 - Entrega documental; nenhum código de runtime alterado neste commit. Mecanismos verificados: DSH 0.2.3-alpha.3; provider de subagentes `qwen-gmail`, modelo `qwen4-max`, efforts off/low/high/xhigh; goal persistente armado (100 rounds). DeepSeek V4.1 Flash indisponível como provider de subagentes — desvio registrado.
+
+## 2026-12-02 — verificação independente MIX-002 (APPROVED)
+### Verification
+- Revisão pós-merge por reviewer independente `qwen-gmail/qwen4-max` effort xhigh: **APPROVED** no commit `a851268`. `npm run check` reexecutado independentemente: exit 0, 7 arquivos/52 testes, svelte-check 0/0, build 116 módulos. 42 probes hostis independentes (fora do repo, /tmp): 0 falhas. Fixture e lockfile verificados inalterados; código no HEAD idêntico ao revisado. Relatório integral em [reviews/MIX-002.md](docs/11-orchestration/reviews/MIX-002.md).
+- Findings não bloqueantes: R2-F01 (dead code `rotateVector`, LOW) e R2-F02 (TypeError em cube null/malformado, LOW) registrados para cleanup; R2-F03 (`-0`) coberto pelos critérios de MIX-003.
+### Changed
+- MIX-002 passa a **accepted**; F-03 aceito na matriz de aceitação; índices de orquestração e roadmap atualizados. Novo draft [MIX-015](docs/11-orchestration/tasks/MIX-015.md) para o cleanup LOW (aguardando slot de implementação).

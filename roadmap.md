@@ -70,7 +70,7 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Próximo: revisão do orquestrador no PR de `task/mix-002-mathematics`. MIX-003 e MIX-012 não iniciados.
 
 ## Reconciliação pós-merge e liberação MIX-003/MIX-012 — 2026-12-02
-- PR #2 merged em main (`ad6d0dc`); main local sincronizada. MIX-002 aceito para avanço; verificação independente pós-merge delegada a Qwen4-Max XHigh (em curso). v0.1 continua in-progress.
+- PR #2 merged em main (`ad6d0dc`); main local sincronizada. MIX-002 **accepted**: verificação independente pós-merge por Qwen4-Max XHigh concluída com decisão **APPROVED** ([revisão](docs/11-orchestration/reviews/MIX-002.md)); `npm run check` reexecutado independentemente (exit 0, 52 testes) e 42 probes hostis independentes sem falhas. Findings LOW não bloqueantes registrados para cleanup (MIX-015 draft). v0.1 continua in-progress.
 - MIX-003 (Document/Session/canonicalização) e MIX-012 (spike half-edge) liberados: pacotes ready, baseline `ad6d0dc`, branches `task/mix-003-document` e `task/mix-012-half-edge-spike` em worktrees isoladas. Implementação delegada a `qwen-gmail/qwen4-max` effort high; DeepSeek V4.1 Flash 1017 indisponível como provider de subagentes nesta instalação (desvio registrado, não bloqueante).
 - Checkpoint operacional de retomada: [execution-state.md](docs/11-orchestration/execution-state.md).
 - Pendências herdadas: CI não publicado (token sem escopo `workflow`), validação em GPU real, licença do código próprio (decisão humana).
