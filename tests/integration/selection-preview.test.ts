@@ -838,4 +838,71 @@ describe("ownership writer-owned (D-M6-1)", () => {
       harness.dispatcher.readState().document?.document.objects[0]?.transform.translation,
     ).toEqual([2, 0, 0]);
   });
+
+  it("D-M6-2: mutação do caller após createPrimitive não corrompe undo/redo de create", () => {
+    const harness = createHarness({
+      registry: createFoundationSelectionPreviewRegistry(),
+      identifierQueues: {
+        document: ["document-001"],
+        object: ["object-001"],
+        geometry: ["geometry-001"],
+      },
+    });
+    const create = send(harness, "owner", {
+      commandIdentifier: "project.create",
+      schemaVersion: 1,
+      requestIdentifier: "create-owned",
+      arguments: { name: "Ownership create", units: "meters" },
+    });
+    const documentIdentifier = requireString(create.output?.documentIdentifier);
+    const callerTransform = { translation: [2, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+    const callerDimensions = [1, 1, 1];
+    const cube = send(harness, "owner", {
+      commandIdentifier: "object.createPrimitive",
+      schemaVersion: 1,
+      requestIdentifier: "cube-owned",
+      documentIdentifier,
+      expectedRevision: 0,
+      arguments: {
+        name: "Cube",
+        kind: "cube",
+        dimensions: callerDimensions,
+        transform: callerTransform,
+      },
+    });
+    expect(cube.status).toBe("applied");
+    const objectIdentifier = requireString(cube.output?.objectIdentifier);
+    const geometryIdentifier = requireString(cube.output?.geometryIdentifier);
+    callerTransform.translation[0] = 999;
+    callerDimensions[0] = 999;
+    expect(
+      harness.dispatcher.readState().document?.document.objects[0]?.transform.translation,
+    ).toEqual([2, 0, 0]);
+    const undo = send(harness, "owner", {
+      commandIdentifier: "history.undo",
+      schemaVersion: 1,
+      requestIdentifier: "undo-create-owned",
+      documentIdentifier,
+      expectedRevision: 1,
+      arguments: {},
+    });
+    expect(undo.status).toBe("applied");
+    expect(harness.dispatcher.readState().document?.document.objects).toHaveLength(0);
+    expect(harness.dispatcher.readState().document?.document.geometries).toHaveLength(0);
+    const redo = send(harness, "owner", {
+      commandIdentifier: "history.redo",
+      schemaVersion: 1,
+      requestIdentifier: "redo-create-owned",
+      documentIdentifier,
+      expectedRevision: 2,
+      arguments: {},
+    });
+    expect(redo.status).toBe("applied");
+    const restored = harness.dispatcher.readState().document?.document.objects[0];
+    expect(restored?.identifier).toBe(objectIdentifier);
+    expect(restored?.transform.translation).toEqual([2, 0, 0]);
+    const restoredGeometry = harness.dispatcher.readState().document?.document.geometries[0];
+    expect(restoredGeometry?.identifier).toBe(geometryIdentifier);
+    expect(restoredGeometry?.recipe).toEqual({ kind: "cube", dimensions: [1, 1, 1] });
+  });
 });
