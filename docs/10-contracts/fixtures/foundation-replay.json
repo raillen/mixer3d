@@ -1,0 +1,814 @@
+{
+  "fixtureVersion": 1,
+  "identifier": "foundation-lifecycle-replay",
+  "status": "specification-not-run",
+  "host": {
+    "clients": {
+      "owner": {
+        "capabilities": [
+          "project.create",
+          "document.read",
+          "document.write",
+          "session.control",
+          "project.save",
+          "project.open",
+          "filesystem.readGranted",
+          "filesystem.writeGranted"
+        ]
+      },
+      "readOnly": {
+        "capabilities": [
+          "document.read"
+        ]
+      }
+    },
+    "identifierQueues": {
+      "document": [
+        "document-001"
+      ],
+      "object": [
+        "object-001"
+      ],
+      "geometry": [
+        "geometry-001"
+      ]
+    },
+    "storage": {
+      "kind": "memory",
+      "authorizedResources": [
+        "fixture-file"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "stepIdentifier": "create",
+      "request": {
+        "commandIdentifier": "project.create",
+        "schemaVersion": 1,
+        "requestIdentifier": "create",
+        "arguments": {
+          "name": "Foundation cube",
+          "units": "meters"
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 0,
+        "history": {
+          "undoCount": 0,
+          "redoCount": 0
+        },
+        "documentGolden": "empty"
+      }
+    },
+    {
+      "stepIdentifier": "cube",
+      "request": {
+        "commandIdentifier": "object.createPrimitive",
+        "schemaVersion": 1,
+        "requestIdentifier": "cube",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 0,
+        "arguments": {
+          "name": "Cube",
+          "kind": "cube",
+          "dimensions": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 1,
+        "history": {
+          "undoCount": 1,
+          "redoCount": 0
+        },
+        "documentGolden": "cube"
+      }
+    },
+    {
+      "stepIdentifier": "inspect",
+      "request": {
+        "commandIdentifier": "object.inspect",
+        "schemaVersion": 1,
+        "requestIdentifier": "inspect",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "revision": 1,
+        "outputContains": {
+          "topology": {
+            "vertexCount": 8,
+            "edgeCount": 12,
+            "faceCount": 6,
+            "triangleCount": 12
+          },
+          "localBounds": {
+            "minimum": [
+              -0.5,
+              -0.5,
+              -0.5
+            ],
+            "maximum": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "stepIdentifier": "select",
+      "request": {
+        "commandIdentifier": "selection.set",
+        "schemaVersion": 1,
+        "requestIdentifier": "select",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {
+          "objectIdentifiers": [
+            {
+              "$from": "cube",
+              "pointer": "/output/objectIdentifier"
+            }
+          ],
+          "activeObjectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 1,
+        "history": {
+          "undoCount": 1,
+          "redoCount": 0
+        }
+      }
+    },
+    {
+      "stepIdentifier": "transform",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "transform",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 1,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              2,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 2,
+        "history": {
+          "undoCount": 2,
+          "redoCount": 0
+        },
+        "documentGolden": "translated"
+      }
+    },
+    {
+      "stepIdentifier": "retry-transform",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "transform",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 1,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              2,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 2,
+        "history": {
+          "undoCount": 2,
+          "redoCount": 0
+        },
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "reused-id",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "transform",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 2,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "INVALID_INPUT",
+        "revision": 2,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "no-op",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "no-op",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 2,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              2,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "noChange",
+        "revision": 2,
+        "history": {
+          "undoCount": 2,
+          "redoCount": 0
+        },
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "stale",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "stale",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 1,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "STALE_REVISION",
+        "revision": 2,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "denied",
+      "request": {
+        "commandIdentifier": "object.transform",
+        "schemaVersion": 1,
+        "requestIdentifier": "denied",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 2,
+        "arguments": {
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          },
+          "transform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "client": "readOnly",
+      "expect": {
+        "status": "rejected",
+        "code": "PERMISSION_DENIED",
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "undo",
+      "request": {
+        "commandIdentifier": "history.undo",
+        "schemaVersion": 1,
+        "requestIdentifier": "undo",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 2,
+        "arguments": {}
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 3,
+        "history": {
+          "undoCount": 1,
+          "redoCount": 1
+        },
+        "documentGolden": "cube"
+      }
+    },
+    {
+      "stepIdentifier": "redo",
+      "request": {
+        "commandIdentifier": "history.redo",
+        "schemaVersion": 1,
+        "requestIdentifier": "redo",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 3,
+        "arguments": {}
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "history": {
+          "undoCount": 2,
+          "redoCount": 0
+        },
+        "documentGolden": "translated"
+      }
+    },
+    {
+      "stepIdentifier": "preview-begin",
+      "request": {
+        "commandIdentifier": "tool.begin",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-begin",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 4,
+        "arguments": {
+          "operationIdentifier": "object.transform",
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "outputContains": {
+          "sourceRevision": 4,
+          "previewRevision": 0
+        },
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "preview-update",
+      "request": {
+        "commandIdentifier": "tool.update",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-update",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {
+          "previewIdentifier": {
+            "$from": "preview-begin",
+            "pointer": "/output/previewIdentifier"
+          },
+          "transform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "outputContains": {
+          "previewRevision": 1,
+          "proposedTransform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "preview-cancel",
+      "request": {
+        "commandIdentifier": "tool.cancel",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-cancel",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {
+          "previewIdentifier": {
+            "$from": "preview-begin",
+            "pointer": "/output/previewIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "preview-second",
+      "request": {
+        "commandIdentifier": "tool.begin",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-second",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 4,
+        "arguments": {
+          "operationIdentifier": "object.transform",
+          "objectIdentifier": {
+            "$from": "cube",
+            "pointer": "/output/objectIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "preview-second-update",
+      "request": {
+        "commandIdentifier": "tool.update",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-second-update",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {
+          "previewIdentifier": {
+            "$from": "preview-second",
+            "pointer": "/output/previewIdentifier"
+          },
+          "transform": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 4,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "preview-second-commit",
+      "request": {
+        "commandIdentifier": "tool.commit",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-second-commit",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 4,
+        "arguments": {
+          "previewIdentifier": {
+            "$from": "preview-second",
+            "pointer": "/output/previewIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 5,
+        "history": {
+          "undoCount": 3,
+          "redoCount": 0
+        },
+        "documentGolden": "cube"
+      }
+    },
+    {
+      "stepIdentifier": "preview-consumed",
+      "request": {
+        "commandIdentifier": "tool.commit",
+        "schemaVersion": 1,
+        "requestIdentifier": "preview-consumed",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 5,
+        "arguments": {
+          "previewIdentifier": {
+            "$from": "preview-second",
+            "pointer": "/output/previewIdentifier"
+          }
+        }
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "NOT_FOUND",
+        "revision": 5,
+        "unchangedSincePrevious": true
+      }
+    },
+    {
+      "stepIdentifier": "validate",
+      "request": {
+        "commandIdentifier": "geometry.validate",
+        "schemaVersion": 1,
+        "requestIdentifier": "validate",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {}
+      },
+      "expect": {
+        "status": "ok",
+        "revision": 5,
+        "outputContains": {
+          "valid": true,
+          "checkedObjectCount": 1
+        }
+      }
+    },
+    {
+      "stepIdentifier": "save",
+      "request": {
+        "commandIdentifier": "project.save",
+        "schemaVersion": 1,
+        "requestIdentifier": "save",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 5,
+        "arguments": {
+          "resourceIdentifier": "fixture-file"
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 5,
+        "outputContains": {
+          "savedRevision": 5,
+          "durability": "confirmed"
+        },
+        "history": {
+          "undoCount": 3,
+          "redoCount": 0
+        }
+      }
+    },
+    {
+      "stepIdentifier": "open",
+      "request": {
+        "commandIdentifier": "project.open",
+        "schemaVersion": 1,
+        "requestIdentifier": "open",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "expectedRevision": 5,
+        "arguments": {
+          "resourceIdentifier": "fixture-file"
+        }
+      },
+      "expect": {
+        "status": "applied",
+        "revision": 5,
+        "documentGolden": "cube",
+        "history": {
+          "undoCount": 0,
+          "redoCount": 0
+        },
+        "newDocumentSession": true
+      }
+    },
+    {
+      "stepIdentifier": "summary",
+      "request": {
+        "commandIdentifier": "project.getSummary",
+        "schemaVersion": 1,
+        "requestIdentifier": "summary",
+        "documentIdentifier": {
+          "$from": "create",
+          "pointer": "/output/documentIdentifier"
+        },
+        "arguments": {}
+      },
+      "expect": {
+        "status": "ok",
+        "revision": 5,
+        "outputContains": {
+          "objectCount": 1,
+          "geometryCount": 1,
+          "dirty": false
+        }
+      }
+    }
+  ]
+}

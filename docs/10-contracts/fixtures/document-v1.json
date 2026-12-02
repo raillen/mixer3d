@@ -1,0 +1,553 @@
+{
+  "fixtureVersion": 1,
+  "identifier": "foundation-document",
+  "validCases": [
+    {
+      "identifier": "empty",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [],
+        "geometries": []
+      },
+      "canonicalJson": "{\"geometries\":[],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[],\"schemaVersion\":1,\"units\":\"meters\"}"
+    },
+    {
+      "identifier": "cube",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[0,0,0]},\"visible\":true}],\"schemaVersion\":1,\"units\":\"meters\"}"
+    },
+    {
+      "identifier": "translated",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                2,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[2,0,0]},\"visible\":true}],\"schemaVersion\":1,\"units\":\"meters\"}"
+    }
+  ],
+  "invalidCases": [
+    {
+      "identifier": "missing-geometry",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": []
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "orphan-geometry",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "duplicate-object-id",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "cross-resource-id-collision",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "geometry-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "shared-geometry",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "identifier": "object-002",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "parent-not-supported",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": "object-002",
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "unknown-property",
+      "document": {
+        "schemaVersion": 1,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ],
+        "unexpected": true
+      },
+      "expectedCode": "INVALID_DOCUMENT"
+    },
+    {
+      "identifier": "future-schema",
+      "document": {
+        "schemaVersion": 2,
+        "identifier": "document-001",
+        "name": "Foundation cube",
+        "units": "meters",
+        "objects": [
+          {
+            "identifier": "object-001",
+            "name": "Cube",
+            "geometryIdentifier": "geometry-001",
+            "parentIdentifier": null,
+            "transform": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "geometries": [
+          {
+            "identifier": "geometry-001",
+            "kind": "primitive",
+            "recipe": {
+              "kind": "cube",
+              "dimensions": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "expectedCode": "UNSUPPORTED_SCHEMA_VERSION"
+    }
+  ]
+}
