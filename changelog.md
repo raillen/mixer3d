@@ -215,3 +215,17 @@
 - Pacote MIX-009 liberado (ready) com baseline 3b43a82, write scope e plano de reuso do MIX-008; índices/backlog atualizados.
 ### Verification
 - Análise read-only do architect-mix009 (qwen4-max xhigh); nenhuma dependência instalada nem runtime exercitado. Gates de install/paridade/protocolo são obrigatórios em MIX-009.
+
+## 2026-12-02 — MIX-010 editor web mínimo, renderer Three e browser storage (merged)
+### Added
+- `src/interface` (editor-controller, read-model, outliner/transform/diagnostics panels, project-dialog, shell): toda ação UI via mesmo dispatcher de CLI/MCP; availability com razões visíveis; sem botões falsos.
+- `src/rendering` (render-scene-model, scene-sync, render-scheduler, viewport-renderer): geometria derivada do evaluateCube (não BoxGeometry autoral), scene cache por documentIdentifier+revision, refcount por receita, render-on-demand (sem idle RAF), disposal GPU real, context-loss preserva Document. Smoke bootstrap compatibility-scene.ts removido.
+- `src/infrastructure/storage/browser-*`: FSA picker (persistent) + download fallback (downloadInitiated≠confirmed); js-sha256@1.1.0 subpath ESM puro sync adapter (D-M10-1, porta/dispatcher inalterados); grants opacos, caps, erros sem paths.
+- 50 testes novos + Playwright e2e 6 + axe 0 violations (4 estados) + screenshots reais; `npm run test:e2e`; @playwright/test Apache-2.0 + axe-core/@axe-core/playwright MPL-2.0 dev-only (D-M10-2).
+### Changed
+- Correção F01/F02/F03: sufixo .mixer3d reservado em nomes longos; diagnostics merge (warning de truncamento alcançável após ações); gate axe todas as severidades. D-M10-3: .prettierignore ignora artefatos gerados (gate robusto check→e2e→check).
+- index.html title/description atualizados (lead); contagens reconciliadas.
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `5326797` (F-18/F-19 MET, evidência visual real 3 formas, renderer/dispatcher/durability/hash/axe MET) + re-verification APPROVED `d2fde68`.
+- PR #12 merged; `npm ci` + `npm run check` exit 0 na main `332402a`: **47 arquivos/593 testes**; e2e 6 passed; axe 0 violations. Bundle delta +188.73 kB min/+53.63 kB gzip medido; dist grep node/MCP/axe/playwright 0; guarda passa. **F-18/F-19 aceitos.**
+- NOT RUN honestos: FSA picker UI real, NVDA/Orca, Lighthouse, F-20 latency benchmarks, WCAG certification. 1 INFO (R2-F01 duplicação de warning >500 objetos) + flake ZIP-byte pré-existente (MIX-016) registrados.

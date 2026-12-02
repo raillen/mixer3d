@@ -1,6 +1,6 @@
 # Pacotes de trabalho v0.1
 
-[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2); [MIX-003](MIX-003.md) **accepted** (PR #3); [MIX-015](MIX-015.md) **accepted** (PR #4); [MIX-012](MIX-012.md) **accepted** (PR #5, ADR-002); [MIX-004](MIX-004.md) **accepted** (PR #6, ADR-003); [MIX-005](MIX-005.md) **accepted** (PR #7, ADR-004); [MIX-006](MIX-006.md) **accepted** (PR #9); [MIX-007](MIX-007.md) **accepted** (fases 1+2, PRs #8/#10, ADR-005); [MIX-008](MIX-008.md) **accepted** (PR #11, [revisão](../reviews/MIX-008.md)). [MIX-010](MIX-010.md) (browser) em revisão independente; [MIX-009](MIX-009.md) (MCP) com dependência satisfeita, a liberar. Os demais permanecem drafts bloqueados até o aceite das dependências.
+[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2); [MIX-003](MIX-003.md) **accepted** (PR #3); [MIX-015](MIX-015.md) **accepted** (PR #4); [MIX-012](MIX-012.md) **accepted** (PR #5, ADR-002); [MIX-004](MIX-004.md) **accepted** (PR #6, ADR-003); [MIX-005](MIX-005.md) **accepted** (PR #7, ADR-004); [MIX-006](MIX-006.md) **accepted** (PR #9); [MIX-007](MIX-007.md) **accepted** (fases 1+2, PRs #8/#10, ADR-005); [MIX-008](MIX-008.md) **accepted** (PR #11); [MIX-010](MIX-010.md) **accepted** (PR #12, [revisão](../reviews/MIX-010.md)). [MIX-009](MIX-009.md) (MCP, ADR-006) e [MIX-016](MIX-016.md) (cleanup teste ZIP) em implementação/revisão. Os demais permanecem drafts bloqueados até o aceite das dependências.
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | accepted / merged PRs #8 (fase 1) + #10 (fase 2); revisão APPROVED |
 | [MIX-008](MIX-008.md) | CLI e replay determinístico | MIX-006, MIX-007 | accepted / merged PR #11; revisão APPROVED em 2 rodadas |
 | [MIX-009](MIX-009.md) | MCP stdio e autorização | MIX-008 | ready / liberado 2026-12-02 (ADR-006) |
-| [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | ready / liberado 2026-12-02 |
+| [MIX-010](MIX-010.md) | Editor web mínimo e adaptador Three.js | MIX-006, MIX-007 | accepted / merged PR #12; revisão APPROVED em 2 rodadas |
 | [MIX-011](MIX-011.md) | Integração, segurança, acessibilidade e performance | MIX-009, MIX-010 | draft / blocked |
 | [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | accepted / merged PR #5; ADR-002 accepted |
 | [MIX-013](MIX-013.md) | Spike de bridge local interativo | MIX-009, MIX-010 | draft / blocked |

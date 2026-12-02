@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01 a F-15 (MIX-001–007), F-22 (MIX-012) e F-17 **parcial** (MIX-008, paridade CLI) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002–008/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `64d8b4f`, 41 arquivos/543 testes; full 23-step replay sem overrides via dispatcher E CLI subprocess). F-16/F-17 completo (MCP real client) pendente de MIX-009; F-18/F-19 (browser/a11y) pendentes do aceite de MIX-010; F-20/F-21/F-23/F-24 pendentes de MIX-011/013/014. Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01 a F-15 (MIX-001–007), F-18/F-19 (MIX-010), F-22 (MIX-012) e F-17 **parcial** (MIX-008, paridade CLI) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002–008/MIX-010/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `332402a`, 47 arquivos/593 testes; full 23-step replay sem overrides via dispatcher E CLI subprocess; browser e2e 6 + axe 0 violations + screenshots reais). F-16/F-17 completo (MCP real client) pendente de MIX-009; F-20/F-21/F-23/F-24 pendentes de MIX-011/013/014. Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -21,8 +21,8 @@ Status: F-01 a F-15 (MIX-001–007), F-22 (MIX-012) e F-17 **parcial** (MIX-008,
 | F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests — aceito (MIX-007 fase 1 codec + fase 2 comando): zip bomb, lying header, traversal/symlink, checksum, future schema, truncation rejeitados com estado anterior intacto |
 | F-16 | MCP auth | read-only write/save denied, scope inválido e grant ausente rejected | real MCP client |
 | F-17 | CLI/MCP parity | mesmos steps geram estado autoral equivalente | replay evidence — **parcial aceito** (MIX-008): CLI in-process E subprocess vs dispatcher direto, deep-equal + canonicalJson por step + estado final, sem normalização, tamper-sensitive; paridade MCP real client pendente MIX-009 |
-| F-18 | Browser | cube render real, transform numérico, undo, open/save via dispatcher | Playwright e screenshot |
-| F-19 | Keyboard/a11y | focus, labels, cancel, dialog restoration, zoom/reduced motion básicos | axe + manual |
+| F-18 | Browser | cube render real, transform numérico, undo, open/save via dispatcher | Playwright e screenshot — aceito (MIX-010): cube render real verificado 3 formas (pixels PNG decodificados, screenshots inspecionados, readback GPU independente); bounds/transform correspondem ao core; undo/save/open via dispatcher; download≠confirmed; screenshots reais committed |
+| F-19 | Keyboard/a11y | focus, labels, cancel, dialog restoration, zoom/reduced motion básicos | axe + manual — aceito no escopo básico (MIX-010): axe 0 violations (todas severidades) em 4 estados + assertions manuais Playwright (labels/focus/Tab/aria-live/dialog Esc+restore/reflow 480-320px/reduced-motion); NVDA/Orca screen-reader real NOT RUN (MIX-011+) |
 | F-20 | Perf | idle sem RAF contínuo, render/input latency medida em hardware disponível | benchmark report, não promessa de metas |
 | F-21 | Bridge spike | pairing, origin/revoke testados ou bloqueio/fallback documentados; sem exposição insegura | ADR + logs |
 | F-22 | Topology spike | comparação representações, license, n-gon/boundary/remap, medição | ADR-002 accepted + fixture — executado em MIX-012 (26 testes, medições reproduzidas por reviewer independente); aceito |

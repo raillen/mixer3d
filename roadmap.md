@@ -132,3 +132,11 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm run check` exit 0 na main — **41 arquivos/543 testes**; `npm run mixer commands list` exit 0.
 - MIX-010 (browser) em revisão independente; MIX-009 (MCP) com dependência satisfeita, a liberar.
 - v0.1 continua in-progress; MCP/browser/integração pendentes.
+
+## MIX-010 editor web mínimo aceito e integrado — 2026-12-02
+- MIX-010 **accepted**: revisão independente Qwen4-Max XHigh APPROVED em `5326797` (F-18/F-19 MET; evidência visual real verificada 3 formas: pixels PNG decodificados, screenshots inspecionados, readback GPU independente; renderer derivado/dispatcher/durability/hash/axe MET) + correção F01/F02/F03 re-verificada APPROVED em `d2fde68`; merged via PR #12 (`332402a`). **F-18/F-19 aceitos.**
+- Entregue: shell browser real (create/open/save, cube, outliner, selection, transform numérico, Undo/Redo, status/diagnostics — toda ação via dispatcher), renderer Three derivado do evaluateCube (scene cache por revision, render-on-demand sem idle RAF, disposal real, context-loss preserva Document), browser storage FSA picker + download fallback (downloadInitiated≠confirmed), js-sha256 sync adapter (D-M10-1), axe 0 violations + a11y manual (D-M10-2), gate robusto (D-M10-3).
+- 50 testes novos + Playwright e2e 6 + screenshots reais; 543 preservados. Bundle delta +188.73 kB min/+53.63 kB gzip (storage+UI no grafo browser, medido). NOT RUN honestos: FSA picker UI real, NVDA/Orca, Lighthouse, F-20 latency, WCAG certification.
+- Pós-integração: `npm ci` + `npm run check` exit 0 na main — **47 arquivos/593 testes**; e2e 6 passed.
+- MIX-009 (MCP, ADR-006) e MIX-016 (cleanup teste flaky ZIP) em implementação/revisão.
+- v0.1 continua in-progress; MCP/integração/aceite pendentes.

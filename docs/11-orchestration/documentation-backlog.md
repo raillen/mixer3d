@@ -16,7 +16,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Formato .mixer3d | definido subset v1 | codec ZIP + manifest + fixtures hostis + save/open comandos aceitos (MIX-007 fases 1+2, ADR-005 fflate); OPFS recovery/migrations/browser file adapter em MIX-010+ | P1 MIX-010+ |
 | MCP/CLI/permissions | parcial | CLI + replay + paridade parcial aceitos (MIX-008); ADR-006 aceito (SDK 1.32.2 low-level stdio, sem zod direto); MCP server + real client parity F-16/F-17 em MIX-009; bridge spike MIX-013 | P0 MIX-009/013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |
-| Viewport e rendering | parcial | pipeline GPU, geometry adapter tests, overlays/gizmo contracts | P1 MIX-010/v0.2 |
+| Viewport e rendering | parcial | renderer adapter Three derivado do core + scene cache + render-on-demand + disposal entregues (MIX-010, aceito); overlays/gizmos/navegação interativa/picking v0.2 | P1 v0.2 |
 | Smart Snap/workplane/medidas | parcial | ranking thresholds, hysteresis, exact fixtures | P1 v0.2/v0.4 |
 | Ferramentas por operação | parcial | schema inputs/outputs, algoritmos completos, remap e casos negativos | P1 v0.4/0.5 |
 | Geometry Doctor | parcial | enum diagnóstico e regras por target, repair previews | P1 v0.4 |
@@ -28,8 +28,8 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Import/export GLB/OBJ | parcial | target compatibility table, fixtures, validator | P1 v0.6–1.0 |
 | Animação | parcial | exact clip/track schema, interpolation/bake tests | P1 v0.8 |
 | Smart Rig | parcial | bind/influence remap, landmark/pose fixtures, solver spike | P1 v0.9 |
-| UI/Design System | parcial | component specs, token values, wireframes, reference images | P1 v0.2–v0.7 |
-| Acessibilidade | parcial | per-component gates, real screen-reader tests | P1 MIX-011+ |
+| UI/Design System | parcial | shell mínimo real (outliner/transform/diagnostics/dialog) entregue (MIX-010); design system completo, tokens, wireframes, reference images v0.2–v0.7 | P1 v0.2–v0.7 |
+| Acessibilidade | parcial | axe 0 violations + manual Playwright básicos entregues (MIX-010, F-19 aceito); per-component gates, screen-reader real (NVDA/Orca), WCAG conformance MIX-011+ | P1 MIX-011+ |
 | Learning Engine | parcial | lesson schemas, starter fixtures and predicate registry | P2 v1.0 |
 | Performance | parcial | baseline benchmarks on real hardware, measured thresholds | P1 MIX-011+ |
 | PWA/offline | parcial | service worker version/update/recovery, browser matrix | P1 v1.0 |
