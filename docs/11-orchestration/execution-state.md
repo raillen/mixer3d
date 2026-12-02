@@ -22,7 +22,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
 | MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
 | MIX-004 | in-progress | `task/mix-004-command-registry` | `f1ea1ea` | implementer-mix004 (qwen4-max high): registry + validação runtime conforme ADR-003 |
-| MIX-012 | implemented — aguardando revisão independente | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 concluído: commit `7469cb0`, npm run check exit 0, 77 testes (52 + 24 spike + 1 benchmark); ADR-002 proposed (adopt own, reject three-mesh-halfedge, defer kernel p/ v0.4); reviewer-mix012 (xhigh) em curso |
+| MIX-012 | review APPROVED — rodada corretiva em curso | `task/mix-012-half-edge-spike` | `ad6d0dc` | commit `7469cb0`; revisão xhigh APPROVED (reviews/MIX-012.md), 3 LOW (F01 integer coercion, F02 dead exports, F03 wording ADR); implementer-mix012 corrigindo; devDependency retida por decisão do orquestrador; ADR-002 endossado, aceite formal após correções |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
 ## Worktrees
