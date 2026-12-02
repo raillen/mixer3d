@@ -14,7 +14,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Catálogo v0.1 | definido (18 descriptors) | 18 handlers reais (6 queries + 12 commands) aceitos via MIX-004–007; discovery available-only | P0 contínuo |
 | Preview e seleção | definido v0.1 | selection.set + tool.* preview entregues (MIX-006, aceito); gesture/picking e filtros avançados v0.2 | P1 v0.2 |
 | Formato .mixer3d | definido subset v1 | codec ZIP + manifest + fixtures hostis + save/open comandos aceitos (MIX-007 fases 1+2, ADR-005 fflate); OPFS recovery/migrations/browser file adapter em MIX-010+ | P1 MIX-010+ |
-| MCP/CLI/permissions | definido foundation | SDK pin, real client, replay, authorization; bridge spike | P0 MIX-008/009/013 |
+| MCP/CLI/permissions | parcial | CLI + replay determinístico + paridade parcial entregues (MIX-008, aceito); MCP SDK pin/real client/authorization em MIX-009; bridge spike MIX-013 | P0 MIX-009/013 |
 | Segurança | definido threat model inicial | fixtures hostis, revisão de bridge, auditoria | P0 MIX-007/009/013 |
 | Viewport e rendering | parcial | pipeline GPU, geometry adapter tests, overlays/gizmo contracts | P1 MIX-010/v0.2 |
 | Smart Snap/workplane/medidas | parcial | ranking thresholds, hysteresis, exact fixtures | P1 v0.2/v0.4 |

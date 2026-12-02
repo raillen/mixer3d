@@ -195,3 +195,15 @@
 ### Verification
 - Revisão independente Qwen4-Max XHigh em 2 rodadas: CHANGES_REQUIRED (P2-F01 MEDIUM) + re-verification **APPROVED** em `9ffca5c` (35/35 dirty probes; 267/273 checks fase 2; full replay independente 94/94; async/lifecycle/hostile/real-fs sound).
 - PR #10 merged; `npm ci` + `npm run check` exit 0 na main `4f32dcb`: **37 arquivos/491 testes**. **F-13/F-14/F-15 aceitos em nível de comando.** 1 INFO (R2-F01 falha transiente isolada não reproduzida em 7+ execuções — observação).
+
+## 2026-12-02 — MIX-008 CLI e replay determinístico (merged)
+### Added
+- `src/automation/cli` (9 módulos isomórficos, sem node:* — adapters/hash/trusted config injetados via CliHostPorts): list (18 available ordenados), describe (descriptor completo), execute/query (envelope stdin → dispatcher inalterado, kind gate), replay (runner determinístico: $from/RFC6901, host trusted config, ID queues, dispatcher vivo em processo, todas as expect semantics).
+- stdout JSON only; stderr logs/diagnostics; exit codes 0/2/3/4/5; stdin cap 256 KiB antes de parse; grants opacos (memory layer + Node adapter real); execute/query isolados stateless.
+- Entry Node: item JSON-import-attributes de MIX-004 resolvido (D-M8-1) — arquivos owned com `with {type:"json"}`; hook sync registerHooks WHITELIST das 3 URLs de contrato attribute-less + guard `importAttributes?.type` + nextLoad fallthrough nativo para o resto.
+- 52 testes novos (cli-commands 19, cli-replay 18, cli-parity 4, cli-node-entry 11); script `npm run mixer` (lead).
+### Changed
+- Correção F01/F02/F03: guard CJS + whitelist exata (crash latente e scope amplo resolvidos); record de responses null-prototype + Object.hasOwn ($from prototype-keys → step desconhecido). Harness frozen intocado (débito herdado registrado).
+### Verification
+- Revisão independente Qwen4-Max XHigh em 2 rodadas: APPROVED `411b8e9` (51 probes subprocess + paridade independente tamper-sensitive) + re-verification APPROVED `5e23507` (F01/F02/F03 fixed, probes reais).
+- PR #11 merged; `npm run check` exit 0 na main `64d8b4f`: **41 arquivos/543 testes**. 23-step CLI replay via subprocesso real exit 0; `npm run mixer commands list` exit 0. Bundle delta 0. **F-17 parcial aceito.** 1 LOW latente (R2-F01 CJS require de JSON whitelisted, non-shipped) registrado como débito.

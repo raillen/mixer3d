@@ -1,6 +1,6 @@
 # v0.1 — matriz de aceitação
 
-Status: F-01 a F-15 (MIX-001–007) e F-22 (MIX-012) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002–007/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `4f32dcb`, 37 arquivos/491 testes; full 23-step replay sem overrides). F-16/F-17 (MCP/paridade) pendentes de MIX-008/009; F-18/F-19 (browser/a11y) pendentes de MIX-010; F-20/F-21/F-23/F-24 pendentes de MIX-011/013/014. Os demais gates continuam não executados. A documentação não equivale a aprovação.
+Status: F-01 a F-15 (MIX-001–007), F-22 (MIX-012) e F-17 **parcial** (MIX-008, paridade CLI) **aceitos** em 2026-12-02 com evidência executada e reprodução/verificação independente (reviews MIX-002–008/MIX-012; `npm ci` exit 0 reproduzido nas worktrees e na main; `npm run check` exit 0 reexecutado por reviewers independentes e na main integrada `64d8b4f`, 41 arquivos/543 testes; full 23-step replay sem overrides via dispatcher E CLI subprocess). F-16/F-17 completo (MCP real client) pendente de MIX-009; F-18/F-19 (browser/a11y) pendentes do aceite de MIX-010; F-20/F-21/F-23/F-24 pendentes de MIX-011/013/014. Os demais gates continuam não executados. A documentação não equivale a aprovação.
 
 | ID | Cenário | Resultado esperado | Evidência |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Status: F-01 a F-15 (MIX-001–007) e F-22 (MIX-012) **aceitos** em 2026-12-02 c
 | F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture — aceito em nível COMANDO (MIX-007 fase 2): IO failure preserva arquivo+documento+dirty (memory e Node real-fs), dirty confirmation cancel/accept, stale during IO, downloadInitiated≠confirmed |
 | F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests — aceito (MIX-007 fase 1 codec + fase 2 comando): zip bomb, lying header, traversal/symlink, checksum, future schema, truncation rejeitados com estado anterior intacto |
 | F-16 | MCP auth | read-only write/save denied, scope inválido e grant ausente rejected | real MCP client |
-| F-17 | CLI/MCP parity | mesmos steps geram estado autoral equivalente | replay evidence |
+| F-17 | CLI/MCP parity | mesmos steps geram estado autoral equivalente | replay evidence — **parcial aceito** (MIX-008): CLI in-process E subprocess vs dispatcher direto, deep-equal + canonicalJson por step + estado final, sem normalização, tamper-sensitive; paridade MCP real client pendente MIX-009 |
 | F-18 | Browser | cube render real, transform numérico, undo, open/save via dispatcher | Playwright e screenshot |
 | F-19 | Keyboard/a11y | focus, labels, cancel, dialog restoration, zoom/reduced motion básicos | axe + manual |
 | F-20 | Perf | idle sem RAF contínuo, render/input latency medida em hardware disponível | benchmark report, não promessa de metas |

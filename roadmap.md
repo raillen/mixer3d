@@ -124,3 +124,11 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Pós-integração: `npm ci` + `npm run check` exit 0 na main — **37 arquivos/491 testes**. F-01 a F-15 + F-22 aceitos.
 - MIX-008 (CLI replay) e MIX-010 (browser editor mínimo) **liberados em paralelo** (ownership disjunto); baseline `4f32dcb`. MIX-009 (MCP) após 008; MIX-011/013 após 009+010; MIX-014 gate v0.1.
 - v0.1 continua in-progress; CLI/MCP/browser/integração pendentes.
+
+## MIX-008 CLI e replay aceitos e integrados — 2026-12-02
+- MIX-008 **accepted**: revisão independente Qwen4-Max XHigh APPROVED em `411b8e9` (51 probes subprocess + paridade independente; crash do hook LOW/latente) + correção F01/F02/F03 re-verificada APPROVED em `5e23507` (guard+whitelist+null-prototype, probes reais); merged via PR #11 (`64d8b4f`). **F-17 parcial aceito** (paridade CLI).
+- Entregue: CLI list/describe/execute/query/replay (9 módulos isomórficos, ports injetados), runner determinístico de 23 steps via subprocesso Node real (exit 0, stderr vazio, 23/23 expects), stdout JSON/stderr logs/exit codes, grants opacos, stdin cap 256 KiB, paridade CLI vs dispatcher sem normalização (tamper-sensitive). Item JSON-import-attributes de MIX-004 resolvido (D-M8-1: hook whitelist 3 URLs de contrato + nextLoad fallthrough).
+- Lead adicionou script `npm run mixer` (package.json). 52 testes novos; 491 preservados. Bundle delta 0.
+- Pós-integração: `npm run check` exit 0 na main — **41 arquivos/543 testes**; `npm run mixer commands list` exit 0.
+- MIX-010 (browser) em revisão independente; MIX-009 (MCP) com dependência satisfeita, a liberar.
+- v0.1 continua in-progress; MCP/browser/integração pendentes.
