@@ -21,7 +21,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-002 review | completed — APPROVED | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh); relatório em reviews/MIX-002.md |
 | MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
 | MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
-| MIX-004 | in-progress | `task/mix-004-command-registry` | `f1ea1ea` | implementer-mix004 (qwen4-max high): registry + validação runtime conforme ADR-003 |
+| MIX-004 | implemented + rebased — revisão independente em curso | `task/mix-004-command-registry` | `6381518` (original `f1ea1ea`) | commit rebased `c4069e7` (24 arquivos, 165 testes novos); npm ci + check exit 0 pós-rebase (20 arquivos/285 testes); reviewer-mix004 (xhigh) em curso |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
