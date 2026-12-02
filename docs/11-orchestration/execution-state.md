@@ -55,6 +55,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 
 ## Decisões pendentes
 - ADR-003 **aceito** (2026-12-02): `@cfworker/json-schema@4.1.7` aprovado para MIX-004; instalação somente na execução, após aceite de MIX-003. Envelope schema corrigido (G9: `$ref` diagnostic + `required:["status"]` no if).
+- **D-M4-1a ratificado** (2026-12-02): bundle do meta-schema 2020-12 substitui `{"$dynamicRef":"#meta"}` por `{"$ref":"<root $id>"}` (cfworker 4.1.7 ignora `$dynamicRef` silenciosamente; equivalência válida somente com bundle como root de validação). Condições: teste de controle permanente anti-vacuidade, proveniência completa (sha256/regras/argumento), constraint root-only documentada, schemas do contrato não podem usar `$dynamicRef` até reavaliação do validador. Achado adicional: 4.1.7 asserta formats uri/uri-reference/regex por default.
 - MIX-005: limites de history/dedup com defaults propostos em ADR-003; fixar em ADR próprio na liberação do pacote.
 
 ## Débitos técnicos registrados (não bloqueantes)
