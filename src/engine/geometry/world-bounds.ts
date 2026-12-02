@@ -5,6 +5,7 @@ import {
   validateObjectTransform,
   type ObjectTransform,
 } from "../mathematics/transform.ts";
+import { isRecord } from "../mathematics/value-guards.ts";
 import { validateVector3 } from "../mathematics/vector3.ts";
 import type { EvaluatedCube } from "./cube.ts";
 
@@ -16,6 +17,9 @@ export function calculateWorldBounds(
   cube: EvaluatedCube,
   transform: ObjectTransform,
 ): MathematicsResult<Bounds3> {
+  if (!isRecord(cube) || !Array.isArray(cube.vertices)) {
+    return invalid("cube.vertices", "cube deve ser geometria avaliada com um array de vértices.");
+  }
   if (cube.vertices.length === 0) {
     return invalid("cube.vertices", "geometria avaliada não possui vértices.");
   }

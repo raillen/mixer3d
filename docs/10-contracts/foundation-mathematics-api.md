@@ -74,10 +74,12 @@ Validações puras; Vector3 verifica shape e finitude, limites de entrada autora
 
 ## Implementação (MIX-002)
 
-Arquivos: `src/engine/mathematics/{vector3,quaternion,bounds,transform,result,value-guards}.ts`, `src/engine/geometry/{cube,world-bounds}.ts`. Todos os símbolos do contrato existem com os formatos acima; `tryRotateVector` e `rotateVector` são helpers internos exportados apenas para o próprio engine. Testes: `tests/unit/{mathematics,cube,cube-fixture,engine-imports,engine-node}.test.ts`, helper `fixture-tolerance.ts` e smoke `tests/headless/engine-smoke.ts`.
+Arquivos: `src/engine/mathematics/{vector3,quaternion,bounds,transform,result,value-guards}.ts`, `src/engine/geometry/{cube,world-bounds}.ts`. Todos os símbolos do contrato existem com os formatos acima; `tryRotateVector` é helper interno exportado apenas para o próprio engine. Testes: `tests/unit/{mathematics,cube,cube-fixture,engine-imports,engine-node}.test.ts`, helper `fixture-tolerance.ts` e smoke `tests/headless/engine-smoke.ts`.
 
 Revisão corretiva aplicada (`MIX-002-F01` e `MIX-002-F02`):
 
 - `evaluateCube` clona `faces` (array, objetos de face, `vertexIndices` e `normal`) a cada chamada para impedir compartilhamento de referências mutáveis.
 - `transformPoint` e `tryRotateVector` validam resultados intermediários (escala, produto vetorial, delta de rotação) e finais contra overflow/NaN (`INVALID_INPUT`), e `calculateWorldBounds` valida que `minimum`/`maximum` finais sejam finitos sem impor limites arbitrários a valores derivados representáveis.
 - Resolução da divergência documental: a canonicalização de `-0` pertence à MIX-003 (serialização autoral), não ao núcleo matemático. `fixtures/cube-mathematics.json` é mantido inalterado e o caso permanece fora do kernel MIX-002.
+
+Cleanup MIX-015 (2026-12-02): `rotateVector` removido por dead code (R2-F01, zero call sites); `calculateWorldBounds` guarda a fronteira com `isRecord(cube)` e `Array.isArray(cube.vertices)`, retornando `INVALID_INPUT` com `fieldPath` `cube.vertices` sem throw para cube null/estruturalmente malformado (R2-F02). Política de finitude/overflow e comportamento para geometria válida inalterados. Regressão: `tests/unit/world-bounds-regression.test.ts`. A lista normativa de APIs acima não muda: `rotateVector` nunca integrou o contrato.
