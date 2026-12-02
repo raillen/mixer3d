@@ -24,6 +24,9 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Engenharia | [Padrões de código e organização](09-delivery/engineering-standards.md) |
 | Workforce | [Agentes e skills](09-delivery/workforce.md) |
 | Histórico | [Changelog](../changelog.md) |
+| Contratos | [Arquitetura e contratos implementáveis](10-contracts/README.md) |
+| Orquestração | [DAG, pacotes e protocolo](11-orchestration/README.md) |
+| Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 
 Regras transversais: UI, CLI, MCP, testes e atalhos usam um único dispatcher; documentos, sessão e render são separados. Consulte [AGENTS.md](../AGENTS.md). Não introduzir novos sistemas sem necessidade demonstrada.

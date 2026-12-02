@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixer3d.local/contracts/command-envelope-v1.json",
+  "title": "Mixer3D command envelope",
+  "description": "Proposed foundation protocol; validate request or response using $defs. Host authentication and grants are not part of the JSON payload.",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "properties": {
+        "commandIdentifier": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*\\.[A-Za-z][A-Za-z0-9]*$",
+          "maxLength": 128
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "requestIdentifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "documentIdentifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "arguments": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "commandIdentifier",
+        "schemaVersion",
+        "requestIdentifier",
+        "arguments"
+      ],
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "properties": {
+        "requestIdentifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "applied",
+            "noChange",
+            "rejected",
+            "cancelled"
+          ]
+        },
+        "documentRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changedIdentifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "uniqueItems": true,
+          "maxItems": 10000
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "UNKNOWN_COMMAND",
+                  "UNSUPPORTED_SCHEMA_VERSION",
+                  "NOT_AVAILABLE",
+                  "NOT_FOUND",
+                  "STALE_REVISION",
+                  "LOCKED",
+                  "UNSUPPORTED_TOPOLOGY",
+                  "NEEDS_CONFIRMATION",
+                  "PERMISSION_DENIED",
+                  "CANCELLED",
+                  "RESOURCE_LIMIT",
+                  "CONFLICT",
+                  "INVALID_DOCUMENT",
+                  "IO_ERROR",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "severity": {
+                "enum": [
+                  "info",
+                  "warning",
+                  "error"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "relatedIdentifiers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "uniqueItems": true,
+                "maxItems": 10000
+              },
+              "fieldPath": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "remediationCommandIdentifier": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "code",
+              "severity",
+              "message",
+              "relatedIdentifiers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "output": {
+          "type": "object"
+        },
+        "historyEntryIdentifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "requestIdentifier",
+        "status",
+        "documentRevision",
+        "changedIdentifiers",
+        "diagnostics"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "ok",
+                  "applied",
+                  "noChange"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "output"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "output"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "UNKNOWN_COMMAND",
+            "UNSUPPORTED_SCHEMA_VERSION",
+            "NOT_AVAILABLE",
+            "NOT_FOUND",
+            "STALE_REVISION",
+            "LOCKED",
+            "UNSUPPORTED_TOPOLOGY",
+            "NEEDS_CONFIRMATION",
+            "PERMISSION_DENIED",
+            "CANCELLED",
+            "RESOURCE_LIMIT",
+            "CONFLICT",
+            "INVALID_DOCUMENT",
+            "IO_ERROR",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "relatedIdentifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "uniqueItems": true,
+          "maxItems": 10000
+        },
+        "fieldPath": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "remediationCommandIdentifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "relatedIdentifiers"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

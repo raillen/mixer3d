@@ -37,3 +37,9 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Governança de engenharia e DOD: AGENTS.md, agent.md, padrões de código e política documental publicados.
 - Workforce: 20 agentes, 60 skills (6 completos), proveniência MIT, catálogo e guia de uso. Importação documental; execução e adaptação de scripts ainda not run.
 - Próxima etapa permanece v0.1; nenhuma feature de runtime marcada como implementada ou verificada.
+
+## Contratos e orquestração — 2026-12-02
+- Contratos de fronteiras, dados, dispatcher, persistência, automação, experiência e domínios futuros em [docs/10-contracts](docs/10-contracts/README.md).
+- Schema v0.1 com 18 ações propostas e envelopes JSON; ainda sem runtime.
+- DAG de 14 tarefas, 24 gates e primeiro pacote MIX-001 em [docs/11-orchestration](docs/11-orchestration/README.md). Próxima tarefa: MIX-001, spike e scaffold. Sem aceite de execução.
+- [Lacunas documentais](docs/11-orchestration/documentation-backlog.md) a resolver antes de delegar cada etapa. Stack/versões e half-edge dependem de spike; licença própria pendente.

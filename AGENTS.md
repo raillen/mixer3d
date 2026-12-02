@@ -5,6 +5,7 @@ Estas regras são normativas. Aplicam-se a código, testes, configuração, shad
 ## 1. Antes de escrever código
 - Leia [roadmap.md](roadmap.md), [changelog.md](changelog.md), [docs/README.md](docs/README.md), [constituição](docs/00-product/constitution.md) e os capítulos diretamente afetados.
 - Leia [padrões de engenharia](docs/09-delivery/engineering-standards.md) e [protocolo de entrega](docs/09-delivery/quality-and-agents.md).
+- Leia os [contratos canônicos](docs/10-contracts/README.md), o [protocolo de orquestração](docs/11-orchestration/orchestration-protocol.md) e o task packet atribuído. Não assumir decisões de arquitetura, schema, dependências críticas ou escopo fora do pacote; escalar divergências ao orquestrador.
 - Inspecione código, dependências, testes, comandos e contratos existentes. Reutilize antes de refatorar; refatore antes de reescrever.
 - Identifique objetivo, limites, invariantes, casos de falha e critérios de aceitação. Não altere escopo nem trabalho de terceiros.
 - Consulte os agentes/skills pertinentes pelo [guia de workforce](docs/09-delivery/workforce.md), e seus índices [agents](agents/README.md) e [skills](skills/README.md); carregue somente o contexto necessário. Não executar scripts upstream sem inspeção e autorização; manifests não concedem privilégios.

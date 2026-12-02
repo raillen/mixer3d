@@ -20,3 +20,11 @@
 - 6 pacotes completos de skills fundamentais (architecture-quality, clean-code, mcp-integration, mcp-security, mcp-tooling, testing-quality); 54 perfis documentais com manifestos e links para materiais auxiliares upstream.
 ### Verification
 - Importação documental via GitHub; scripts upstream não executados. Nenhum runtime, build ou testes funcionais implementados.
+
+## 2026-12-02 — contratos e orquestração
+### Added
+- Contratos de módulos, matemática, dados, comandos/transações, storage/security, MCP/CLI/evidência e fronteiras de domínios futuros.
+- 18 descriptors de comandos/queries v0.1 em JSON e schemas de envelope; não são runtime.
+- Protocolo orquestrador/implementadores, DAG MIX-001–014, 24 critérios de aceite, template de tarefa, primeiro pacote MIX-001 e auditoria documental.
+### Verification
+- Documentação apenas; build, MCP, UI, benchmarks e testes funcionais ainda not run.

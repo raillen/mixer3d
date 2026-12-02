@@ -1,0 +1,36 @@
+# v0.1 — matriz de aceitação
+
+Status: planned; nenhum teste de runtime executado. Estes gates descrevem evidência necessária. A documentação não equivale a aprovação.
+
+| ID | Cenário | Resultado esperado | Evidência |
+|---|---|---|---|
+| F-01 | Instalação limpa lockfile | dependências resolvem, versões registradas | comando + exit |
+| F-02 | Typecheck/lint/build | sem novos erros; bundle browser sem Node/MCP | logs + bundle report |
+| F-03 | Cube default | 8 vértices, 12 edges, 6 faces, 12 tris; outward normals | unit fixture |
+| F-04 | Document invariants | ID duplicado, missing geometry, não finito, ciclos rejeitados | negative unit |
+| F-05 | Discovery | todos os descriptors v0.1 implementados retornam schema/descrição; ausentes não anunciados | registry test |
+| F-06 | Create/transform/undo/redo | revisions 0→1→2→3→4; rev1 e rev3 conteúdo igual, redo igual rev2 | replay digest |
+| F-07 | No-op | revision/history/redo inalterados | contract test |
+| F-08 | Stale/wrong target | rejeição sem alteração em digest/history/events | negative replay |
+| F-09 | Retry | request idêntico replay sem novo commit; ID/payload divergente rejeitado | contract test |
+| F-10 | Preview/cancel | fonte intacta, token scoped, stale commit rejeitado, commit único | integration |
+| F-11 | Selection | ordered deduplicated; active válido; sem revision autoral; invalid selection removida após undo | unit/integration |
+| F-12 | Event order | emit após commit, um evento, subscriber error não desfaz | contract test |
+| F-13 | Save/open | canonical digest igual; revision salva; nova session e history reset | codec + storage fixture |
+| F-14 | IO failure/dirty | arquivo anterior e documento intactos, não limpar dirty | negative fixture |
+| F-15 | Hostile archive | oversized, traversal, duplicate, corrupt, version future rejeitados | security tests |
+| F-16 | MCP auth | read-only write/save denied, scope inválido e grant ausente rejected | real MCP client |
+| F-17 | CLI/MCP parity | mesmos steps geram estado autoral equivalente | replay evidence |
+| F-18 | Browser | cube render real, transform numérico, undo, open/save via dispatcher | Playwright e screenshot |
+| F-19 | Keyboard/a11y | focus, labels, cancel, dialog restoration, zoom/reduced motion básicos | axe + manual |
+| F-20 | Perf | idle sem RAF contínuo, render/input latency medida em hardware disponível | benchmark report, não promessa de metas |
+| F-21 | Bridge spike | pairing, origin/revoke testados ou bloqueio/fallback documentados; sem exposição insegura | ADR + logs |
+| F-22 | Topology spike | comparação representações, license, n-gon/boundary/remap, medição | ADR + fixture |
+| F-23 | Docs | contratos/catalog/roadmap/changelog sincronizados com real behavior | review |
+| F-24 | Release | riscos e gates not run explícitos; sem alegação indevida | orchestrator review |
+
+## Cenário de paridade
+Fixture com seed e resource handle autorizado: criar projeto, criar cube [1,1,1], inspect local bounds [-0.5,-0.5,-0.5]..[0.5,0.5,0.5], transform translation [2,0,0], world bounds [1.5,-0.5,-0.5]..[2.5,0.5,0.5], undo/redo, validar, save, open. Repetir em dispatcher direto, CLI replay e MCP SDK. Não comparar ZIP bytes (timestamps podem variar). Assert IDs estáveis durante undo/redo, revision e digest. Testes de autorização host read-only e arquivo concedido; não permitir grant vindo do payload. Browser smoke separado: ações UI e numeric fields, inspect pelo registry, foco e screenshot real. Não confundir headless pass com render/a11y.
+
+## CI proposta
+Lint/format check, tsc noEmit, unit/contracts, integration Node/MCP, browser build, Playwright Chromium em job separado, link/schema checks. Lockfile commit e install frozen; secrets não em logs. Teste visual/GPU/Orca manual em hardware real quando aplicável; reportar blocked se ausente. GitHub Pages deploy só quando autorizado e smoke passou; não configurar release automático que pula gates.

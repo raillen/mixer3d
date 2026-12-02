@@ -1,0 +1,1636 @@
+{
+  "catalogVersion": 1,
+  "phase": "v0.1",
+  "status": "proposed-contract-not-runtime",
+  "notes": [
+    "Registry runtime must be generated from or checked against these descriptors; no second authoritative schema.",
+    "JSON Schema structural validation does not replace finite number, quaternion norm, ID, authorization or revision validation.",
+    "documentIdentifier and expectedRevision required for document mutations except project.create/open; expectedRevision also mandatory for project.save/tool.begin. Host session and capability grants are out of band.",
+    "Examples are arguments only, with illustrative identifiers; they do not prove runtime support."
+  ],
+  "commands": [
+    {
+      "identifier": "project.create",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Create project",
+      "description": "Creates document revision 0. Existing dirty document requires host confirmation; no history entry.",
+      "requiredCapabilities": [
+        "project.create",
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "units": {
+            "enum": [
+              "meters",
+              "generic"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "units"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "documentIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "units": {
+            "enum": [
+              "meters",
+              "generic"
+            ]
+          },
+          "objectCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "geometryCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dirty": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "documentIdentifier",
+          "name",
+          "units",
+          "objectCount",
+          "geometryCount",
+          "dirty"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "name": "Cube exercise",
+          "units": "meters"
+        }
+      ]
+    },
+    {
+      "identifier": "project.getSummary",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect project",
+      "description": "Requires open document; returns authoring counts and dirty state.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "documentIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "units": {
+            "enum": [
+              "meters",
+              "generic"
+            ]
+          },
+          "objectCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "geometryCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dirty": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "documentIdentifier",
+          "name",
+          "units",
+          "objectCount",
+          "geometryCount",
+          "dirty"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "object.createPrimitive",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Create cube",
+      "description": "Omitted transform is identity. New root object and exclusive primitive geometry; one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "kind": {
+            "const": "cube"
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "dimensions"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "name": "Cube",
+          "kind": "cube",
+          "dimensions": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "object.list",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "List objects",
+      "description": "Order by identifier, defaults offset 0 limit 100.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "identifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "geometryIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "parentIdentifier": {
+                  "type": "null"
+                },
+                "transform": {
+                  "type": "object",
+                  "properties": {
+                    "translation": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "rotation": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "minItems": 4,
+                      "maxItems": 4,
+                      "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+                    },
+                    "scale": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000000
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  },
+                  "required": [
+                    "translation",
+                    "rotation",
+                    "scale"
+                  ],
+                  "additionalProperties": false
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "identifier",
+                "name",
+                "geometryIdentifier",
+                "parentIdentifier",
+                "transform",
+                "visible",
+                "locked"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "offset": 0,
+          "limit": 100
+        }
+      ]
+    },
+    {
+      "identifier": "object.inspect",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect object",
+      "description": "Recipe, topology and evaluated bounds. Missing ID rejected.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "objectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "object",
+            "properties": {
+              "identifier": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "geometryIdentifier": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "parentIdentifier": {
+                "type": "null"
+              },
+              "transform": {
+                "type": "object",
+                "properties": {
+                  "translation": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "rotation": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+                  },
+                  "scale": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "translation",
+                  "rotation",
+                  "scale"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "locked": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "identifier",
+              "name",
+              "geometryIdentifier",
+              "parentIdentifier",
+              "transform",
+              "visible",
+              "locked"
+            ],
+            "additionalProperties": false
+          },
+          "recipe": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "cube"
+              },
+              "dimensions": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "kind",
+              "dimensions"
+            ],
+            "additionalProperties": false
+          },
+          "topology": {
+            "type": "object",
+            "properties": {
+              "vertexCount": {
+                "const": 8
+              },
+              "edgeCount": {
+                "const": 12
+              },
+              "faceCount": {
+                "const": 6
+              },
+              "triangleCount": {
+                "const": 12
+              }
+            },
+            "required": [
+              "vertexCount",
+              "edgeCount",
+              "faceCount",
+              "triangleCount"
+            ],
+            "additionalProperties": false
+          },
+          "localBounds": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "maximum": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "additionalProperties": false
+          },
+          "worldBounds": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "maximum": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "object",
+          "recipe",
+          "topology",
+          "localBounds",
+          "worldBounds"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object"
+        }
+      ]
+    },
+    {
+      "identifier": "object.transform",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Set object transform",
+      "description": "Absolute TRS; v0.1 positive scale, unit quaternion; locked rejected; equal transform noChange.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "transform"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "transform"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "transform": {
+            "translation": [
+              2,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identifier": "selection.set",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Set object selection",
+      "description": "Ordered unique IDs; active is member or null iff selection empty. No authoring revision/undo.",
+      "requiredCapabilities": [
+        "session.control",
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "uniqueItems": true,
+            "maxItems": 10000
+          },
+          "activeObjectIdentifier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "objectIdentifiers",
+          "activeObjectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "uniqueItems": true,
+            "maxItems": 10000
+          },
+          "activeObjectIdentifier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "objectIdentifiers",
+          "activeObjectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifiers": [
+            "fixture-object"
+          ],
+          "activeObjectIdentifier": "fixture-object"
+        }
+      ]
+    },
+    {
+      "identifier": "selection.get",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect selection",
+      "description": "Session projection; never changes authoring.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "uniqueItems": true,
+            "maxItems": 10000
+          },
+          "activeObjectIdentifier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "objectIdentifiers",
+          "activeObjectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "history.get",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect undo history",
+      "description": "Counts and availability.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "undoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "redoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "canRedo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undoCount",
+          "redoCount",
+          "canUndo",
+          "canRedo"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "history.undo",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Undo",
+      "description": "Expected revision mandatory, no entry available yields NOT_AVAILABLE; successful operation increments revision and moves entry between stacks.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "undoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "redoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "canRedo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undoCount",
+          "redoCount",
+          "canUndo",
+          "canRedo"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "history.redo",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Redo",
+      "description": "Expected revision mandatory, no entry available yields NOT_AVAILABLE; successful operation increments revision and moves entry between stacks.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "undoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "redoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "canRedo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undoCount",
+          "redoCount",
+          "canUndo",
+          "canRedo"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "geometry.validate",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Validate geometry",
+      "description": "Validate document or specified object, diagnostics in response; invalid geometry is a query result valid:false, not a repair.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "checkedObjectCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "valid",
+          "checkedObjectCount"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "project.save",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "external",
+      "title": "Save project",
+      "description": "Expected revision mandatory; host confirmation for overwrite; no authoring change. downloadInitiated is not durable confirmation.",
+      "requiredCapabilities": [
+        "document.read",
+        "project.save",
+        "filesystem.writeGranted"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "resourceIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "resourceIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "savedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "contentDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "durability": {
+            "enum": [
+              "confirmed",
+              "downloadInitiated"
+            ]
+          }
+        },
+        "required": [
+          "savedRevision",
+          "contentDigest",
+          "durability"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "resourceIdentifier": "authorized-test-file"
+        }
+      ]
+    },
+    {
+      "identifier": "project.open",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Open project",
+      "description": "Stage and validate bytes, replace only after dirty decision, reset history and session; returns saved revision.",
+      "requiredCapabilities": [
+        "project.open",
+        "filesystem.readGranted",
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "resourceIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "resourceIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "documentIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "units": {
+            "enum": [
+              "meters",
+              "generic"
+            ]
+          },
+          "objectCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "geometryCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dirty": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "documentIdentifier",
+          "name",
+          "units",
+          "objectCount",
+          "geometryCount",
+          "dirty"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "resourceIdentifier": "authorized-test-file"
+        }
+      ]
+    },
+    {
+      "identifier": "tool.begin",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Begin transform preview",
+      "description": "Expected revision mandatory, validate lock, snapshot, no mutation; previewRevision=0.",
+      "requiredCapabilities": [
+        "session.control",
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operationIdentifier": {
+            "const": "object.transform"
+          },
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "operationIdentifier",
+          "objectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourceRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "previewRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "canCommit": {
+            "type": "boolean"
+          },
+          "proposedTransform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "previewIdentifier",
+          "sourceRevision",
+          "previewRevision",
+          "canCommit",
+          "proposedTransform"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "operationIdentifier": "object.transform",
+          "objectIdentifier": "fixture-object"
+        }
+      ]
+    },
+    {
+      "identifier": "tool.update",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Update transform preview",
+      "description": "Absolute transform, scoped token, no document change; source revision must still match.",
+      "requiredCapabilities": [
+        "session.control",
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "previewIdentifier",
+          "transform"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourceRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "previewRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "canCommit": {
+            "type": "boolean"
+          },
+          "proposedTransform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "previewIdentifier",
+          "sourceRevision",
+          "previewRevision",
+          "canCommit",
+          "proposedTransform"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "previewIdentifier": "fixture-preview",
+          "transform": {
+            "translation": [
+              3,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identifier": "tool.commit",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Commit transform preview",
+      "description": "Commit once through transform operation; expected revision required; invalidate token.",
+      "requiredCapabilities": [
+        "session.control",
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "previewIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "translation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Unit quaternion [x,y,z,w], norm within 1e-6; semantic validation required."
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "translation",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "transform"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "previewIdentifier": "fixture-preview"
+        }
+      ]
+    },
+    {
+      "identifier": "tool.cancel",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Cancel preview",
+      "description": "Token ownership required; discard preview without document mutation. Allow stale preview cancellation.",
+      "requiredCapabilities": [
+        "session.control"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "previewIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "previewIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cancelled": {
+            "const": true
+          }
+        },
+        "required": [
+          "previewIdentifier",
+          "cancelled"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "previewIdentifier": "fixture-preview"
+        }
+      ]
+    }
+  ]
+}
