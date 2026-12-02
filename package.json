@@ -19,10 +19,12 @@
     "test": "vitest run",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
-    "mixer": "node src/entries/node.ts"
+    "mixer": "node src/entries/node.ts",
+    "agent:mcp": "node src/entries/mcp.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.7",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "fflate": "0.8.3",
     "js-sha256": "1.1.0",
     "svelte": "5.59.2",

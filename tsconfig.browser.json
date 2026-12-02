@@ -7,5 +7,11 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts", "src/**/*.svelte"],
-  "exclude": ["src/entries/node.ts", "src/infrastructure/storage/node-*.ts"]
+  "exclude": [
+    "src/entries/node.ts",
+    "src/entries/mcp.ts",
+    "src/infrastructure/storage/node-*.ts",
+    "src/automation/host/**/*.ts",
+    "src/automation/mcp/**/*.ts"
+  ]
 }

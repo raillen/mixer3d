@@ -8,9 +8,9 @@ import type {
 } from "../../application/commands/command-validation.ts";
 import { createCommandDispatcher } from "../../application/transactions/command-dispatcher.ts";
 import type { CommandResponse } from "../../application/transactions/command-response.ts";
-import { isRecord } from "../../engine/mathematics/value-guards.ts";
 import type { ProjectStorage } from "../../infrastructure/storage/project-storage.ts";
 import type { Sha256Port } from "../../infrastructure/storage/sha256-port.ts";
+import { kindGate } from "../kind-gate.ts";
 import {
   CLI_EXIT_INTERNAL,
   CLI_EXIT_INVALID_INPUT,
@@ -150,7 +150,7 @@ async function runEnvelopeCommand(
   }
   const gate = kindGate(registry, stdinText, command.kind === "execute" ? "command" : "query");
   if (gate !== null) {
-    return gate;
+    return cliErrorResult(gate.code, gate.message, CLI_EXIT_INVALID_INPUT);
   }
   const hostDiagnostics: CommandDiagnostic[] = [];
   const dispatcher = createCommandDispatcher({
@@ -162,32 +162,6 @@ async function runEnvelopeCommand(
   });
   const response = await dispatcher.dispatchAsync(command.clientIdentifier, stdinText);
   return responseResult(response, hostDiagnostics);
-}
-
-function kindGate(
-  registry: CommandRegistry,
-  stdinText: string,
-  allowedKind: "command" | "query",
-): CliResult | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdinText);
-  } catch {
-    // JSON malformado é rejeitado pelo próprio dispatcher (INVALID_INPUT canônico).
-    return null;
-  }
-  if (!isRecord(parsed) || typeof parsed.commandIdentifier !== "string") {
-    return null;
-  }
-  const entry = registry.resolve(parsed.commandIdentifier);
-  if (entry === null || entry.descriptor.kind === allowedKind) {
-    return null;
-  }
-  return cliErrorResult(
-    "INVALID_INPUT",
-    `descriptor "${parsed.commandIdentifier}" é ${entry.descriptor.kind}; commands ${allowedKind === "command" ? "execute" : "query"} só aceita ${allowedKind}.`,
-    CLI_EXIT_INVALID_INPUT,
-  );
 }
 
 async function runReplayCommand(stdinText: string | null, ports: CliHostPorts): Promise<CliResult> {
