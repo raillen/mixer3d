@@ -22,7 +22,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
 | MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
 | MIX-004 | **accepted / merged PR #6** | `task/mix-004-command-registry` | `6381518` (original `f1ea1ea`) | commit `c4069e7`; revisão xhigh APPROVED (reviews/MIX-004.md); F-05 aceito; F01 reconciliado pelo lead |
-| MIX-005 | review APPROVED — rodada corretiva em curso | `task/mix-005-writer-history` | `0ae2ab7` (original `62fcadb`) | commit `9560453`; revisão xhigh APPROVED (reviews/MIX-005.md), 2 LOW (F01 query boundary, F02 `__proto__` canonical); implementer-mix005 corrigindo; **extensão de scope autorizada**: `src/engine/document/canonical-json.ts` (mesmo fix, D2 uniforme); re-revisão antes do merge |
+| MIX-005 | correções entregues — re-revisão em curso | `task/mix-005-writer-history` | `0ae2ab7` (original `62fcadb`) | fix commit `29c996d` (F01/F02 + extensão engine autorizada; 345 testes); reviewer-mix005 re-verificando; merge após APPROVED |
 | MIX-012 | **accepted / merged PR #5** | `task/mix-012-half-edge-spike` | `ad6d0dc` | commits `7469cb0` + `905f6a3`; revisão xhigh APPROVED em 2 rodadas (reviews/MIX-012.md); ADR-002 **accepted**; F-22 aceito; devDependency retida |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
 
