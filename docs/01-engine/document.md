@@ -115,7 +115,7 @@ if (!loaded.success) {
 
 ## Testes e evidência
 
-Comando executado no worktree (Node v26.13.0, npm 11.20.0): `npm run check` — **exit 0** (typecheck engine+browser+node, `eslint . --max-warnings=0`, `prettier --check .`, `vitest run`, `vite build`). Suíte: **10 arquivos, 89 testes, 89 pass / 0 fail** — os 52 testes existentes preservados intactos + 37 novos:
+Comando executado no worktree (Node v26.13.0, npm 11.20.0): `npm run check` — **exit 0** (typecheck engine+browser+node, `eslint . --max-warnings=0`, `prettier --check .`, `vitest run`, `vite build`). Suíte: **10 arquivos, 89 testes, 89 pass / 0 fail** (pós-integração com MIX-015 na main `f1ea1ea`: 11 arquivos, 94 testes, exit 0) — os 52 testes existentes preservados intactos + 37 novos:
 
 - `tests/unit/document-fixture.test.ts` (19): 3 `validCases` canonicalizam com igualdade exata de string; 8 `invalidCases` rejeitados com `expectedCode`; reordenação de propriedades e de arrays; `-0`→`0`; não arredondamento; não finitos; limites ±1e6 e scale > 0; tolerância de norma 1e-6 (1e-7 aceita, 1e-5 rejeitada); tipos errados/campos ausentes/propriedades desconhecidas; comprimentos 1..128 e maxItems 10000; versão futura vs inválida.
 - `tests/unit/document-ownership.test.ts` (10): `createEmptyDocument` com identidade injetada, revision 0, snapshot `{document, revision}` (dirty derivado, sem checkpoint), gerador determinístico, rejeições como dados; lookup por ID e null; freeze profundo em todos os níveis; mutação hostil via `Reflect.set`; lookup devolve referência congelada; validação não congela/muta o input (cópia própria).

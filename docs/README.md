@@ -9,6 +9,7 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Pesquisa | [Auditoria Petunia3D e CraftSuite](00-product/research.md) |
 | Arquitetura | [Motor, stack, documento e fronteiras](01-engine/architecture.md) |
 | Geometria | [Kernel, ferramentas e operações](01-engine/geometry.md) |
+| Documento | [Document, sessão e canonicalização](01-engine/document.md) |
 | Automação | [Command Engine](02-automation/command-system.md) |
 | Automação | [MCP, CLI, bridge e agentes](02-automation/mcp.md) |
 | Automação | [Catálogo inicial de comandos](02-automation/command-catalog.md) |

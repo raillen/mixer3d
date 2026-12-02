@@ -7,7 +7,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Filosofia/escopo e clean code | definido | fiscalização automatizada real | P0 MIX-001 |
 | Arquitetura geral | definido | guard de bundle em MIX-001; typecheck do engine sem DOM/Node e teste de imports em MIX-002; grafo completo entre domínios pendente | P0 MIX-001 |
 | Stack/versões/licenças | parcial | stack e lockfile aceitos com ressalvas; licença do projeto, validação em GPU real e TS 7+ pendentes | P0 MIX-001 |
-| Matemática/identidade/Document | parcial | matemática e cube implementados em MIX-002 com golden fixture, fronteira e smoke headless; identidade, sessão, digest e canonicalização pendentes em MIX-003 | P0 MIX-002/003 |
+| Matemática/identidade/Document | parcial | matemática/cube (MIX-002) e document/sessão/canonicalização (MIX-003) implementados e aceitos com revisão independente; digest SHA-256 e duplicate-key parsing pendentes em MIX-007 | P0 MIX-003/007 |
 | Representação half-edge | parcial | benchmark e decisão, invariantes/fixtures físicas | P0 MIX-012; v0.4 |
 | Dispatcher/erros/revisões | definido v0.1 | schemas + runtime, validar exemplos | P0 MIX-004/005 |
 | Undo/Redo/eventos | definido v0.1 | 23 passos do replay especificados; patch tests, bytes reais, topology/paint futuro | P0 MIX-005 |
@@ -37,7 +37,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Procedural motions/IK | parcial | solver/motion-specific schemas and validation | P2 v1.2 |
 | Spatial analytical | parcial | geometric query precision/section and thickness fixtures | P2 v1.3 |
 | CraftSuite interoperability | parcial | shared schema/version matrix, licensing, roundtrip corpus | P2 v1.4 |
-| Orquestração | definido | 14 task packets publicados (MIX-001 aceito com ressalvas; MIX-002 merged PR #2; MIX-003/MIX-012 ready; 10 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
+| Orquestração | definido | 15 task packets (MIX-001/002/003/015 accepted; MIX-004 ready/ADR-003; MIX-012 em revisão; 9 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
 | CI/CD e aceite | definido gates | workflow mínimo escrito em MIX-001, mas não publicado (token sem escopo `workflow`) nem executado; definição no ADR-001 | P0 MIX-001/011 |
 | Workforce Prumo | parcial | 54 skills docs/manifest; auxiliares upstream e auditoria scripts quando necessários | P2 sob demanda |
 

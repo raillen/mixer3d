@@ -105,3 +105,14 @@
 - Pacotes MIX-004/MIX-005 anotados com a preparação arquitetural; MIX-004 aguarda somente o aceite de MIX-003.
 ### Verification
 - Entrega documental/contratual; nenhuma dependência instalada nem runtime executado. Compatibilidade do validador, delta de bundle e passagem da guarda são gates obrigatórios de MIX-004.
+
+## 2026-12-02 — MIX-003 Document Engine e MIX-015 cleanup (merged)
+### Added
+- `src/engine/document` (tipos v1, `createEmptyDocument` com identidade injetada e revision 0, lookup por ID, `canonicalJson`) e `src/engine/validation` (`validateDocumentData` pura: espelho estrutural de `document-v1.schema.json` + semântica de IDs únicos/exclusividade de geometry; códigos `INVALID_DOCUMENT`/`UNSUPPORTED_SCHEMA_VERSION` com `fieldPath`). `src/editor/sessions` (`EditorSessionData`, `createEmptySession`, `sanitizeSelection`). Ownership por `Object.freeze` profundo nos pontos de entrada. [docs/01-engine/document.md](docs/01-engine/document.md) novo.
+- 37 testes MIX-003 (canonicalização exata ×3, inválidos ×8, ownership hostil, sessão) + 5 regressão MIX-015 (fronteira estrutural de `calculateWorldBounds`).
+### Changed
+- MIX-015: `rotateVector` morto removido (normative API inalterada); `calculateWorldBounds` rejeita cube null/malformado com `INVALID_INPUT` sem throw; política de finitude/overflow byte-idêntica ao baseline (A/B verificado).
+- Contagens de testes reconciliadas em `geometry.md` e `document.md` após integração; índices, README e matriz de aceitação atualizados (F-01/F-02/F-03/F-04 aceitos).
+### Verification
+- Revisões independentes Qwen4-Max XHigh: MIX-003 **APPROVED** (`97eebe2`, 35 probes), MIX-015 **APPROVED** (`b0bd7c3`, 53 probes + mutation check). PRs #3 e #4 merged; `npm run check` exit 0 na main `f1ea1ea`: **11 arquivos/94 testes**, svelte-check 0/0, build 116 módulos. `npm ci` exit 0 reproduzido nas worktrees.
+- Débitos não bloqueantes registrados: MIX-003-F01 (getter/Proxy double-read; gatilho antes de validação consumir objetos vivos), MIX-003-F04 (guard de `sessionIdentifier`).

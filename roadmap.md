@@ -74,3 +74,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - MIX-003 (Document/Session/canonicalização) e MIX-012 (spike half-edge) liberados: pacotes ready, baseline `ad6d0dc`, branches `task/mix-003-document` e `task/mix-012-half-edge-spike` em worktrees isoladas. Implementação delegada a `qwen-gmail/qwen4-max` effort high; DeepSeek V4.1 Flash 1017 indisponível como provider de subagentes nesta instalação (desvio registrado, não bloqueante).
 - Checkpoint operacional de retomada: [execution-state.md](docs/11-orchestration/execution-state.md).
 - Pendências herdadas: CI não publicado (token sem escopo `workflow`), validação em GPU real, licença do código próprio (decisão humana).
+
+## MIX-003 e MIX-015 aceitos e integrados — 2026-12-02
+- MIX-003 (Document/Session/canonicalização) **accepted**: revisão independente Qwen4-Max XHigh **APPROVED** no commit `97eebe2` (35 probes hostis, 0 falhas de implementação; [revisão](docs/11-orchestration/reviews/MIX-003.md)); merged via PR #3 (`69b7d9f`). F-04 aceito. Débitos não bloqueantes: F01 (snapshot-once para getters/Proxy; gatilho: antes de validação consumir objetos vivos, reavaliar em MIX-007) e F04 (guard de `sessionIdentifier`; tarefa de sessão futura).
+- MIX-015 (cleanup LOW da revisão MIX-002) **accepted**: revisão independente XHigh **APPROVED** em `b0bd7c3`, zero findings (53 probes + mutation check; [revisão](docs/11-orchestration/reviews/MIX-015.md)); merged via PR #4 (`f1ea1ea`). R2-F01/R2-F02 resolvidos.
+- Pós-integração: `npm run check` exit 0 na main — **11 arquivos/94 testes**; F-01/F-02 aceitos por reprodução independente; contagens reconciliadas em geometry.md/document.md.
+- MIX-004 (registry + validação runtime) **liberado** conforme [ADR-003](docs/11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) (`@cfworker/json-schema@4.1.7` aprovado); baseline `f1ea1ea`, branch `task/mix-004-command-registry`. MIX-012 em revisão independente.
+- v0.1 continua in-progress; dispatcher/writer, CLI, MCP e persistência pendentes.

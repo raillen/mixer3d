@@ -12,23 +12,24 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Continuação automática de goal rounds: habilitada (goal armado).
 
 ## Estado Git reconciliado (2026-12-02)
-- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc` em origin/main; main local sincronizada por fast-forward.
+- PR #1 (MIX-001) merged `f0eca2b`; PR #2 (MIX-002) merged `ad6d0dc`; PR #3 (MIX-003) merged `69b7d9f`; PR #4 (MIX-015) merged `f1ea1ea`. Main local sincronizada; `npm run check` pós-integração exit 0 (11 arquivos/94 testes).
 - MIX-001: accepted com ressalvas (CI, GPU real). MIX-002: **accepted** — verificação independente pós-merge APPROVED ([reviews/MIX-002.md](reviews/MIX-002.md), diff `1df4a4a..a851268`, qwen4-max xhigh).
 
 ## Tarefas em andamento
 | ID | Estado | Branch | Baseline | Responsável |
 |---|---|---|---|---|
 | MIX-002 review | completed — APPROVED | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh); relatório em reviews/MIX-002.md |
-| MIX-003 | implemented — aguardando revisão independente | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 concluído: commit `97eebe2`, npm run check exit 0, 89 testes (52 preservados + 37 novos) |
-| MIX-003 review | in-progress | worktree mix003 (read-only) | `ad6d0dc..97eebe2` | reviewer-mix003 (qwen4-max xhigh) |
+| MIX-003 | **accepted / merged PR #3** | `task/mix-003-document` | `ad6d0dc` | commit `97eebe2`; revisão xhigh APPROVED (reviews/MIX-003.md); F-04 aceito |
+| MIX-015 | **accepted / merged PR #4** | `task/mix-015-mathematics-cleanup` | `d91ddd1` | commit `b0bd7c3`; revisão xhigh APPROVED, zero findings (reviews/MIX-015.md) |
+| MIX-004 | in-progress | `task/mix-004-command-registry` | `f1ea1ea` | implementer-mix004 (qwen4-max high): registry + validação runtime conforme ADR-003 |
 | MIX-012 | implemented — aguardando revisão independente | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 concluído: commit `7469cb0`, npm run check exit 0, 77 testes (52 + 24 spike + 1 benchmark); ADR-002 proposed (adopt own, reject three-mesh-halfedge, defer kernel p/ v0.4); reviewer-mix012 (xhigh) em curso |
 | MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
-| MIX-015 | implemented — aguardando revisão independente | `task/mix-015-mathematics-cleanup` | `d91ddd1` | implementer-mix015 concluído: commit `b0bd7c3`, npm run check exit 0, 57 testes (52 + 5 novos); reviewer-mix015 (xhigh) em curso |
 
 ## Worktrees
 - `/home/raillen/Documentos/Projetos/mixer3d-mix003` — MIX-003.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix012` — MIX-012.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix015` — MIX-015.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix004` — MIX-004.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
 
 ## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
@@ -44,6 +45,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Implementers não editam changelog/roadmap/README/índices/configs compartilhados (exceção MIX-012: include em tsconfig.node.json e devDependency opcional verificada). Lead consolida documentação de estado na integração.
 - PR por tarefa; merge somente após gate (testes + revisão Qwen4-Max XHigh APPROVED no commit exato); sem force push; integrar sequencialmente e reexecutar testes após integração.
 - Após merges, reconciliar contagens de testes e menções cruzadas em `docs/01-engine/geometry.md` e `document.md` (cada branch reporta contagens locais; integração muda os totais).
+- package.json/lockfile compartilhado entre MIX-012 (devDep spike) e MIX-004 (dep validador): mergear MIX-012 antes; se main avançar, rebase local da branch MIX-004 antes do push + `npm install` para reconciliar lockfile + reexecutar check; revisão cobre o commit final.
 
 ## Bloqueios e pendências
 - CI não publicado: token sem escopo `workflow` (intervenção humana necessária para publicar workflow).
@@ -56,14 +58,13 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - MIX-005: limites de history/dedup com defaults propostos em ADR-003; fixar em ADR próprio na liberação do pacote.
 
 ## Débitos técnicos registrados (não bloqueantes)
-- MIX-002-R2-F01 (LOW): dead code `rotateVector` em quaternion.ts → MIX-015 (draft).
-- MIX-002-R2-F02 (LOW): `calculateWorldBounds` lança TypeError para cube null/malformado → MIX-015 (draft).
-- MIX-002-R2-F03 (INFORMATIONAL): canonicalização `-0` deve ser coberta por MIX-003 (já nos critérios de aceitação).
+- MIX-002-R2-F01/R2-F02: **resolvidos** por MIX-015 (merged PR #4). R2-F03 (`-0`): **resolvido** por MIX-003 (canonicalJson + teste).
+- MIX-003-F01 (LOW): validate-then-copy double read para getters/Proxy vivos; fora da fronteira JSON. Gatilho: corrigir (snapshot-once) antes de validação consumir objetos vivos — reavaliar na liberação de MIX-007.
+- MIX-003-F04 (INFORMATIONAL): `createEmptySession` sem guard de `sessionIdentifier`; candidatar em tarefa de sessão futura (MIX-006).
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. Coletar handoffs de implementer-mix003, implementer-mix012 e architect-mix004.
-2. Revisar MIX-003 e MIX-012 com Qwen4-Max XHigh (contexto independente, diff exato).
-3. Corrigir findings via implementer; repetir até APPROVED.
-4. Push das branches, PRs, merge sequencial, `npm run check` pós-integração.
-5. Atualizar roadmap/changelog/índices; liberar MIX-004 (ADR-003 já aceito; verificar shape real de MIX-003) e MIX-015 quando houver slot; reiniciar o ciclo.
+1. Coletar veredito de reviewer-mix012 → aceitar ADR-002 (ou pedir correções) → PR/merge MIX-012 → reconciliar docs.
+2. Coletar handoff de implementer-mix004 → revisão independente xhigh → correções → rebase se main avançou → PR/merge → check pós-integração.
+3. Liberar MIX-005 (writer/history; fixar limites em ADR próprio conforme defaults do ADR-003) e seguir DAG: MIX-006/007 paralelos após 005.
+4. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.

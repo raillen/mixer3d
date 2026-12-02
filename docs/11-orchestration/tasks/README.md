@@ -1,13 +1,13 @@
 # Pacotes de trabalho v0.1
 
-[MIX-001](MIX-001.md) aceito para avanço com ressalvas ([revisão](../reviews/MIX-001.md)); [MIX-002](MIX-002.md) merged via PR #2 (`ad6d0dc`) e **accepted** com verificação independente APPROVED ([revisão](../reviews/MIX-002.md)). [MIX-003](MIX-003.md) e [MIX-012](MIX-012.md) liberados em 2026-12-02. [MIX-015](MIX-015.md) é draft de cleanup dos findings LOW da revisão MIX-002. Os demais permanecem drafts bloqueados até o aceite das dependências.
+[MIX-001](MIX-001.md) aceito com ressalvas; [MIX-002](MIX-002.md) **accepted** (PR #2, [revisão](../reviews/MIX-002.md)); [MIX-003](MIX-003.md) **accepted** (PR #3, [revisão](../reviews/MIX-003.md)); [MIX-015](MIX-015.md) **accepted** (PR #4, [revisão](../reviews/MIX-015.md)). [MIX-004](MIX-004.md) liberado em 2026-12-02 (ADR-003); [MIX-012](MIX-012.md) implementado, em revisão independente. Os demais permanecem drafts bloqueados até o aceite das dependências.
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
 | [MIX-001](MIX-001.md) | Bootstrap | nenhuma | accepted / ressalvas |
 | [MIX-002](MIX-002.md) | Matemática e avaliação da primitiva cube | MIX-001 | accepted / merged PR #2; verificação independente APPROVED |
-| [MIX-003](MIX-003.md) | Documento, sessão e canonicalização | MIX-002 | ready / liberado 2026-12-02 |
-| [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | draft / preparação concluída (ADR-003); aguarda aceite MIX-003 |
+| [MIX-003](MIX-003.md) | Documento, sessão e canonicalização | MIX-002 | accepted / merged PR #3; revisão APPROVED |
+| [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | ready / liberado 2026-12-02 (ADR-003) |
 | [MIX-005](MIX-005.md) | Writer serializado, patches e histórico | MIX-004 | draft / blocked |
 | [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | draft / blocked |
 | [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | draft / blocked |
@@ -18,6 +18,6 @@
 | [MIX-012](MIX-012.md) | Spike de estrutura half-edge | MIX-002 | ready / liberado 2026-12-02 |
 | [MIX-013](MIX-013.md) | Spike de bridge local interativo | MIX-009, MIX-010 | draft / blocked |
 | [MIX-014](MIX-014.md) | Revisão e aceite da v0.1 | MIX-011, MIX-012, MIX-013 | draft / blocked |
-| [MIX-015](MIX-015.md) | Cleanup LOW findings da revisão MIX-002 | MIX-002 | draft / aguardando slot |
+| [MIX-015](MIX-015.md) | Cleanup LOW findings da revisão MIX-002 | MIX-002 | accepted / merged PR #4; revisão APPROVED, zero findings |
 
 Não executar a tabela inteira como prompt. Use um pacote por agente, após liberação. A autoridade de status do produto permanece roadmap.md; este índice representa prontidão documental nesta revisão.
