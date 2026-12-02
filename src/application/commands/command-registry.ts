@@ -12,7 +12,7 @@ import {
   type CommandDiagnostic,
   type CompiledDescriptorSchemas,
 } from "./command-validation.ts";
-import type { MutationHandler } from "./handlers/mutation-handler.ts";
+import type { AsyncMutationHandler, MutationHandler } from "./handlers/mutation-handler.ts";
 import { createProject } from "./handlers/create-project.ts";
 import { createPrimitive } from "./handlers/create-primitive.ts";
 import { transformObject } from "./handlers/transform-object.ts";
@@ -25,6 +25,10 @@ import {
   commitTransformPreview,
 } from "./handlers/tool-preview.ts";
 import { getHistory } from "../queries/get-history.ts";
+import { createProjectSaveHandler } from "./handlers/project-save.ts";
+import { createProjectOpenHandler } from "./handlers/project-open.ts";
+import type { ProjectStorage } from "../../infrastructure/storage/project-storage.ts";
+import type { Sha256Port } from "../../infrastructure/storage/sha256-port.ts";
 
 /** v0.1: "authoring" cria entrada de Undo; "none" cobre queries, sessão, lifecycle e externos. */
 export type UndoPolicy = "none" | "authoring";
@@ -35,7 +39,13 @@ export type HandlerAvailability = "available" | "planned";
 export interface HandlerBinding {
   readonly availability: HandlerAvailability;
   readonly undoPolicy: UndoPolicy;
-  readonly handler: QueryHandler | MutationHandler | null;
+  readonly handler: QueryHandler | MutationHandler | AsyncMutationHandler | null;
+  /**
+   * Comando de I/O externo assíncrono (project.save/open): exige `dispatchAsync`; a entrada
+   * síncrona rejeita sem executar o handler (nenhum efeito colateral vazado). Opcional:
+   * handlers síncronos omitem (default false).
+   */
+  readonly requiresAsyncDispatch?: boolean;
 }
 
 export interface RegisteredCommand {
@@ -240,6 +250,46 @@ const SELECTION_PREVIEW_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
  */
 export function createFoundationSelectionPreviewRegistry(): CommandRegistry {
   return composeCatalogRegistry(SELECTION_PREVIEW_BINDINGS);
+}
+
+/**
+ * Bindings da fatia MIX-007 fase 2 (adição sobre SELECTION_PREVIEW_BINDINGS; composições
+ * MIX-004/005/006 preservadas): project.save/project.open ganham handlers reais de I/O
+ * externo, parametrizados pelos ports de storage/hash do host. Ambos exigem dispatchAsync.
+ * undoPolicy "none": save/open não criam entrada de Undo autoral.
+ */
+function storageBindings(
+  storage: ProjectStorage,
+  hash: Sha256Port,
+): Readonly<Record<string, HandlerBinding>> {
+  return {
+    ...SELECTION_PREVIEW_BINDINGS,
+    "project.save": {
+      availability: "available",
+      undoPolicy: "none",
+      handler: createProjectSaveHandler(storage, hash),
+      requiresAsyncDispatch: true,
+    },
+    "project.open": {
+      availability: "available",
+      undoPolicy: "none",
+      handler: createProjectOpenHandler(storage, hash),
+      requiresAsyncDispatch: true,
+    },
+  };
+}
+
+/**
+ * Composição de persistência (MIX-007 fase 2): mesmo catálogo canônico, 18 handlers reais
+ * disponíveis (6 queries + 12 commands), incluindo save/open. Discovery os anuncia.
+ * Os ports (memory/Node) e o hash são injetados pelo host; rejeição do catálogo é violação
+ * de contrato e lança erro explícito, sem fallback nem handler fake.
+ */
+export function createFoundationStorageRegistry(
+  storage: ProjectStorage,
+  hash: Sha256Port,
+): CommandRegistry {
+  return composeCatalogRegistry(storageBindings(storage, hash));
 }
 
 /** Composição explícita catálogo↔bindings; sem singleton global, sem handler fake. */
