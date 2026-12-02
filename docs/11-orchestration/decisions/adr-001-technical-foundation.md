@@ -1,6 +1,6 @@
 # ADR-001 — Fundação técnica: runtime, pacotes e separação browser/Node
 
-- **Status:** proposed — implementação entregue em MIX-001; aceite do orquestrador pendente
+- **Status:** accepted com ressalvas — baseline de stack aceita para avanço; CI/reprodução independente pendentes
 - **Data:** 2026-12-02
 - **Task:** [MIX-001](../tasks/MIX-001.md)
 - **Baseline:** `2d71b3904f053e8b961a443350ded492a14cc1d3`
@@ -158,8 +158,7 @@ Ambiente: Linux x64, Node `v24.23.0` e `v26.13.0`, npm `11.20.0`; data 2026-12-0
 | `npm audit --json` | exit 0; 0 vulnerabilidades (info/low/moderate/high/critical) |
 | probes temporárias `import "node:fs"` e `import "./node"` | `npm run build` exit 1 com `Server-only module in browser bundle`; probes revertidas |
 
-Os gates F-01 e F-02 da [matriz de aceitação](../foundation-acceptance.md) estão cobertos
-localmente, mas **não** estão aceitos pelo orquestrador. O CI não foi executado. Nada neste ADR
+Os gates F-01 e F-02 da [matriz de aceitação](../foundation-acceptance.md) estão cobertos segundo evidência local do implementador; aceitos para avanço pelo orquestrador com ressalvas (ver revisão). O CI não foi executado. Nada neste ADR
 declara v0.1 completa ou verificada.
 
 ## CI pendente
@@ -197,16 +196,15 @@ removido do commit.
 
 ## Pendências
 
-1. Revisão e aceite do orquestrador para MIX-001.
+1. Aceite de escopo/arquitetura registrado em [revisão MIX-001](../reviews/MIX-001.md); reprodução independente e CI pendentes.
 2. Licença do código próprio (decisão do usuário).
 3. Validação WebGL 2 em GPU/hardware real e matriz de navegadores.
 4. Avaliação e instalação do SDK MCP em MIX-009, com teste de cliente real.
 5. Execução do workflow de CI em runner GitHub.
 6. Baseline de performance quando existir viewport/cena representativa; não usar o smoke atual
    como benchmark.
-7. MIX-002 não iniciado; depende de aceite desta entrega.
+7. MIX-002 liberado; aguarda implementação.
 
 ## Status
 
-Proposed. A implementação e as evidências estão entregues; a decisão só se torna `accepted` após
-revisão do orquestrador.
+Accepted com ressalvas conforme [revisão do orquestrador](../reviews/MIX-001.md). Nenhuma reexecução independente foi realizada; gates de release permanecem pendentes.

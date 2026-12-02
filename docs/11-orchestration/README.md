@@ -12,3 +12,6 @@ O usuário atua como proprietário do projeto e decide escopo, licença e mudan�
 - [Auditoria e lacunas da documentação](documentation-backlog.md)
 
 O roadmap.md na raiz continua autoridade de status de produto. O DAG é decomposição de execução, não uma segunda tabela de versões. IDs de tarefas são estáveis. Atualizar roadmap/changelog após grandes entregas e registrar evidências no handoff. Nenhuma feature é verified apenas porque seu código existe.
+
+## Próxima tarefa liberada
+[MIX-001 revisada](reviews/MIX-001.md), com aceite para avanço e ressalvas de CI. [MIX-002](tasks/MIX-002.md) é a única tarefa pronta para execução.

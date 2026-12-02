@@ -51,15 +51,6 @@
 - Build emite aviso de chunk >500 kB (568,46 kB JS; 146,57 kB gzip) por causa do renderer Three.js; nenhuma meta de performance foi fixada.
 - Não executado: GPU/hardware real, Playwright/axe e SDK MCP. CI não publicado nem executado: o token disponível não tem escopo `workflow` e o GitHub rejeita `.github/workflows/`; a definição pretendida está preservada no ADR-001. Aceite do orquestrador pendente; MIX-002 não iniciado.
 
-## 2026-12-02 — matemática e primitiva cube (MIX-002)
-### Added
-- `src/engine/mathematics`: `Vector3` e `Quaternion` com validação tipada (`INVALID_INPUT` com `path`), limite de coordenada 1e6, escala/dimensões estritamente positivas, tolerância de quaternion unitário 1e-6, normalização local de `q` (fonte intacta), equivalência `q`/`−q` e normalização de `-0`.
-- `Bounds`, `ObjectTransform` e transformação `T × R × S` (`transformPoint`/`transformBounds`); bounds derivados podem exceder o limite de entrada sem truncamento.
-- `src/engine/geometry/cube.ts`: receita `{ kind: "cube", dimensions }` e avaliação com 8 vértices, 12 arestas, 6 quads, 12 triângulos, normais planas outward, winding CCW e bounds local; independente de Three.js/DOM e sem IDs por índice.
-- 51 novos testes unitários consumindo o golden fixture `cube-mathematics.json` (posições, faces, arestas, triângulos, topologia, bounds, transformações e casos inválidos) com tolerância `|a−b| ≤ 1e-9 + 1e-9·max(|a|,|b|)`.
-### Changed
-- `tsconfig.node.json` inclui `src/engine` e `resolveJsonModule`; ESLint permite números em template literals para diagnósticos, sem desativar outras regras.
-### Verification
-- `npm run check` exit 0: `svelte-check` 0/0, ESLint sem warnings, Prettier ok, 5 arquivos/54 testes, build inalterado (116 módulos).
-- Golden fixture executada contra o runtime pela primeira vez; testes de não mutação, NaN/Infinity, `-0`, `q/-q`, AABB sob rotação e bounds acima do limite de entrada aprovados.
-- Não executado: renderer/Three.js para a primitiva, half-edge, Playwright/axe, GPU real e CI. Aceite do orquestrador pendente; MIX-003 não iniciado.
+## 2026-12-02 — revisão MIX-001 e liberação MIX-002
+- Revisão estática e lockfile do PR #1 concluídas; bootstrap aceito para avanço com ressalvas de CI e execução independente. Não foram executados build/testes nesta revisão (Node local 22 e DNS bloqueado).
+- ADR-001 aceito como baseline. Publicado contrato público da API matemática, task packet MIX-002 ready, relatório de findings e atualização de índices/roadmap. Nenhum código de motor alterado.
