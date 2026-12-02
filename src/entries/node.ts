@@ -1,14 +1,7 @@
-import { registerHooks } from "node:module";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-// Import attributes `with { type: "json" }`: exigência do Node ESM nativo (MIX-004
-// diferido, resolvido em MIX-008). Vite 8/vitest/tsc aceitam a sintaxe; o bundle
+// Hook JSON + composição de host compartilhados com o entry MCP (MIX-009); o bundle
 // browser nunca importa este entry (guarda mixer3d-reject-server-only-modules).
-import replayFixture from "../../docs/10-contracts/fixtures/foundation-replay.json" with { type: "json" };
-import documentFixture from "../../docs/10-contracts/fixtures/document-v1.json" with { type: "json" };
-import type { CliHostPorts } from "../automation/cli/run-cli.ts";
-import type { TrustedStorageConfig } from "../automation/cli/replay-fixture.ts";
-import type { ProjectStorage } from "../infrastructure/storage/project-storage.ts";
+import { registerJsonLoadHook } from "../automation/host/json-load-hook.ts";
+import { composeCliPorts } from "../automation/host/node-host-ports.ts";
 
 interface NodeRuntimeReport {
   readonly runtime: "node";
@@ -28,41 +21,6 @@ function collectRuntimeReport(): NodeRuntimeReport {
     hasDocument: "document" in globalThis,
     hasWebGl2Context: "WebGL2RenderingContext" in globalThis,
   };
-}
-
-/**
- * Os 3 contratos canônicos abaixo são importados por src/application SEM import
- * attributes (escopo congelado de MIX-004/007); o Node ESM nativo exige o atributo.
- * Este hook síncrono traduz SOMENTE essa whitelist (dado confiável do repo, validado
- * por JSON.parse) em módulo ES com default export — mesma tradução que Vite/vitest já
- * fazem. Qualquer outra URL (fora do repo, node_modules, require() CJS, .json
- * arbitrário) e imports COM atributo caem no loader nativo. Dados de fixture/envelope
- * nunca viram módulo: entram por stdin e são parseados como dados pelo CLI.
- */
-const CONTRACT_JSON_URLS: ReadonlySet<string> = new Set(
-  [
-    "../../docs/10-contracts/foundation-commands.json",
-    "../../docs/10-contracts/command-envelope.schema.json",
-    "../../src/application/commands/draft-2020-12-meta-schema.bundle.json",
-  ].map((relativePath) => new URL(relativePath, import.meta.url).href),
-);
-
-function registerJsonLoadHook(): void {
-  registerHooks({
-    load(url, context, nextLoad) {
-      // No require() CJS o hook também dispara com importAttributes undefined em
-      // runtime (o tipo @types/node declara o campo obrigatório). O cast alarga para
-      // o union real e o optional chain cobre o caminho CJS (review F01, sondado).
-      const importAttributes = context.importAttributes as
-        Record<string, string | undefined> | undefined;
-      if (CONTRACT_JSON_URLS.has(url) && importAttributes?.type !== "json") {
-        const text = readFileSync(fileURLToPath(url), "utf8");
-        JSON.parse(text);
-        return { format: "module", source: `export default ${text};`, shortCircuit: true };
-      }
-      return nextLoad(url, context);
-    },
-  });
 }
 
 type StdinRead =
@@ -88,31 +46,6 @@ async function readStdinWithinCap(cap: number): Promise<StdinRead> {
     chunks.push(buffer);
   }
   return { kind: "text", text: Buffer.concat(chunks).toString("utf8") };
-}
-
-/** Composição explícita do host Node: adapters concretos + config confiável do fixture. */
-async function composeCliPorts(): Promise<CliHostPorts> {
-  const { readTrustedHostConfig } = await import("../automation/cli/replay-fixture.ts");
-  const { createMemoryProjectStorage } =
-    await import("../infrastructure/storage/memory-project-storage.ts");
-  const { createNodeProjectStorage } =
-    await import("../infrastructure/storage/node-project-storage.ts");
-  const { createNodeSha256 } = await import("../infrastructure/storage/node-sha256.ts");
-  const createStorage = (config: TrustedStorageConfig): ProjectStorage =>
-    config.kind === "memory"
-      ? createMemoryProjectStorage()
-      : createNodeProjectStorage({
-          rootDirectory: config.rootDirectory,
-          grants: new Map(Object.entries(config.grants)),
-        });
-  return {
-    hash: createNodeSha256(),
-    createStorage,
-    trustedHost: readTrustedHostConfig(replayFixture.host),
-    goldens: Object.fromEntries(
-      documentFixture.validCases.map((testCase) => [testCase.identifier, testCase.canonicalJson]),
-    ),
-  };
 }
 
 async function runCliEntrypoint(argv: readonly string[]): Promise<void> {

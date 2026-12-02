@@ -7,7 +7,8 @@ export function isServerOnlyModule(moduleIdentifier: string): boolean {
   return (
     isBuiltin(moduleIdentifier) ||
     moduleIdentifier.startsWith("@modelcontextprotocol/") ||
-    normalizedIdentifier.endsWith("/src/entries/node.ts")
+    normalizedIdentifier.endsWith("/src/entries/node.ts") ||
+    normalizedIdentifier.endsWith("/src/entries/mcp.ts")
   );
 }
 
