@@ -8,7 +8,7 @@ Descriptor por ação: identifier, schemaVersion, title, description, kind comma
 ## Pipeline
 1. Parse envelope e validar shape/limites, sem execução.
 2. Resolver descriptor + version; rejeitar unknown. Autenticar sessão/target e capabilities antes de divulgar estado sensível.
-3. Validar arguments pelo input schema e invariantes semânticos; verificar documentIdentifier, expectedRevision e locks. Document mutation exige expectedRevision, exceto criação/abertura de documento; query pode solicitar revisão para leitura consistente.
+3. Validar arguments pelo input schema e invariantes semânticos; verificar documentIdentifier, expectedRevision e locks. Document mutation exige documentIdentifier e expectedRevision, exceto criação/abertura de documento sem documento anterior. Se create/open substituir um documento ativo, exigir confirmação do host para dirty e capturar identidade/revisão atual antes de staging; revalidar antes da troca, rejeitar conflito. Query pode solicitar revisão para leitura consistente. Save e tool.begin exigem target/revision; token de preview já carrega escopo.
 4. Em writer serializado, resolver snapshot atual, preflight; nunca esperar confirmação interativa segurando lock. Efeitos externos não participam de batch autoral.
 5. Operação pura retorna proposed change + diagnostics + value, ou erro. Validar candidato por domínio; se no-op, não altera revisão/history/redo. Se rejected/cancelled, nenhum efeito autoral.
 6. Commit atômico patch, incrementa revision, cria entrada history quando autoral comum; undo/redo manipulam stacks, não criam nova entrada. Invalida redo somente em nova mutação. Só depois emite ChangeSet; exceção de subscriber não desfaz commit.

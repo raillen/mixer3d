@@ -5,8 +5,9 @@ Toda funcionalidade semanticamente acionável precisa estar representada por com
 ## Registro canônico
 Um descriptor por ação: identifier estável (namespace.verb), version, title, description, synonyms, workspace, inputSchema, outputSchema, examples, availability(context), risk/capabilities, mutationScope (document/session/preferences/external/none), undoPolicy, previewPolicy, handler, testFixture. Schema JSON compatível com descoberta MCP; validação runtime (avaliar Zod/JSON Schema). Catálogo gerado do registro, não manutenção manual divergente. Erros tipados: INVALID_INPUT, NOT_AVAILABLE, NOT_FOUND, STALE_REVISION, LOCKED, UNSUPPORTED_TOPOLOGY, NEEDS_CONFIRMATION, PERMISSION_DENIED, CANCELLED, RESOURCE_LIMIT, INTERNAL_ERROR. ID e mensagem legível, localização e ações de reparação sugeridas.
 
+> Para implementação v0.1, a autoridade concreta é [dispatcher-and-transactions.md](../10-contracts/dispatcher-and-transactions.md), [foundation-commands.json](../10-contracts/foundation-commands.json) e [command-envelope.schema.json](../10-contracts/command-envelope.schema.json). O trecho abaixo é uma visão dos envelopes; schemas normativos propostos prevalecem.
+
 ```ts
-// Contrato proposto, não implementação
 interface CommandRequest {
     commandIdentifier: string;
     schemaVersion: number;
@@ -16,9 +17,10 @@ interface CommandRequest {
     arguments: unknown;
 }
 interface CommandResult {
-    requestIdentifier: string;
-    status: "applied" | "noChange" | "rejected" | "cancelled";
-    documentRevision: number;
+    requestIdentifier: string | null;
+    status: "ok" | "applied" | "noChange" | "rejected" | "cancelled";
+    documentRevision: number | null;
+    output?: unknown;
     changedIdentifiers: readonly string[];
     diagnostics: readonly Diagnostic[];
     historyEntryIdentifier?: string;

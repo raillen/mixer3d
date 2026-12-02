@@ -557,8 +557,7 @@
                 "type": "array",
                 "items": {
                   "type": "number",
-                  "minimum": -1000000,
-                  "maximum": 1000000
+                  "description": "Finite derived coordinate; may exceed the input translation/dimension limits after scaling."
                 },
                 "minItems": 3,
                 "maxItems": 3
@@ -567,8 +566,7 @@
                 "type": "array",
                 "items": {
                   "type": "number",
-                  "minimum": -1000000,
-                  "maximum": 1000000
+                  "description": "Finite derived coordinate; may exceed the input translation/dimension limits after scaling."
                 },
                 "minItems": 3,
                 "maxItems": 3
@@ -587,8 +585,7 @@
                 "type": "array",
                 "items": {
                   "type": "number",
-                  "minimum": -1000000,
-                  "maximum": 1000000
+                  "description": "Finite derived coordinate; may exceed the input translation/dimension limits after scaling."
                 },
                 "minItems": 3,
                 "maxItems": 3
@@ -597,8 +594,7 @@
                 "type": "array",
                 "items": {
                   "type": "number",
-                  "minimum": -1000000,
-                  "maximum": 1000000
+                  "description": "Finite derived coordinate; may exceed the input translation/dimension limits after scaling."
                 },
                 "minItems": 3,
                 "maxItems": 3

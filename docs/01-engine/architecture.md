@@ -1,5 +1,7 @@
 # Arquitetura e stack
 
+Para implementação, consultar [contratos detalhados de fronteiras](../10-contracts/module-boundaries.md) e [documento e matemática](../10-contracts/document-and-mathematics.md). Este capítulo apresenta a visão geral.
+
 Motor híbrido próprio, não engine de jogos. Three.js é renderer e adaptador de animação, não kernel editável. Bibliotecas resolvem algoritmos especializados; contratos canônicos próprios evitam lock-in.
 
 ```mermaid
