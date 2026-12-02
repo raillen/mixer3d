@@ -6,8 +6,9 @@ O usuário atua como proprietário do projeto e decide escopo, licença e mudan�
 - [DAG da fundação](foundation-tasks.md)
 - [Critérios de aceitação](foundation-acceptance.md)
 - [Template de pacote de tarefa](task-packet-template.md)
-- [Catálogo dos 14 pacotes de trabalho](tasks/README.md) — MIX-001 pronto; demais drafts condicionados a aceite
+- [Catálogo dos 14 pacotes de trabalho](tasks/README.md) — MIX-001 implementado, aguardando revisão; demais drafts condicionados a aceite
 - [Primeira tarefa pronta para delegar](tasks/MIX-001.md)
+- [ADR-001 — fundação técnica e versões](decisions/adr-001-technical-foundation.md)
 - [Auditoria e lacunas da documentação](documentation-backlog.md)
 
 O roadmap.md na raiz continua autoridade de status de produto. O DAG é decomposição de execução, não uma segunda tabela de versões. IDs de tarefas são estáveis. Atualizar roadmap/changelog após grandes entregas e registrar evidências no handoff. Nenhuma feature é verified apenas porque seu código existe.

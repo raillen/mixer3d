@@ -1,0 +1,7 @@
+agents/
+dist/
+docs/
+node_modules/
+package-lock.json
+skills/
+*.md

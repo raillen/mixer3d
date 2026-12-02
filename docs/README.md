@@ -26,6 +26,7 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Histórico | [Changelog](../changelog.md) |
 | Contratos | [Arquitetura e contratos implementáveis](10-contracts/README.md) |
 | Orquestração | [DAG, pacotes e protocolo](11-orchestration/README.md) |
+| Decisão | [ADR-001 — bootstrap técnico](11-orchestration/decisions/adr-001-technical-foundation.md) |
 | Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 

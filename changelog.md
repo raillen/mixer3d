@@ -35,3 +35,18 @@
 - Drafts MIX-002–014 com gates, context packs, write scope e dependências. MIX-001 continua a única tarefa pronta para delegação.
 ### Verification
 - Corpus geométrico validado por produto vetorial e pares de edges durante autoria. Nenhum teste de runtime/CI/SDK executado nesta etapa.
+
+## 2026-12-02 — bootstrap técnico (MIX-001)
+### Added
+- Scaffold TypeScript strict + Vite 8/Svelte 5 + Three.js 0.187/WebGL 2, com entradas separadas `src/entries/browser.ts` e `src/entries/node.ts`, lockfile npm e shell mínimo acessível sem features falsas.
+- Smoke browser que cria um `WebGLRenderer`, desenha um cubo estático e libera os recursos; entrada Node headless que reporta o runtime sem DOM/WebGL.
+- Guard de build que rejeita builtins Node, `@modelcontextprotocol/*` e `src/entries/node.ts` no bundle browser, com teste do predicado.
+- Configs `tsconfig.base/browser/node`, ESLint 10 + typescript-eslint (regras type-aware `strictTypeChecked`/`stylisticTypeChecked`) + eslint-plugin-svelte, Prettier 3, Vitest 5 e [ADR-001](docs/11-orchestration/decisions/adr-001-technical-foundation.md).
+- Dependências diretas fixadas: Svelte 5.59.2, Three.js 0.187.0, Vite 8.4.1, TypeScript 6.0.3, Vitest 5.1.2, ESLint 10.16.0, Prettier 3.10.1; Node `>=24` (testado em 24.23.0 e 26.13.0) e npm 11.20.0.
+### Changed
+- README, arquitetura/stack, índices de documentação, backlog e roadmap refletem o bootstrap real; v0.1 passa a in-progress, sem aceite e sem declarar features de edição.
+### Verification
+- `npm ci` exit 0 (178 pacotes) e `npm run check` exit 0: `svelte-check` 0 erros/0 warnings, ESLint 0 warnings, Prettier check, 2 arquivos/3 testes, build com 116 módulos.
+- `node src/entries/node.ts` exit 0 sem DOM/WebGL; Chrome 156 headless (SwiftShader) renderizou WebGL 2 e o DOM confirmou `Three.js r187`; screenshot em [evidence](docs/11-orchestration/evidence/mix-001-browser-smoke.png); `npm audit` 0 vulnerabilidades.
+- Build emite aviso de chunk >500 kB (568,46 kB JS; 146,57 kB gzip) por causa do renderer Three.js; nenhuma meta de performance foi fixada.
+- Não executado: GPU/hardware real, Playwright/axe e SDK MCP. CI não publicado nem executado: o token disponível não tem escopo `workflow` e o GitHub rejeita `.github/workflows/`; a definição pretendida está preservada no ADR-001. Aceite do orquestrador pendente; MIX-002 não iniciado.
