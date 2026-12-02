@@ -746,3 +746,202 @@ describe("registry MIX-007 e entrada assíncrona", () => {
     expect(harness.dispatcher.readState().savedCheckpoint).toBeNull();
   });
 });
+
+/**
+ * Regressões P2-F01 (dirty CONTENT-based, não revision): undo/redo e change-then-revert
+ * voltam ao conteúdo salvo numa revision DIFERENTE → dirty deve ser false. Contrato:
+ * document-and-mathematics.md:20 + foundation-semantics.md:6. Verificado via dispatch real
+ * + readState + project.getSummary (propagação ao host/UI).
+ */
+function transformTo(
+  documentIdentifier: string,
+  objectIdentifier: string,
+  expectedRevision: number,
+  translation: readonly number[],
+  requestIdentifier: string,
+): unknown {
+  return {
+    commandIdentifier: "object.transform",
+    schemaVersion: 1,
+    requestIdentifier,
+    documentIdentifier,
+    expectedRevision,
+    arguments: {
+      objectIdentifier,
+      transform: { translation, rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
+    },
+  };
+}
+
+function historyCommand(
+  commandIdentifier: "history.undo" | "history.redo",
+  documentIdentifier: string,
+  expectedRevision: number,
+  requestIdentifier: string,
+): unknown {
+  return {
+    commandIdentifier,
+    schemaVersion: 1,
+    requestIdentifier,
+    documentIdentifier,
+    expectedRevision,
+    arguments: {},
+  };
+}
+
+function summaryRequest(requestIdentifier: string): unknown {
+  return {
+    commandIdentifier: "project.getSummary",
+    schemaVersion: 1,
+    requestIdentifier,
+    arguments: {},
+  };
+}
+
+describe("P2-F01: dirty segue o conteúdo vs checkpoint, não a revision", () => {
+  it("A1/A6: create→cube→save→transform→undo de volta ao conteúdo salvo → dirty false + getSummary false", async () => {
+    const harness = createStorageHarness();
+    const { documentIdentifier, objectIdentifier } = seedCube(harness);
+    await harness.dispatcher.dispatchAsync("owner", saveRequest(documentIdentifier, 1));
+    expect(harness.dispatcher.readState().documentDirty).toBe(false);
+    harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "away"),
+    );
+    expect(harness.dispatcher.readState().documentDirty).toBe(true);
+    const undo = harness.dispatcher.dispatch(
+      "owner",
+      historyCommand("history.undo", documentIdentifier, 2, "undo-back"),
+    );
+    expect(undo.status).toBe("applied");
+    expect(undo.documentRevision).toBe(3);
+    const state = harness.dispatcher.readState();
+    // conteúdo byte-idêntico ao checkpoint salvo, mas revision 3 ≠ 1.
+    expect(state.document?.revision).toBe(3);
+    expect(state.savedCheckpoint?.revision).toBe(1);
+    expect(state.documentDirty).toBe(false);
+    // Prova de identidade de conteúdo (equivalente ao probe A do reviewer): canonical igual
+    // ao golden salvo E sha256 dos bytes reais igual ao digest do checkpoint — dirty false.
+    const document = state.document;
+    expect(document).not.toBeNull();
+    if (document !== null) {
+      const currentCanonical = canonicalJson(document.document);
+      expect(currentCanonical).toBe(canonicalJson(fixtureSnapshot("cube", 1).document));
+      expect(hash.sha256(encoder.encode(currentCanonical))).toBe(state.savedCheckpoint?.digest);
+    }
+    const summary = harness.dispatcher.dispatch("owner", summaryRequest("summary-clean"));
+    expect(summary.status).toBe("ok");
+    expect(summary.output?.dirty).toBe(false);
+  });
+
+  it("A2: transform-away-and-transform-back ao TRS salvo → dirty false", async () => {
+    const harness = createStorageHarness();
+    const { documentIdentifier, objectIdentifier } = seedCube(harness);
+    await harness.dispatcher.dispatchAsync("owner", saveRequest(documentIdentifier, 1));
+    harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "away"),
+    );
+    expect(harness.dispatcher.readState().documentDirty).toBe(true);
+    const back = harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 2, [0, 0, 0], "back"),
+    );
+    expect(back.status).toBe("applied");
+    expect(back.documentRevision).toBe(3);
+    expect(harness.dispatcher.readState().documentDirty).toBe(false);
+  });
+
+  it("A3: open→transform→undo de volta ao conteúdo carregado → dirty false", async () => {
+    const harness = createStorageHarness();
+    await harness.storage.write("fixture-file", cubeArchive(1));
+    const open = await harness.dispatcher.dispatchAsync("owner", openRequest(undefined, undefined));
+    expect(open.status).toBe("applied");
+    expect(harness.dispatcher.readState().documentDirty).toBe(false);
+    const documentIdentifier = requireString(open.output?.documentIdentifier);
+    const objectIdentifier = requireString(
+      harness.dispatcher.readState().document?.document.objects[0]?.identifier,
+    );
+    harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "away"),
+    );
+    expect(harness.dispatcher.readState().documentDirty).toBe(true);
+    harness.dispatcher.dispatch(
+      "owner",
+      historyCommand("history.undo", documentIdentifier, 2, "undo-back"),
+    );
+    const state = harness.dispatcher.readState();
+    expect(state.document?.revision).toBe(3);
+    expect(state.documentDirty).toBe(false);
+  });
+
+  it("A4: transform+undo durante o I/O de save (conteúdo líquido igual ao snapshot) → dirty false", async () => {
+    const { storage, hooks } = hookedStorage(createMemoryProjectStorage());
+    const harness = createStorageHarness({ storage });
+    const { documentIdentifier, objectIdentifier } = seedCube(harness);
+    hooks.onWrite = () => {
+      harness.dispatcher.dispatch(
+        "owner",
+        transformTo(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "during-io-away"),
+      );
+      harness.dispatcher.dispatch(
+        "owner",
+        historyCommand("history.undo", documentIdentifier, 2, "during-io-back"),
+      );
+    };
+    const save = await harness.dispatcher.dispatchAsync(
+      "owner",
+      saveRequest(documentIdentifier, 1),
+    );
+    expect(save.status).toBe("applied");
+    expect(save.output?.savedRevision).toBe(1);
+    const state = harness.dispatcher.readState();
+    expect(state.document?.revision).toBe(3);
+    expect(state.savedCheckpoint?.revision).toBe(1);
+    expect(state.documentDirty).toBe(false);
+  });
+
+  it("A5: redo após undo-back ao conteúdo salvo → dirty true de novo", async () => {
+    const harness = createStorageHarness();
+    const { documentIdentifier, objectIdentifier } = seedCube(harness);
+    await harness.dispatcher.dispatchAsync("owner", saveRequest(documentIdentifier, 1));
+    harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 1, [2, 0, 0], "away"),
+    );
+    harness.dispatcher.dispatch(
+      "owner",
+      historyCommand("history.undo", documentIdentifier, 2, "undo-back"),
+    );
+    expect(harness.dispatcher.readState().documentDirty).toBe(false);
+    const redo = harness.dispatcher.dispatch(
+      "owner",
+      historyCommand("history.redo", documentIdentifier, 3, "redo-away"),
+    );
+    expect(redo.status).toBe("applied");
+    expect(redo.documentRevision).toBe(4);
+    const state = harness.dispatcher.readState();
+    expect(state.documentDirty).toBe(true);
+    const summary = harness.dispatcher.dispatch("owner", summaryRequest("summary-dirty"));
+    expect(summary.output?.dirty).toBe(true);
+  });
+
+  it("save com conteúdo já igual ao checkpoint mantém dirty false; edição posterior marca true", async () => {
+    const harness = createStorageHarness();
+    const { documentIdentifier, objectIdentifier } = seedCube(harness);
+    await harness.dispatcher.dispatchAsync("owner", saveRequest(documentIdentifier, 1));
+    // re-save do mesmo conteúdo (revision igual) → dirty false.
+    const again = await harness.dispatcher.dispatchAsync(
+      "owner",
+      saveRequest(documentIdentifier, 1, "fixture-file", "save-again"),
+    );
+    expect(again.status).toBe("applied");
+    expect(harness.dispatcher.readState().documentDirty).toBe(false);
+    harness.dispatcher.dispatch(
+      "owner",
+      transformTo(documentIdentifier, objectIdentifier, 1, [5, 0, 0], "edit"),
+    );
+    expect(harness.dispatcher.readState().documentDirty).toBe(true);
+  });
+});

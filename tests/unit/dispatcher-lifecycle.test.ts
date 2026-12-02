@@ -15,6 +15,8 @@ import {
 import type { ChangeSet } from "../../src/application/events/change-set.ts";
 import { findDescriptor, fixtureSnapshot } from "../contracts/contract-test-helpers.ts";
 import { makeIdentifierGenerator } from "../integration/dispatcher-harness.ts";
+import { createNodeSha256 } from "../../src/infrastructure/storage/node-sha256.ts";
+import { canonicalJson } from "../../src/engine/document/canonical-json.ts";
 
 /**
  * Testes unitários da extensão de lifecycle do dispatcher (MIX-007 fase 2): mapeamento
@@ -33,6 +35,8 @@ const OWNER_CAPABILITIES = [
   "filesystem.writeGranted",
   "session.control",
 ];
+
+const hash = createNodeSha256();
 
 function stubRegistry(saveOutcome: MutationOutcome, openOutcome: MutationOutcome): CommandRegistry {
   const registry = createCommandRegistry();
@@ -67,6 +71,8 @@ function makeDispatcher(registry: CommandRegistry): {
     subscribers: [(event) => events.push(event)],
     // open substitui documento dirty do create; host confirma explicitamente no teste.
     confirmDirtyReplacement: () => true,
+    // P2-F01: dirty content-based exige o hash injetado quando há checkpoint.
+    hash,
   });
   return { dispatcher, events };
 }
@@ -105,18 +111,25 @@ function openRequest(): unknown {
 const cubeDocument = fixtureSnapshot("cube", 1).document;
 const digestA = "a".repeat(64);
 const digestB = "b".repeat(64);
+// Digest real do documento vazio criado por createRequest (identifier document-001,
+// name "Foundation cube", units meters) — igual ao fixture "empty"; usado para o
+// checkpoint confirmed casar com o conteúdo corrente e dirty=false (P2-F01).
+const emptyDigest = hash.sha256(
+  new TextEncoder().encode(canonicalJson(fixtureSnapshot("empty", 0).document)),
+);
 
 function checkpointOutcome(
   savedRevision: number,
   durability: "confirmed" | "downloadInitiated",
+  digest: string = digestA,
 ): MutationOutcome {
   return {
     success: true,
     kind: "checkpoint",
     savedRevision,
-    contentDigest: digestA,
+    contentDigest: digest,
     durability,
-    output: { savedRevision, contentDigest: digestA, durability },
+    output: { savedRevision, contentDigest: digest, durability },
     diagnostics: [],
   };
 }
@@ -193,7 +206,7 @@ describe("extensão lifecycle: open carrega revision salva/dirty/checkpoint", ()
 describe("extensão checkpoint: save registra sem substituir documento", () => {
   it("checkpoint confirmed → savedCheckpoint registrado, dirty false, revision inalterada, evento saved sem avanço", () => {
     const { dispatcher, events } = makeDispatcher(
-      stubRegistry(checkpointOutcome(0, "confirmed"), openOutcome(5)),
+      stubRegistry(checkpointOutcome(0, "confirmed", emptyDigest), openOutcome(5)),
     );
     dispatcher.dispatch("owner", createRequest());
     const response = dispatcher.dispatch("owner", saveRequest(0));
@@ -205,7 +218,7 @@ describe("extensão checkpoint: save registra sem substituir documento", () => {
     expect(state.savedCheckpoint).toEqual({
       documentIdentifier: "document-001",
       revision: 0,
-      digest: digestA,
+      digest: emptyDigest,
     });
     expect(state.generation).toBe(1);
     expect(state.history.undoStack).toHaveLength(0);

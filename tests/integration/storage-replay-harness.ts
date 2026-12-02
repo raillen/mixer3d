@@ -49,6 +49,8 @@ export function createStorageHarness(options: StorageHarnessOptions = {}): Stora
     ),
     reportError: (diagnostic) => errors.push(diagnostic),
     subscribers: [(event) => events.push(event), ...(options.subscribers ?? [])],
+    // P2-F01: o mesmo hash do registry alimenta o dirty content-based do dispatcher.
+    hash,
     ...(options.confirmDirtyReplacement !== undefined
       ? { confirmDirtyReplacement: options.confirmDirtyReplacement }
       : {}),

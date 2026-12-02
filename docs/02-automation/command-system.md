@@ -335,13 +335,14 @@ Fluxo save: envelope → preflight (cap/shape/descriptor/auth/dedup/input/target
 
 ### Entrada assíncrona e writer serializado
 
-`dispatch` permanece síncrono para os 16 comandos sem I/O (MIX-005/006 byte-idênticos). `dispatchAsync(client, request): Promise<CommandResponse>` executa o **mesmo pipeline** (preflight/commit compartilhados), aguardando handlers de I/O externo. O target (identidade+revision+geração) é capturado **antes** do await; nenhum lock é segurado através do I/O ou da confirmação do host. Se o documento muda durante o I/O, o commit revalida e rejeita (`CONFLICT` para substituição; save com revision avançada registra a revision salva e mantém dirty). Comandos com `requiresAsyncDispatch` rejeitam pela entrada síncrona **sem executar o handler** (nenhum efeito colateral vazado).
+`dispatch` permanece síncrono para os 16 comandos sem I/O (MIX-005/006 byte-idênticos). `dispatchAsync(client, request): Promise<CommandResponse>` executa o **mesmo pipeline** (preflight/commit compartilhados), aguardando handlers de I/O externo. O target (identidade+revision+geração) é capturado **antes** do await; nenhum lock é segurado através do I/O ou da confirmação do host. Se o documento muda durante o I/O, o commit revalida e rejeita (`CONFLICT` para substituição; save registra a revision salva e o dirty segue o conteúdo corrente vs o digest salvo). Comandos com `requiresAsyncDispatch` rejeitam pela entrada síncrona **sem executar o handler** (nenhum efeito colateral vazado). O host que compõe `createFoundationStorageRegistry(storage, hash)` injeta o **mesmo `Sha256Port`** em `DispatcherDependencies.hash` para o dirty content-based.
 
 ### Lifecycle, dirty e checkpoint
 
 - `project.create`: revision 0, dirty true, `savedCheckpoint` null (comportamento MIX-005 preservado).
 - `project.open`: carrega a revision salva do arquivo, dirty false (checkpoint estabelecido), respeita o `documentIdentifier` do arquivo, nova `documentSessionIdentifier`, history/selection/tokens reset. Open do mesmo documento mantém ID/revision salva + nova session/history vazio.
-- `project.save`: **não** muda a revision autoral nem cria entrada de Undo; registra `savedCheckpoint {documentIdentifier, revision, digest}`. Dirty é a comparação do conteúdo corrente com o digest salvo: dentro da mesma geração a revision identifica o conteúdo univocamente, logo revision corrente == salva ⟺ digest igual → dirty false; revision avançou no I/O → dirty permanece true.
+- `project.save`: **não** muda a revision autoral nem cria entrada de Undo; registra `savedCheckpoint {documentIdentifier, revision, digest}`.
+- **Dirty é content-based (P2-F01):** `dirty = savedCheckpoint === null ? true : sha256(canonicalJson(document)) !== savedCheckpoint.digest` — comparação do CONTEÚDO autoral corrente com o digest do checkpoint, **não da revision** (document-and-mathematics.md / foundation-semantics.md). Undo/redo ou change-then-revert podem voltar ao conteúdo salvo numa revision DIFERENTE → dirty **false**. Aplicado em `commitAuthoring`, `commitHistory` e `commitCheckpoint` (save compara com o digest recém-salvo). Sem checkpoint → dirty true. O hash é o `Sha256Port` injetado pelo host; sem hash não há como verificar conteúdo → conservadoramente dirty true (nunca declara limpo sem comparar). Custo: um SHA-256 sobre o canonical JSON por commit autoral/history quando há checkpoint — O(tamanho do documento), aceitável nos caps v0.1 (≤16 MiB).
 - `downloadInitiated` ≠ `confirmed`: write sem confirmação de gravação (adapter browser futuro) não registra checkpoint, não limpa dirty e não emite `saved`. Memory (`volatile`) e Node (`persistent`) confirmam a gravação → `confirmed`.
 - Eventos: `documentOpened` após substituição (open) e `saved` (save confirmed) não avançam revision (`previousRevision == documentRevision`).
 
@@ -354,11 +355,13 @@ import { createMemoryProjectStorage } from "./src/infrastructure/storage/memory-
 import { createNodeSha256 } from "./src/infrastructure/storage/node-sha256.ts";
 
 const storage = createMemoryProjectStorage(); // ou createNodeProjectStorage({rootDirectory, grants})
+const hash = createNodeSha256(); // o MESMO hash vai para o registry e para o dispatcher (dirty content-based)
 const dispatcher = createCommandDispatcher({
-  registry: createFoundationStorageRegistry(storage, createNodeSha256()),
+  registry: createFoundationStorageRegistry(storage, hash),
   clients: new Map([["owner", ["project.create", "project.save", "project.open", "document.read", "document.write", "filesystem.readGranted", "filesystem.writeGranted", "session.control"]]]),
   createIdentifier: (category) => `${category}-${counter++}`,
   reportError: (diagnostic) => log(diagnostic),
+  hash, // P2-F01: dirty compara sha256(canonicalJson(document)) com savedCheckpoint.digest
   // confirmDirtyReplacement: decisão do host para substituir documento dirty (default recusar)
 });
 
@@ -396,12 +399,14 @@ const opened = await dispatcher.dispatchAsync("owner", {
 - Save memory adapter confirma bytes armazenados (`volatile`); não prova atomicidade no browser/Node real. Node adapter: rename atômico POSIX same-filesystem, sem fsync de diretório (limitações declaradas na fase 1).
 - Autosave/recovery OPFS, multiple tabs, migrations e browser file adapter permanecem no roadmap (MIX-010+); não implementados nem fingidos.
 - `command-dispatcher.ts` > 300 linhas: coesão do pipeline justificada (preflight/commits isolados em helpers); revisão registrada.
+- **Dedup in-flight (P2-F02, débito aceitável v0.1):** o `cache.store` do dedup ocorre só no commit; dois `dispatchAsync` concorrentes com o mesmo requestIdentifier+payload ambos passam o preflight e ambos executam o I/O. Saves idênticos concorrentes → ambos applied, write executado duas vezes com bytes idênticos do mesmo snapshot capturado (last-wins inócuo, checkpoint consistente); opens idênticos concorrentes → o primeiro applied, o segundo `CONFLICT` pela revalidação de geração (geração avança uma vez, único `documentOpened`, sem troca dupla). Retries **sequenciais** são deduplicados (cache hit, sem novo I/O). As cláusulas de dedup do contrato alvo retries; concorrência in-flight não é explicitamente coberta. Para single-user local-first v0.1 com retries sequenciais é aceitável (sem corrupção/troca dupla); coalescing in-flight fica como hardening futuro.
 
 ### Testes e evidência (MIX-007 fase 2)
 
-- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **448 testes preservados byte-idênticos + 37 novos = 485** (33→37 arquivos de teste). Novos: replay completo 4 + save/open como comando 27 + extensão de lifecycle 5 + F01 streaming 1. Bundle 568,46/146,57 kB (delta 0; application/storage fora do grafo do entry browser).
+- `npm run check` → exit 0 (typecheck + lint + format:check + testes + build). **448 testes preservados byte-idênticos + 43 novos = 491** (33→37 arquivos de teste). Novos: replay completo 4 + save/open como comando 33 (inclui 6 regressões P2-F01 de dirty content-based) + extensão de lifecycle 5 + F01 streaming 1. Bundle 568,46/146,57 kB (delta 0; application/storage fora do grafo do entry browser).
 - Cobertura nova: replay completo determinístico de 23 steps **sem overrides** (`foundation-replay-full.test.ts`; save/open incluídos → validate/summary revision 5 + dirty false conferem com o fixture); F-13 (digest igual save/open, revision salva, nova session/history reset); F-12 completo (eventos autorais/lifecycle/sessão + `saved` + `documentOpened` sem avanço de revision); save/open como comando (`save-open-commands.test.ts`: positivos, stale/wrong/missing target, permissões, dirty confirmation cancel/accept, stale during I/O save/open, documento substituído durante I/O, `downloadInitiated ≠ confirmed`, IO failure preservando arquivo+documento, open do mesmo documento, arquivo hostil F-15 — checksum/future schema/traversal/duplicata/truncado/zip bomb — e Node adapter real same-filesystem); extensão de lifecycle isolada (`dispatcher-lifecycle.test.ts`); F01 semântica streaming fflate (`storage-streaming-limitation.test.ts`).
 - F-13/F-14/F-15 exercitados em nível de **COMANDO** (antes apenas codec/port na fase 1). Replay completo agora executado; subsets de 13/21 steps de MIX-005/006 permanecem byte-idênticos.
+- **P2-F01 (rodada corretiva):** regressões de dirty content-based — create→cube→save→transform→undo de volta ao conteúdo salvo → dirty false + `project.getSummary` false; transform-away-and-back → false; open→transform→undo → false; transform+undo durante I/O de save → false; redo após undo-back → true de novo; re-save do mesmo conteúdo → false. Verificado via dispatch real + readState + getSummary (`save-open-commands.test.ts`).
 
 ## Sessões de ferramenta
 begin → preflight → snapshot → update preview → diagnostics → commit/cancel. Fonte fixa evita drift; valores absolutos do gesto, não acumular erro. Preview pode ser aproximada com qualidade declarada, commit valida resultado definitivo. Commit falha se revisão obsoleta ou transação expirada; Cancel nunca modifica documento. Entrada numérica, clique-mover-clique, mouse/pen, teclado e agentes usam a mesma operação. Preview token vinculado a sessão/cliente, alvo e revisão.

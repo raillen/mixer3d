@@ -15,9 +15,11 @@ import type {
   AsyncMutationHandler,
 } from "../commands/handlers/mutation-handler.ts";
 import type { QueryContext, QueryHandler, QueryOutcome } from "../queries/query-handler.ts";
-import type { DocumentSnapshot } from "../../engine/document/document-data.ts";
+import type { DocumentData, DocumentSnapshot } from "../../engine/document/document-data.ts";
+import { canonicalJson } from "../../engine/document/canonical-json.ts";
 import { validateDocumentData } from "../../engine/validation/validate-document-data.ts";
 import { isRecord } from "../../engine/mathematics/value-guards.ts";
+import type { Sha256Port } from "../../infrastructure/storage/sha256-port.ts";
 import {
   createEmptySession,
   sanitizeSelection,
@@ -88,6 +90,12 @@ export interface DispatcherDependencies {
   readonly dedupLimits?: DedupLimits;
   readonly requestByteCap?: number;
   readonly initialSession?: EditorSessionData;
+  /**
+   * Porta de hash para o dirty content-based (MIX-007 P2-F01): o host que compõe
+   * createFoundationStorageRegistry(storage, hash) injeta o MESMO hash aqui. Opcional:
+   * hosts sem save/open nunca estabelecem checkpoint, logo nunca precisam comparar conteúdo.
+   */
+  readonly hash?: Sha256Port;
 }
 
 /** Estado do writer serializado; Application é o único escritor. Inspeção autorizada do harness. */
@@ -169,6 +177,26 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
   };
 
   const currentRevision = (): number | null => state.document?.revision ?? null;
+
+  /**
+   * Dirty é a comparação do CONTEÚDO autoral corrente com o digest do checkpoint salvo
+   * (document-and-mathematics.md / foundation-semantics.md), NÃO da revision: undo/redo
+   * podem voltar ao conteúdo salvo numa revision diferente. Sem checkpoint → dirty true.
+   * `checkpointDigest` é o digest do checkpoint relevante (existente em authoring/history;
+   * o novo em save). Sem hash injetado não há como verificar conteúdo → conservadoramente
+   * dirty true (nunca declara limpo sem comparar); composição correta injeta o hash.
+   */
+  function contentDirty(document: DocumentData, checkpointDigest: string | undefined): boolean {
+    if (checkpointDigest === undefined) {
+      return true;
+    }
+    const hash = deps.hash;
+    if (hash === undefined) {
+      return true;
+    }
+    const bytes = new TextEncoder().encode(canonicalJson(document));
+    return hash.sha256(bytes) !== checkpointDigest;
+  }
 
   /**
    * Preflight síncrono (etapas 1–7 do pipeline): cap/parse/shape/descriptor/auth/dedup/
@@ -421,6 +449,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     const captured = captureTarget();
     let outcome: MutationOutcome;
     try {
+      // kind command discriminado pelo descriptor; handler null checado em prepare.
       outcome = (entry.binding.handler as MutationHandler)(context, env.arguments);
     } catch (error) {
       deps.reportError(diagnostic("INTERNAL_ERROR", `handler lançou exceção: ${errorText(error)}`));
@@ -439,6 +468,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     const captured = captureTarget();
     let outcome: MutationOutcome;
     try {
+      // kind command discriminado pelo descriptor; null checado em prepare, query tratada antes.
       outcome = await (entry.binding.handler as MutationHandler | AsyncMutationHandler)(
         context,
         env.arguments,
@@ -678,7 +708,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       ...state,
       document: { document: validated.value, revision: documentRevision },
       history: newHistory,
-      documentDirty: true,
+      documentDirty: contentDirty(validated.value, state.savedCheckpoint?.digest),
     };
     const affected = patchAffected(patch);
     emitChangeSet(
@@ -730,7 +760,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       ...state,
       document: { document: validated.value, revision: documentRevision },
       history,
-      documentDirty: true,
+      documentDirty: contentDirty(validated.value, state.savedCheckpoint?.digest),
     };
     const affected = patchAffected(patch);
     emitChangeSet(
@@ -916,12 +946,10 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       );
     }
     if (outcome.durability === "confirmed") {
-      // Dentro da mesma geração, revision identifica o conteúdo univocamente: revision igual
-      // à salva ⟺ digest corrente igual ao salvo; revision avançou no I/O → dirty permanece.
-      const dirty = snapshot.revision !== outcome.savedRevision;
       state = {
         ...state,
-        documentDirty: dirty,
+        // Dirty compara o conteúdo corrente com o digest do checkpoint recém-salvo.
+        documentDirty: contentDirty(snapshot.document, outcome.contentDigest),
         savedCheckpoint: {
           documentIdentifier: snapshot.document.identifier,
           revision: outcome.savedRevision,
