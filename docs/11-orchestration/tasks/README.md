@@ -1,11 +1,11 @@
 # Pacotes de trabalho v0.1
 
-[MIX-001](MIX-001.md) foi implementado e aguarda revisão do orquestrador; [MIX-002](MIX-002.md) continua bloqueado até o aceite. Os demais são drafts com escopo e gates antecipados, não execução autorizada. A cada aceite, o orquestrador revisa HEAD, código, ADRs e evidências, atualiza o pacote e fixa baseline antes da delegação.
+[MIX-001](MIX-001.md) e [MIX-002](MIX-002.md) foram implementados e aguardam revisão do orquestrador. **Desvio registrado:** MIX-002 foi liberado por autorização direta do proprietário em 2026-12-02, antes do aceite formal de MIX-001; ambos precisam de revisão e o aceite não está implícito. Os demais são drafts com escopo e gates antecipados, não execução autorizada.
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
 | [MIX-001](MIX-001.md) | Bootstrap | nenhuma | implemented / aguardando revisão |
-| [MIX-002](MIX-002.md) | Matemática e avaliação da primitiva cube | MIX-001 | draft / blocked |
+| [MIX-002](MIX-002.md) | Matemática e avaliação da primitiva cube | MIX-001 | implemented / aguardando revisão |
 | [MIX-003](MIX-003.md) | Documento, sessão e canonicalização | MIX-002 | draft / blocked |
 | [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | draft / blocked |
 | [MIX-005](MIX-005.md) | Writer serializado, patches e histórico | MIX-004 | draft / blocked |

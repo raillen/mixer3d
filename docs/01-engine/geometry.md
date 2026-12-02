@@ -19,3 +19,23 @@ validateInvariants não corrige. RepairExternalMesh com política strict/toleran
 
 ## Transformação
 Mundo/local/normal/view/custom; pivot persistente é origem local; centro de transformação é sessão; cursor 3D é referência separada. Freeze frame inicial durante gesto. Pai+filho e componentes compartilhados não recebem dupla transformação. Mudar origem preserva pose corrente quando viável; animações dependentes exigem aviso. Não confundir AABB world com tamanho físico.
+
+## Matemática e primitiva cube — implementado em MIX-002 (2026-12-02)
+
+Kernel puro e independente de Three.js, DOM, Node ou renderer. Não há IDs nesta camada; a receita `{ kind: "cube", dimensions }` descreve geometria e os identificadores autorais pertencem ao Document (MIX-003).
+
+| Módulo | API pública | Contrato |
+|---|---|---|
+| `engine/mathematics/vector3.ts` | `Vector3`, `COORDINATE_LIMIT`, `validateVector3`, `validatePositiveVector3`, `normalizeNegativeZero` | tupla `[x,y,z]` finita, magnitude ≤ 1e6; dimensão/escala estritamente > 0; `-0` normalizado em saídas |
+| `engine/mathematics/quaternion.ts` | `Quaternion`, `QUATERNION_UNIT_TOLERANCE`, `quaternionNorm`, `validateQuaternion`, `rotateVectorByQuaternion` | `[x,y,z,w]`, `\|norma−1\| ≤ 1e-6`; `q` e `−q` são a mesma rotação; normalização local, fonte intacta |
+| `engine/mathematics/bounds.ts` | `Bounds`, `boundsCorners` | AABB `minimum`/`maximum` com oito cantos; sem limite de entrada nos valores derivados |
+| `engine/mathematics/transform.ts` | `ObjectTransform`, `validateObjectTransform`, `transformPoint`, `transformBounds` | TRS local `T × R × S`; bounds world por transformação dos oito cantos e reencapsulamento |
+| `engine/mathematics/validation-result.ts` | `ValidationResult`, `ValidationDiagnostic`, `valid`, `invalid` | erros tipados `INVALID_INPUT` com `path`; validação não repara nem lança em entrada externa |
+| `engine/mathematics/value-guards.ts` | `isRecord`, `isNumberTuple` | guardas de forma para dados `unknown` na fronteira |
+| `engine/geometry/cube.ts` | `CubeRecipe`, `CubeEvaluation`, `CubeFace`, `CubeTopology`, `validateCubeRecipe`, `evaluateCube` | cubo centrado na origem, extremos `±dimensions/2`, 8 vértices, 12 arestas, 6 quads, 12 triângulos, normais planas outward |
+
+Convenções verificadas por teste: handedness right-handed, rotação em radianos, winding CCW visto de fora, triangulação de cada quad como `(a,b,c)` e `(a,c,d)`, arestas derivadas dos loops (ordem lexicográfica) e quaternion normalizado apenas para avaliação. Precisão é IEEE754 double; `Float32` só na GPU. Não há arredondamento de UI no kernel.
+
+Validação rejeita, com `code: "INVALID_INPUT"`: tuplas de tamanho errado ou com componentes não numéricas, NaN/Infinity, coordenadas e dimensões acima de 1e6, dimensão/escala ≤ 0 (incluindo `-0`), quaternion não unitário e `kind` desconhecido. Bounds derivados podem exceder 1e6 após escala; não são truncados. Entradas são somente leitura e nenhuma função muta o argumento.
+
+Testes executados em `tests/unit/`: `mathematics.test.ts` (validação, rotação, ordem T×R×S, AABB e não mutação), `cube.test.ts` (topologia 8/12/6/12, CCW, malha fechada, índices) e `cube-fixture.test.ts` (golden fixture com tolerância `abs 1e-9 + rel 1e-9`, transformações e casos inválidos). Cobertura de runtime: `npm run check` exit 0 com 54 testes. A topologia half-edge, duplicação de vértices por corner para render e o adaptador Three.js continuam fora desta entrega.

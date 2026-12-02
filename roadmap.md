@@ -55,3 +55,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Evidência local: `npm ci` exit 0 (178 pacotes); `npm run check` exit 0 (`svelte-check` 0/0, 3 testes, build 116 módulos); `node src/entries/node.ts` exit 0 sem DOM/WebGL; Chrome 156 headless (SwiftShader) renderizou o cubo WebGL 2; `npm audit` 0 vulnerabilidades. Screenshot em [evidence](docs/11-orchestration/evidence/mix-001-browser-smoke.png).
 - Pendências: aceite do orquestrador; licença do código próprio; validação em GPU/hardware real; SDK MCP em MIX-009; CI não publicado (token sem escopo `workflow`) nem executado em runner; aviso de chunk Three.js (568,46 kB) sem meta de performance.
 - Próximo: revisão do orquestrador. MIX-002 não foi iniciado.
+
+## Matemática e primitiva cube — 2026-12-02 (MIX-002)
+- Status: implemented (código e evidências entregues; aceite do orquestrador pendente). v0.1 continua in-progress. Executado por autorização direta do proprietário antes do aceite formal de MIX-001; ambos aguardam revisão.
+- Entregue: `engine/mathematics` (Vector3, Quaternion, Bounds, ObjectTransform, validação tipada e normalização de `-0`) e `engine/geometry/cube.ts` (receita, validação e avaliação com 8 vértices, 12 arestas, 6 faces, 12 triângulos, normais planas outward, winding CCW, bounds local e world via `T × R × S`), sem Three.js, DOM ou IDs.
+- Evidência local: `npm run check` exit 0 com 54 testes, incluindo golden fixture (`docs/10-contracts/fixtures/cube-mathematics.json`) com tolerância `1e-9 + 1e-9` e os quatro casos inválidos; sem mutação de entradas.
+- Pendências: revisão/aceite de MIX-001 e MIX-002; identidade, sessão e canonicalização (MIX-003); representação half-edge e adaptador de render continuam fora do escopo.
+- Próximo: revisão do orquestrador. MIX-003 não foi iniciado.

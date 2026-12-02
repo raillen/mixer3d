@@ -2,7 +2,7 @@
 
 Estúdio 3D web, local-first, de modelagem, texturização e animação de assets para jogos. Inspirado na filosofia de edição assistida do Petunia3D e na experiência procedural do CraftSuite.
 
-**Estado:** bootstrap técnico da fundação entregue em MIX-001 (build browser Vite/Svelte + Three.js/WebGL 2, entrada Node headless, TypeScript strict, lint, testes e lockfile). Nenhuma funcionalidade de edição existe ainda: Document, dispatcher, comandos, CLI, MCP e persistência não foram implementados. O aceite do orquestrador está pendente e v0.1 continua in-progress.
+**Estado:** fundação em andamento. MIX-001 entregou o bootstrap (build browser Vite/Svelte + Three.js/WebGL 2, entrada Node headless, TypeScript strict, lint, testes e lockfile); MIX-002 entregou o kernel matemático puro e a avaliação da primitiva cube (validação de vetor/quaternion/TRS, `T × R × S`, bounds local/world, 8/12/6/12 e golden fixture). Nenhuma funcionalidade de edição existe ainda: Document, dispatcher, comandos, CLI, MCP e persistência não foram implementados. O aceite do orquestrador está pendente e v0.1 continua in-progress.
 
 ## Requisitos e comandos
 

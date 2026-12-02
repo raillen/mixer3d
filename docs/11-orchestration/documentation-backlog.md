@@ -7,7 +7,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Filosofia/escopo e clean code | definido | fiscalização automatizada real | P0 MIX-001 |
 | Arquitetura geral | definido | guard de bundle browser implementado em MIX-001; teste de grafo completo entre domínios pendente | P0 MIX-001 |
 | Stack/versões/licenças | parcial | versões, pin/lockfile e ADR entregues em MIX-001; licença do projeto, validação em GPU real e TS 7+ pendentes | P0 MIX-001 |
-| Matemática/identidade/Document | definido v0.1 | schema e golden fixtures publicados; executar testes de limites e digest | P0 MIX-002/003 |
+| Matemática/identidade/Document | definido v0.1 | matemática e cube executados em MIX-002; identidade, sessão, digest e canonicalização pendentes em MIX-003 | P0 MIX-002/003 |
 | Representação half-edge | parcial | benchmark e decisão, invariantes/fixtures físicas | P0 MIX-012; v0.4 |
 | Dispatcher/erros/revisões | definido v0.1 | schemas + runtime, validar exemplos | P0 MIX-004/005 |
 | Undo/Redo/eventos | definido v0.1 | 23 passos do replay especificados; patch tests, bytes reais, topology/paint futuro | P0 MIX-005 |

@@ -6,7 +6,14 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src/entries/node.ts", "tests/**/*.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src/engine/**/*.ts",
+    "src/entries/node.ts",
+    "tests/**/*.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }
