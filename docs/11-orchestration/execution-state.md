@@ -19,14 +19,22 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 | ID | Estado | Branch | Baseline | Responsável |
 |---|---|---|---|---|
 | MIX-002 review | completed — APPROVED | main (read-only) | `1df4a4a..a851268` | reviewer-mix002 (qwen4-max xhigh); relatório em reviews/MIX-002.md |
-| MIX-003 | in-progress | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 (qwen4-max high) |
+| MIX-003 | implemented — aguardando revisão independente | `task/mix-003-document` | `ad6d0dc` | implementer-mix003 concluído: commit `97eebe2`, npm run check exit 0, 89 testes (52 preservados + 37 novos) |
+| MIX-003 review | in-progress | worktree mix003 (read-only) | `ad6d0dc..97eebe2` | reviewer-mix003 (qwen4-max xhigh) |
 | MIX-012 | in-progress | `task/mix-012-half-edge-spike` | `ad6d0dc` | implementer-mix012 (qwen4-max high) |
-| MIX-004 prep | in-progress | main (read-only) | — | architect-mix004 (qwen4-max xhigh): ADR-003 validador JSON Schema + lacunas do pacote |
+| MIX-004 prep | completed — ADR-003 accepted | main (read-only) | — | architect-mix004 (qwen4-max xhigh); ADR-003 + resoluções G1–G12 persistidas |
+| MIX-015 | in-progress | `task/mix-015-mathematics-cleanup` | main HEAD de liberação (este commit) | implementer-mix015 (qwen4-max high): cleanup LOW R2-F01/R2-F02 |
 
 ## Worktrees
 - `/home/raillen/Documentos/Projetos/mixer3d-mix003` — MIX-003.
 - `/home/raillen/Documentos/Projetos/mixer3d-mix012` — MIX-012.
+- `/home/raillen/Documentos/Projetos/mixer3d-mix015` — MIX-015.
 - Checkout principal: `/home/raillen/Documentos/Projetos/mixer3d` (main; docs de orquestração e revisões).
+
+## Interpretações MIX-003 ratificadas pelo orquestrador (2026-12-02)
+- `dirty=true` sem checkpoint é semântica derivada documentada; `DocumentSnapshot` mantém shape `{document, revision}` (D4). Cálculo de dirty por digest pertence à camada application/storage (MIX-005/007).
+- `sanitizeSelection` mantém `activeElementIdentifier` quando o objeto existe, mesmo fora da seleção; a regra "active ∈ selection" será imposta pelo comando `selection.set` em MIX-006. Sem dedup na sanitize (unicidade é do comando em MIX-006).
+- `document-structure.ts` com 303 linhas (>300): justificativa de coesão aceita provisoriamente, sujeita à avaliação do reviewer independente.
 
 ## Dependências e próximas tarefas
 - MIX-004 (registry) depende de MIX-003 aceito; MIX-005 depende de 004; MIX-006/007 dependem de 005 (paralelizáveis); MIX-008 depende de 006+007; MIX-009 de 008; MIX-010 de 006+007; MIX-011 de 009+010; MIX-013 de 009+010; MIX-014 de 011+012+013.
@@ -43,8 +51,8 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - DeepSeek V4.1 Flash indisponível como provider (desvio registrado, não bloqueante).
 
 ## Decisões pendentes
-- ADR-003 (validador JSON Schema Draft 2020-12 para MIX-004): em preparação pelo architect-mix004; nenhuma dependência aprovada ainda.
-- MIX-005: limites de history (hipótese 64 MiB) e cache de dedup precisam de decisão documentada na liberação do pacote.
+- ADR-003 **aceito** (2026-12-02): `@cfworker/json-schema@4.1.7` aprovado para MIX-004; instalação somente na execução, após aceite de MIX-003. Envelope schema corrigido (G9: `$ref` diagnostic + `required:["status"]` no if).
+- MIX-005: limites de history/dedup com defaults propostos em ADR-003; fixar em ADR próprio na liberação do pacote.
 
 ## Débitos técnicos registrados (não bloqueantes)
 - MIX-002-R2-F01 (LOW): dead code `rotateVector` em quaternion.ts → MIX-015 (draft).
@@ -57,4 +65,4 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 2. Revisar MIX-003 e MIX-012 com Qwen4-Max XHigh (contexto independente, diff exato).
 3. Corrigir findings via implementer; repetir até APPROVED.
 4. Push das branches, PRs, merge sequencial, `npm run check` pós-integração.
-5. Atualizar roadmap/changelog/índices; liberar MIX-004 (com ADR-003 aceito) e MIX-015 quando houver slot; reiniciar o ciclo.
+5. Atualizar roadmap/changelog/índices; liberar MIX-004 (ADR-003 já aceito; verificar shape real de MIX-003) e MIX-015 quando houver slot; reiniciar o ciclo.

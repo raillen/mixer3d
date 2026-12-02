@@ -7,7 +7,7 @@
 | [MIX-001](MIX-001.md) | Bootstrap | nenhuma | accepted / ressalvas |
 | [MIX-002](MIX-002.md) | Matemática e avaliação da primitiva cube | MIX-001 | accepted / merged PR #2; verificação independente APPROVED |
 | [MIX-003](MIX-003.md) | Documento, sessão e canonicalização | MIX-002 | ready / liberado 2026-12-02 |
-| [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | draft / blocked |
+| [MIX-004](MIX-004.md) | Registro de comandos e contratos runtime | MIX-003 | draft / preparação concluída (ADR-003); aguarda aceite MIX-003 |
 | [MIX-005](MIX-005.md) | Writer serializado, patches e histórico | MIX-004 | draft / blocked |
 | [MIX-006](MIX-006.md) | Comandos de objeto, seleção e preview | MIX-005 | draft / blocked |
 | [MIX-007](MIX-007.md) | Codec nativo e persistência segura | MIX-005 | draft / blocked |

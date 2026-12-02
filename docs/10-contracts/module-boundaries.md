@@ -35,6 +35,8 @@ Setas indicam dependência de código, não mutação. Renderer lê DTOs e dados
 | composition | módulos do host | importado por módulos de domínio |
 Testar grafo de imports e bundle: código Node não entra no browser; scripts de teste não entram no bundle. Evitar barrels globais e ciclos. Exceções exigem ADR. Relações internas: document conhece recursos por IDs, não renderer; geometry não conhece document; validation de documento usa validadores puros por domínio; animation avalia skeleton/geometry sem modificar o base.
 
+Exceção registrada ([ADR-003](../11-orchestration/decisions/adr-003-runtime-json-schema-validation.md)): `src/application` importa os dados JSON canônicos de `docs/10-contracts/` como autoridade única de schema do dispatcher; nenhuma outra pasta de docs é fonte de runtime.
+
 ## Layout inicial orientativo (não criar stubs)
 ```text
 src/

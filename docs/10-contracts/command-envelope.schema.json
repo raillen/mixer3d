@@ -91,67 +91,7 @@
         "diagnostics": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "enum": [
-                  "INVALID_INPUT",
-                  "UNKNOWN_COMMAND",
-                  "UNSUPPORTED_SCHEMA_VERSION",
-                  "NOT_AVAILABLE",
-                  "NOT_FOUND",
-                  "STALE_REVISION",
-                  "LOCKED",
-                  "UNSUPPORTED_TOPOLOGY",
-                  "NEEDS_CONFIRMATION",
-                  "PERMISSION_DENIED",
-                  "CANCELLED",
-                  "RESOURCE_LIMIT",
-                  "CONFLICT",
-                  "INVALID_DOCUMENT",
-                  "IO_ERROR",
-                  "INTERNAL_ERROR"
-                ]
-              },
-              "severity": {
-                "enum": [
-                  "info",
-                  "warning",
-                  "error"
-                ]
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2048
-              },
-              "relatedIdentifiers": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 128
-                },
-                "uniqueItems": true,
-                "maxItems": 10000
-              },
-              "fieldPath": {
-                "type": "string",
-                "maxLength": 512
-              },
-              "remediationCommandIdentifier": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              }
-            },
-            "required": [
-              "code",
-              "severity",
-              "message",
-              "relatedIdentifiers"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/diagnostic"
           }
         },
         "output": {
@@ -182,7 +122,10 @@
                   "noChange"
                 ]
               }
-            }
+            },
+            "required": [
+              "status"
+            ]
           },
           "then": {
             "required": [

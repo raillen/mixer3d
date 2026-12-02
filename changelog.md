@@ -95,3 +95,13 @@
 - Findings não bloqueantes: R2-F01 (dead code `rotateVector`, LOW) e R2-F02 (TypeError em cube null/malformado, LOW) registrados para cleanup; R2-F03 (`-0`) coberto pelos critérios de MIX-003.
 ### Changed
 - MIX-002 passa a **accepted**; F-03 aceito na matriz de aceitação; índices de orquestração e roadmap atualizados. Novo draft [MIX-015](docs/11-orchestration/tasks/MIX-015.md) para o cleanup LOW (aguardando slot de implementação).
+
+## 2026-12-02 — ADR-003 aceito: validador runtime de schema (MIX-004)
+### Added
+- [ADR-003](docs/11-orchestration/decisions/adr-003-runtime-json-schema-validation.md) (accepted): `@cfworker/json-schema@4.1.7` (MIT, zero transitivos, sem `eval`) aprovado como validador Draft 2020-12 do dispatcher; Ajv 8.20.0 como fallback com gatilho definido; resoluções vinculantes G1–G12 para a liberação de MIX-004; defaults propostos para history/dedup de MIX-005. Análise read-only do architect-mix004 (qwen4-max xhigh) com metadados `npm view` reais; nenhuma dependência instalada.
+### Changed
+- `command-envelope.schema.json`: `response.diagnostics.items` passa a `$ref: "#/$defs/diagnostic"` (duplicação interna removida; conteúdo verificado idêntico) e o `if` do allOf passa a exigir `required: ["status"]` (elimina erro secundário vacante em `output`); sem mudança de aceitação para payloads válidos.
+- `module-boundaries.md`: exceção registrada para import de dados JSON canônicos de `docs/10-contracts/` por `src/application` (autoridade única de schema).
+- Pacotes MIX-004/MIX-005 anotados com a preparação arquitetural; MIX-004 aguarda somente o aceite de MIX-003.
+### Verification
+- Entrega documental/contratual; nenhuma dependência instalada nem runtime executado. Compatibilidade do validador, delta de bundle e passagem da guarda são gates obrigatórios de MIX-004.
