@@ -6,6 +6,7 @@ Status: baseline proposta pelo orquestrador em 2026-12-02; não representa códi
 | Contrato | Autoridade |
 |---|---|
 | [Fronteiras e composição](module-boundaries.md) | Dependências, ownership, layout, pontos de entrada |
+| [API matemática foundation](foundation-mathematics-api.md) | Contrato executável proposto para MIX-002 |
 | [Documento e matemática](document-and-mathematics.md) | Identidades, revisões, unidades, tipos de estado |
 | [Schema do documento](document-v1.schema.json) | Dados autorais v1, subset foundation |
 | [Semântica executável](foundation-semantics.md) | Lifecycle, dirty, dedup, tokens, edge cases |

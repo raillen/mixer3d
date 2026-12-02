@@ -55,3 +55,7 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Evidência local: `npm ci` exit 0 (178 pacotes); `npm run check` exit 0 (`svelte-check` 0/0, 3 testes, build 116 módulos); `node src/entries/node.ts` exit 0 sem DOM/WebGL; Chrome 156 headless (SwiftShader) renderizou o cubo WebGL 2; `npm audit` 0 vulnerabilidades. Screenshot em [evidence](docs/11-orchestration/evidence/mix-001-browser-smoke.png).
 - Pendências: aceite do orquestrador; licença do código próprio; validação em GPU/hardware real; SDK MCP em MIX-009; CI não publicado (token sem escopo `workflow`) nem executado em runner; aviso de chunk Three.js (568,46 kB) sem meta de performance.
 - Próximo: revisão do orquestrador. MIX-002 não foi iniciado.
+
+## Revisão do orquestrador — 2026-12-02
+- MIX-001 aceito para avanço com ressalvas: revisão estática do PR #1 e lockfile, evidência local relatada no ADR-001, sem reexecução independente. CI zero check runs; resolver antes de aceite v0.1. [Revisão](docs/11-orchestration/reviews/MIX-001.md).
+- MIX-002 ready: [pacote](docs/11-orchestration/tasks/MIX-002.md) e [API matemática](docs/10-contracts/foundation-mathematics-api.md). Nenhuma implementação do core nesta revisão; v0.1 in-progress. MIX-003 e MIX-012 aguardam aceite de MIX-002.

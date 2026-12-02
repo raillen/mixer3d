@@ -50,3 +50,7 @@
 - `node src/entries/node.ts` exit 0 sem DOM/WebGL; Chrome 156 headless (SwiftShader) renderizou WebGL 2 e o DOM confirmou `Three.js r187`; screenshot em [evidence](docs/11-orchestration/evidence/mix-001-browser-smoke.png); `npm audit` 0 vulnerabilidades.
 - Build emite aviso de chunk >500 kB (568,46 kB JS; 146,57 kB gzip) por causa do renderer Three.js; nenhuma meta de performance foi fixada.
 - Não executado: GPU/hardware real, Playwright/axe e SDK MCP. CI não publicado nem executado: o token disponível não tem escopo `workflow` e o GitHub rejeita `.github/workflows/`; a definição pretendida está preservada no ADR-001. Aceite do orquestrador pendente; MIX-002 não iniciado.
+
+## 2026-12-02 — revisão MIX-001 e liberação MIX-002
+- Revisão estática e lockfile do PR #1 concluídas; bootstrap aceito para avanço com ressalvas de CI e execução independente. Não foram executados build/testes nesta revisão (Node local 22 e DNS bloqueado).
+- ADR-001 aceito como baseline. Publicado contrato público da API matemática, task packet MIX-002 ready, relatório de findings e atualização de índices/roadmap. Nenhum código de motor alterado.

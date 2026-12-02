@@ -1,6 +1,6 @@
 # DAG de implementação v0.1
 
-Estado: planejamento, nenhum código iniciado. A tabela define dependências e resultados; roadmap.md é autoridade de status de milestone. Tasks a partir de MIX-002 possuem draft antecipado, fechado/liberado somente após evidências das dependências; não enviar esta tabela inteira como pedido para um modelo pequeno implementar tudo.
+Estado: MIX-001 aceito para avanço com ressalvas; MIX-002 liberado, sem implementação do core ainda. A tabela define dependências e resultados; roadmap.md é autoridade de status de milestone. Tasks a partir de MIX-002 possuem draft antecipado, fechado/liberado somente após evidências das dependências; não enviar esta tabela inteira como pedido para um modelo pequeno implementar tudo.
 
 | ID | Dependências | Entrega | Write scope proposto | Gate essencial |
 |---|---|---|---|---|
@@ -45,4 +45,4 @@ flowchart TD
 ```
 
 ## Task packet policy
-MIX-001 is the first ready packet (tasks/MIX-001.md). Remaining packets are [drafts](tasks/README.md), reviewed and released by orchestrator after inspecting real code, dependency commits and decisions. Do not treat future paths as existing files. Each task delivers contract tests, implementation, docs, actual commands executed and handoff; changes to public schema require ADR.
+MIX-002 is the current ready packet ([tasks/MIX-002.md](tasks/MIX-002.md)); MIX-001 accepted with review caveats. Remaining packets are [drafts](tasks/README.md), reviewed and released by orchestrator after inspecting real code, dependency commits and decisions. Do not treat future paths as existing files. Each task delivers contract tests, implementation, docs, actual commands executed and handoff; changes to public schema require ADR.
