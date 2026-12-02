@@ -79,3 +79,12 @@
 ### Verification
 - `npm run check` exit 0: `tsconfig.engine.json` + `svelte-check` (0/0) + `tsconfig.node.json`, ESLint (`--max-warnings=0`), Prettier check, Vitest **7 arquivos / 52 testes** (5 novos testes de regressão para isolamento e overflow), build Vite 116 módulos.
 - MIX-003 e MIX-012 não iniciados.
+
+## 2026-12-02 — reconciliação MIX-002 e liberação MIX-003/MIX-012
+### Changed
+- main local sincronizada com origin/main (`ad6d0dc`, PR #2 merged). MIX-002 registrado como aceito para avanço; verificação independente pós-merge em curso com Qwen4-Max XHigh.
+- Pacotes MIX-003 e MIX-012 liberados (ready) com baseline `ad6d0dc`, write scope concreto e decisões vinculantes; índices de orquestração, README e backlog atualizados.
+### Added
+- [execution-state.md](docs/11-orchestration/execution-state.md): checkpoint operacional de retomada (meta persistente, modelos verificados, branches, bloqueios, próxima ação).
+### Verification
+- Entrega documental; nenhum código de runtime alterado neste commit. Mecanismos verificados: DSH 0.2.3-alpha.3; provider de subagentes `qwen-gmail`, modelo `qwen4-max`, efforts off/low/high/xhigh; goal persistente armado (100 rounds). DeepSeek V4.1 Flash indisponível como provider de subagentes — desvio registrado.

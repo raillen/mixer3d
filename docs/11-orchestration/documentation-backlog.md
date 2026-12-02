@@ -37,7 +37,7 @@ Atualização 2026-12-02. Estado documental não é estado do runtime. A pesquis
 | Procedural motions/IK | parcial | solver/motion-specific schemas and validation | P2 v1.2 |
 | Spatial analytical | parcial | geometric query precision/section and thickness fixtures | P2 v1.3 |
 | CraftSuite interoperability | parcial | shared schema/version matrix, licensing, roundtrip corpus | P2 v1.4 |
-| Orquestração | definido | 14 task packets publicados (MIX-001 aceito com ressalvas; MIX-002 ready; 12 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
+| Orquestração | definido | 14 task packets publicados (MIX-001 aceito com ressalvas; MIX-002 merged PR #2; MIX-003/MIX-012 ready; 10 drafts); fechar/liberar após dependências e revisar evidências | P0 contínuo |
 | CI/CD e aceite | definido gates | workflow mínimo escrito em MIX-001, mas não publicado (token sem escopo `workflow`) nem executado; definição no ADR-001 | P0 MIX-001/011 |
 | Workforce Prumo | parcial | 54 skills docs/manifest; auxiliares upstream e auditoria scripts quando necessários | P2 sob demanda |
 

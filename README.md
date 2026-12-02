@@ -2,7 +2,7 @@
 
 Estúdio 3D web, local-first, de modelagem, texturização e animação de assets para jogos. Inspirado na filosofia de edição assistida do Petunia3D e na experiência procedural do CraftSuite.
 
-**Estado:** fundação em andamento. MIX-001 (bootstrap browser/Node, TypeScript strict, lint, testes e lockfile) foi aceito com ressalvas de CI/reprodução independente. MIX-002 implementa o kernel matemático puro e a avaliação da primitiva cube conforme o [contrato da API](docs/10-contracts/foundation-mathematics-api.md) e aguarda revisão. Nenhuma funcionalidade de edição existe ainda: Document, dispatcher, comandos, CLI, MCP e persistência não foram implementados. v0.1 continua in-progress.
+**Estado:** fundação em andamento. MIX-001 (bootstrap browser/Node, TypeScript strict, lint, testes e lockfile) foi aceito com ressalvas de CI/reprodução independente. MIX-002 (kernel matemático puro e avaliação da primitiva cube, [contrato da API](docs/10-contracts/foundation-mathematics-api.md)) foi merged via PR #2 e aceito para avanço, com verificação independente em curso. MIX-003 (Document/Session/canonicalização) e MIX-012 (spike half-edge) estão em implementação. Dispatcher, comandos, CLI, MCP e persistência ainda não implementados. v0.1 continua in-progress.
 
 ## Requisitos e comandos
 

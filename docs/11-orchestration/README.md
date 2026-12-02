@@ -6,12 +6,12 @@ O usuário atua como proprietário do projeto e decide escopo, licença e mudan�
 - [DAG da fundação](foundation-tasks.md)
 - [Critérios de aceitação](foundation-acceptance.md)
 - [Template de pacote de tarefa](task-packet-template.md)
-- [Catálogo dos 14 pacotes de trabalho](tasks/README.md) — MIX-001 implementado, aguardando revisão; demais drafts condicionados a aceite
-- [Primeira tarefa pronta para delegar](tasks/MIX-001.md)
+- [Catálogo dos 14 pacotes de trabalho](tasks/README.md) — MIX-001 aceito com ressalvas; MIX-002 merged; MIX-003/MIX-012 liberados; demais drafts condicionados a aceite
+- [Checkpoint operacional de retomada](execution-state.md)
 - [ADR-001 — fundação técnica e versões](decisions/adr-001-technical-foundation.md)
 - [Auditoria e lacunas da documentação](documentation-backlog.md)
 
 O roadmap.md na raiz continua autoridade de status de produto. O DAG é decomposição de execução, não uma segunda tabela de versões. IDs de tarefas são estáveis. Atualizar roadmap/changelog após grandes entregas e registrar evidências no handoff. Nenhuma feature é verified apenas porque seu código existe.
 
-## Próxima tarefa liberada
-[MIX-001 revisada](reviews/MIX-001.md), com aceite para avanço e ressalvas de CI. [MIX-002](tasks/MIX-002.md) é a única tarefa pronta para execução.
+## Próximas tarefas liberadas
+[MIX-003](tasks/MIX-003.md) (Document/Session/canonicalização) e [MIX-012](tasks/MIX-012.md) (spike half-edge), baseline `ad6d0dc`, em branches/worktrees isoladas. MIX-002 merged via PR #2; verificação independente pós-merge em curso.
