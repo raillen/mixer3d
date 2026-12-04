@@ -2,49 +2,19 @@
   import { onMount } from "svelte";
   import { readable } from "svelte/store";
   import type { CommandRegistry } from "../application/commands/command-registry";
-  import { createViewportRenderer, type ViewportRenderer } from "../rendering/viewport-renderer";
-  import type { RenderSceneModel } from "../rendering/render-scene-model";
   import { getAvailability, type EditorController } from "./editor-controller";
   import DiagnosticsPanel from "./diagnostics-panel.svelte";
   import OutlinerPanel from "./outliner-panel.svelte";
   import ProjectDialog from "./project-dialog.svelte";
   import TransformPanel from "./transform-panel.svelte";
+  import ViewportPanel from "./viewport-panel.svelte";
 
   const { controller, registry }: { controller: EditorController; registry: CommandRegistry } =
     $props();
 
   const ui = $derived(readable(controller.getState(), (set) => controller.subscribe(set)));
 
-  let canvasElement: HTMLCanvasElement | undefined = $state();
-  let viewport: ViewportRenderer | undefined = $state();
-  let viewportDetail = $state("Verificando WebGL 2…");
-  let viewportUnsupported = $state(false);
   let dialogElement: HTMLDialogElement | undefined = $state();
-
-  const activeObject = $derived(
-    $ui.objects.find((object) => object.identifier === $ui.selection.activeObjectIdentifier) ??
-      null,
-  );
-
-  const renderModel: RenderSceneModel = $derived({
-    documentIdentifier: $ui.document?.documentIdentifier ?? null,
-    revision: $ui.revision ?? 0,
-    objects: $ui.objects.map((object) => ({
-      identifier: object.identifier,
-      name: object.name,
-      recipe: object.recipe,
-      transform: object.transform,
-      visible: object.visible,
-    })),
-    selectedIdentifiers: $ui.selection.objectIdentifiers,
-  });
-
-  const viewportDescription = $derived(
-    `Viewport 3D: ${$ui.objects.length} objeto(s). ` +
-      (activeObject !== null
-        ? `Selecionado: ${activeObject.name}. Bounds world do núcleo: mínimo [${activeObject.worldBounds.minimum.join(", ")}], máximo [${activeObject.worldBounds.maximum.join(", ")}].`
-        : "Nenhum objeto selecionado."),
-  );
 
   const disabledReasons = $derived([
     ...new Set(
@@ -53,11 +23,6 @@
         .map((availability) => availability.reason),
     ),
   ]);
-
-  // Renderer derivado: sync a cada projeção nova; o cache interno evita recriação irrelevante.
-  $effect(() => {
-    viewport?.sync(renderModel);
-  });
 
   function handleKeydown(event: KeyboardEvent): void {
     const target = event.target;
@@ -87,20 +52,9 @@
   }
 
   onMount(() => {
-    if (canvasElement !== undefined) {
-      const result = createViewportRenderer(canvasElement);
-      viewportDetail = result.detail;
-      if (result.status === "ready") {
-        viewport = result.viewport;
-      } else {
-        viewportUnsupported = true;
-      }
-    }
     window.addEventListener("keydown", handleKeydown);
     return () => {
       window.removeEventListener("keydown", handleKeydown);
-      viewport?.dispose();
-      viewport = undefined;
     };
   });
 </script>
@@ -175,34 +129,7 @@
 </header>
 
 <main>
-  <section class="viewport" aria-labelledby="viewport-heading">
-    <h2 id="viewport-heading">Viewport</h2>
-    <figure>
-      <!-- canvas não aceita role img diretamente; o wrapper expõe a descrição acessível. -->
-      <div role="img" aria-label={viewportDescription}>
-        <canvas bind:this={canvasElement}>
-          Seu navegador não suporta o elemento canvas. Os painéis de objetos e transform continuam
-          operáveis por teclado.
-        </canvas>
-      </div>
-      <figcaption>
-        Geometria avaliada pelo núcleo (evaluateCube); o renderer é derivado e renderiza sob
-        demanda.
-        {$ui.objects.length} objeto(s) na cena.
-      </figcaption>
-    </figure>
-    {#if viewportUnsupported}
-      <p role="alert" class="error">
-        WebGL 2 indisponível: {viewportDetail}. O documento continua editável pelos painéis.
-      </p>
-    {:else}
-      <p class="hint">{viewportDetail}</p>
-    {/if}
-    <p class="hint">
-      Viewport estática nesta versão (sem navegação por ponteiro). Zoom do navegador suportado;
-      seleção e transform pelos painéis, sem dependência de picking.
-    </p>
-  </section>
+  <ViewportPanel {controller} uiState={$ui} />
   <div class="panels">
     <OutlinerPanel {controller} uiState={$ui} />
     <TransformPanel {controller} uiState={$ui} />
@@ -219,9 +146,8 @@
 
 <footer>
   <p>
-    Fatia mínima real (MIX-010): criar/abrir/salvar, cubo, outliner, seleção, transform numérico,
-    Undo/Redo e diagnósticos — todas as ações pelo mesmo dispatcher do CLI/MCP. Sem gizmos, snap,
-    navegação de viewport ou ferramentas de versões futuras.
+    v0.2: viewport navegável, primitivas, seleção, gizmos, clay e medidas — todas as ações pelo
+    mesmo dispatcher do CLI/MCP. Sem edição de malha, snap em vértices ou referências.
   </p>
 </footer>
 
@@ -360,39 +286,9 @@
     background: #fbfaf7;
   }
 
-  h2 {
+  main :global(h2) {
     margin: 0 0 0.75rem;
     font-size: 1.125rem;
-  }
-
-  figure {
-    margin: 0;
-  }
-
-  canvas {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #15181d;
-    border: 1px solid #1f1d1a;
-    border-radius: 0.5rem;
-  }
-
-  figcaption {
-    margin-top: 0.5rem;
-    color: #5c564c;
-    font-size: 0.875rem;
-  }
-
-  .hint {
-    color: #5c564c;
-    font-size: 0.875rem;
-    margin: 0.5rem 0 0;
-  }
-
-  .error {
-    color: #8a1f1f;
-    font-weight: 600;
   }
 
   footer {

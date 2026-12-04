@@ -36,6 +36,12 @@ const projectSummaryOutput = {
   dirty: true,
 } as const;
 
+const viewOutput = {
+  camera: { position: [3, 2.4, 3.6], target: [0, 0, 0], projection: "perspective" },
+  shading: "solid",
+  tool: "select",
+} as const;
+
 /** Um output válido ilustrativo por descriptor (fixtures de teste, não segunda fonte de schema). */
 const validOutputs: Readonly<Record<string, JsonObject>> = {
   "project.create": projectSummaryOutput,
@@ -78,9 +84,20 @@ const validOutputs: Readonly<Record<string, JsonObject>> = {
   },
   "tool.commit": { objectIdentifier: "object-001", transform: identityTransform },
   "tool.cancel": { previewIdentifier: "preview-001", cancelled: true },
+  "view.get": viewOutput,
+  "view.set": viewOutput,
+  "view.frame": viewOutput,
+  "object.measure": {
+    objectIdentifier: "object-001",
+    units: "meters",
+    quality: "exactForRepresentation",
+    method: "evaluated-aabb",
+    localSize: [1, 1, 1],
+    worldSize: [1, 1, 1],
+  },
 };
 
-describe("exemplos e schemas dos 18 descriptors canônicos", () => {
+describe("exemplos e schemas dos 22 descriptors canônicos", () => {
   it.each(descriptors)("$identifier: examples validam contra o inputSchema", (descriptor) => {
     const compiled = compileDescriptor(descriptor.identifier);
     expect(descriptor.examples.length).toBeGreaterThan(0);
@@ -101,8 +118,8 @@ describe("exemplos e schemas dos 18 descriptors canônicos", () => {
     expect(checkMetaSchema(descriptor.outputSchema)).toEqual([]);
   });
 
-  it("cobre exatamente 12 commands e 6 queries", () => {
-    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(12);
-    expect(descriptors.filter((descriptor) => descriptor.kind === "query")).toHaveLength(6);
+  it("cobre exatamente 14 commands e 8 queries", () => {
+    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(14);
+    expect(descriptors.filter((descriptor) => descriptor.kind === "query")).toHaveLength(8);
   });
 });

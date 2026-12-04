@@ -111,3 +111,10 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 3. Human-needed blocks registrados (não bloqueiam o goal nem o aceite interno): licença de projeto; CI workflow publication (gh auth refresh -s workflow); GPU real; NVDA/Orca; FSA picker real; Lighthouse/WCAG; Firefox/WebKit; IDE real; leak/load corpus.
 4. Honrar debt triggers: snapshot-once antes de validação consumir objetos vivos; lone-surrogate antes de TextEncoder crudo; in-flight dedup coalescing se transportes concorrentes; bridge F01/F02 na productionization.
 5. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
+
+## Retomada — 2026-12-04
+- **Desvio de modelo:** `qwen-gmail/qwen4-max` não está disponível. O proprietário mandou prosseguir; a v0.2 é implementada por Claude Sonnet 5.5 em sessão única, **sem revisão independente**. Nenhuma versão passa a verified sem ela. O bloqueio de modelo acima deixa de impedir a implementação.
+- **Git:** as branches `task/*` e os worktrees listados acima foram removidos após conferência de integração; resta `main` em `f17e0df`. Trabalho v0.2 não commitado.
+- **Ordem:** v0.2 → v0.4 → v0.3.
+- **Próxima ação:** política de clique repetido (`src/editor/sessions/pick-policy.ts`), fechar [MIX-017](tasks/MIX-017.md), decompor v0.4.
+

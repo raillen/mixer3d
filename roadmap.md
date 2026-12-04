@@ -1,11 +1,11 @@
 # Roadmap — autoridade de planejamento e status
 
-Baseline de 2026-12-02: documentação inicial, governança e contratos publicados; runtime iniciado apenas como bootstrap técnico (MIX-001), sem funcionalidades de edição. Todos os itens de versão abaixo permanecem planned, exceto v0.1, que está in-progress. Atualizar após cada grande implementação, com evidência e dependências. Entregas verticais, cada feature incluindo comandos, MCP/CLI, preview, testes e docs. P0 fundação, P1 central, P2 expansão, P3 avançado.
+Baseline de 2026-12-02. v0.1 está verified-with-caveats. **Ordem de execução a partir de 2026-12-04, por decisão do proprietário: v0.2 → v0.4 → v0.3**, depois v0.5 em diante; os números identificam o escopo, não a sequência. Atualizar após cada grande implementação, com evidência e dependências. Entregas verticais, cada feature incluindo comandos, MCP/CLI, preview, testes e docs. P0 fundação, P1 central, P2 expansão, P3 avançado.
 
 | Versão | Entrega | Gate demonstrável | Status |
 |---|---|---|---|
 | v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | **verified-with-caveats** |
-| v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | planned |
+| v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | **in-progress** |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
 | v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | planned |
 | v0.5 P1 | Shape-first, trace, revolve/sweep, profiles | traçar espada/copo; perfil inválido reportado | planned |
@@ -167,3 +167,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Escopo honesto: "core complete" = fatia foundation (cube/transform/undo/save-open/CLI/MCP stdio/UI mínima acessível), não editor completo; viewport estático sem orbit/picking/gizmos/mesh editing; bridge NÃO integrado/anunciado; export/job/evidence não anunciados.
 - Débitos não bloqueantes carregados (reviews/ADRs): snapshot-once, lone-surrogate, in-flight dedup, CJS-whitelisted-JSON edge, truncation duplication, bridge productionization (F01/F02), copy-on-edit→in-place antes v0.4, canonicalizer 2 cópias, SDK Server deprecation forward-compat, context-loss sem teste repo.
 - **Próximo: v0.2** (viewport orbit/picking/gizmos, primitivas, selection UI, transform gizmos, clay, medidas) — decompor em novos packets a partir de MIX-017 com Architect; não pull-forward half-edge kernel (v0.4) / bridge productionization / SDK upgrade.
+
+## v0.2 em andamento — 2026-12-04 (MIX-017)
+- Entregue no código (não commitado): 6 primitivas novas, `view.set/frame/get`, `object.measure`, órbita/pan/zoom, picking, hover, seleção múltipla, gizmos com preview/cancel, solid/clay/wireframe, medidas. [ADR-008](docs/11-orchestration/decisions/adr-008-viewport-primitives.md) (proposed).
+- Evidência local: `npm run check` exit 0; `npm run test:e2e` 13 passed (Chromium com SwiftShader); paridade dispatcher/MCP/CLI em `tests/integration/viewport-parity.test.ts`.
+- Pendente: política de clique repetido no viewport; revisão independente; GPU real, leitor de tela, Firefox/WebKit, toque e perf da v0.2 not run.
+- Próximo: fechar a v0.2, depois v0.4 (malha editável, primeiro bump de schema) e então v0.3.
+

@@ -1,5 +1,5 @@
 import { getGeometryById } from "../../engine/document/document-lookup.ts";
-import { evaluateCube } from "../../engine/geometry/cube.ts";
+import { evaluatePrimitive } from "../../engine/geometry/primitive.ts";
 import type { CommandDiagnostic } from "../commands/command-validation.ts";
 import { compareByIdentifier } from "./object-projection.ts";
 import {
@@ -10,7 +10,7 @@ import {
 } from "./query-handler.ts";
 
 /**
- * Valida receitas de geometria por avaliação pura (evaluateCube, MIX-002).
+ * Valida receitas de geometria por avaliação pura (evaluatePrimitive).
  * Geometria inválida é resultado valid:false com diagnóstico warning, nunca reparo
  * nem falha da query; ordem determinística por identifier. Sem documento: vacuamente
  * válido com checkedObjectCount 0 (read model vazio, mesmo critério de object.list).
@@ -48,13 +48,13 @@ export const validateGeometry: QueryHandler = (context, input) => {
       });
       continue;
     }
-    const cube = evaluateCube(geometry.recipe);
-    if (!cube.success) {
+    const evaluated = evaluatePrimitive(geometry.recipe);
+    if (!evaluated.success) {
       valid = false;
       diagnostics.push({
         code: "INVALID_INPUT",
         severity: "warning",
-        message: cube.message,
+        message: evaluated.message,
         relatedIdentifiers: [object.identifier],
       });
     }

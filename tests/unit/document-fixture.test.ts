@@ -30,7 +30,7 @@ function cubeWithDimensions(dimensions: Vector3): DocumentData {
   const geometry = expectSingleGeometry(base);
   return {
     ...base,
-    geometries: [{ ...geometry, recipe: { ...geometry.recipe, dimensions } }],
+    geometries: [{ ...geometry, recipe: { kind: "cube", dimensions } }],
   };
 }
 
@@ -107,7 +107,7 @@ describe("golden fixture document-v1", () => {
       identifier: base.identifier,
       geometries: [
         {
-          recipe: { dimensions: [...geometry.recipe.dimensions], kind: geometry.recipe.kind },
+          recipe: { ...geometry.recipe },
           kind: geometry.kind,
           identifier: geometry.identifier,
         },

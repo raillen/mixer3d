@@ -1,11 +1,10 @@
 import { isSchemaText } from "../../../engine/validation/document-structure.ts";
 import { isRecord } from "../../../engine/mathematics/value-guards.ts";
-import { validateVector3 } from "../../../engine/mathematics/vector3.ts";
 import {
   validateObjectTransform,
   type ObjectTransform,
 } from "../../../engine/mathematics/transform.ts";
-import { evaluateCube } from "../../../engine/geometry/cube.ts";
+import { evaluatePrimitive, readPrimitiveRecipe } from "../../../engine/geometry/primitive.ts";
 import type { PrimitiveGeometry, SceneObject } from "../../../engine/document/document-data.ts";
 import { mutationFailure, type MutationHandler } from "./mutation-handler.ts";
 
@@ -18,7 +17,7 @@ const IDENTITY_TRANSFORM: ObjectTransform = {
 /**
  * object.createPrimitive: geometria primitiva exclusiva + objeto root, visible true,
  * locked false, sem auto-select. Transform omitido é identidade. Uma entrada de Undo
- * (addObjectWithGeometry). Receita validada por evaluateCube (MIX-002), sem reparo.
+ * (addObjectWithGeometry). Receita validada pelo engine (primitive.ts), sem reparo.
  */
 export const createPrimitive: MutationHandler = (context, input) => {
   if (context.document === null) {
@@ -34,24 +33,23 @@ export const createPrimitive: MutationHandler = (context, input) => {
       "/arguments/name",
     );
   }
-  if (input.kind !== "cube") {
-    return mutationFailure("INVALID_INPUT", 'kind deve ser "cube".', "/arguments/kind");
-  }
-  if (!validateVector3(input.dimensions)) {
-    return mutationFailure(
-      "INVALID_INPUT",
-      "dimensions deve ser tupla de três números finitos.",
-      "/arguments/dimensions",
-    );
-  }
+  // Receita = argumentos menos name/transform; a validação do engine é a canônica.
+  const { name, transform: requestedTransform, ...proposedRecipe } = input;
   // Cópia writer-owned (D-M6-2): tuples do caller nunca aliasam a entrada de history;
   // mutação posterior do request não corrompe undo/redo de create (mesma classe de F01/F03).
-  const recipe = { kind: "cube", dimensions: [...input.dimensions] } as const;
-  const cube = evaluateCube(recipe);
-  if (!cube.success) {
-    return mutationFailure("INVALID_INPUT", cube.message, "/arguments/dimensions");
+  const recipe = readPrimitiveRecipe(proposedRecipe);
+  if (!recipe.success) {
+    return mutationFailure(
+      "INVALID_INPUT",
+      recipe.message,
+      recipe.fieldPath.replace(/^recipe\.?/, "/arguments/").replace(/\/$/, ""),
+    );
   }
-  const proposedTransform = input.transform === undefined ? IDENTITY_TRANSFORM : input.transform;
+  const evaluated = evaluatePrimitive(recipe.value);
+  if (!evaluated.success) {
+    return mutationFailure("INVALID_INPUT", evaluated.message, "/arguments");
+  }
+  const proposedTransform = requestedTransform ?? IDENTITY_TRANSFORM;
   if (!validateObjectTransform(proposedTransform)) {
     return mutationFailure(
       "INVALID_INPUT",
@@ -69,14 +67,18 @@ export const createPrimitive: MutationHandler = (context, input) => {
   const geometryIdentifier = context.createIdentifier("geometry");
   const object: SceneObject = {
     identifier: objectIdentifier,
-    name: input.name,
+    name,
     geometryIdentifier,
     parentIdentifier: null,
     transform,
     visible: true,
     locked: false,
   };
-  const geometry: PrimitiveGeometry = { identifier: geometryIdentifier, kind: "primitive", recipe };
+  const geometry: PrimitiveGeometry = {
+    identifier: geometryIdentifier,
+    kind: "primitive",
+    recipe: recipe.value,
+  };
   return {
     success: true,
     kind: "authoring",

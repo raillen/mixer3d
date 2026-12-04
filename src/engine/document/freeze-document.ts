@@ -15,7 +15,9 @@ export function freezeDocumentData(document: DocumentData): DocumentData {
     Object.freeze(object);
   }
   for (const geometry of document.geometries) {
-    Object.freeze(geometry.recipe.dimensions);
+    if (geometry.recipe.kind === "cube") {
+      Object.freeze(geometry.recipe.dimensions);
+    }
     Object.freeze(geometry.recipe);
     Object.freeze(geometry);
   }

@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "phase": "v0.1",
-  "status": "implemented-v0.1-runtime-catalog",
+  "phase": "v0.2",
+  "status": "implemented-v0.2-runtime-catalog",
   "notes": [
     "Registry runtime must be generated from or checked against these descriptors; no second authoritative schema.",
     "JSON Schema structural validation does not replace finite number, quaternion norm, ID, authorization or revision validation.",
@@ -155,8 +155,8 @@
       "schemaVersion": 1,
       "kind": "command",
       "scope": "document",
-      "title": "Create cube",
-      "description": "Omitted transform is identity. New root object and exclusive primitive geometry; one undo.",
+      "title": "Create primitive",
+      "description": "Omitted transform is identity. New root object and exclusive primitive geometry; one undo. torus requires tubeRadius < radius; capsule height is total and must exceed 2*radius (semantic validation).",
       "requiredCapabilities": [
         "document.write"
       ],
@@ -167,19 +167,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
-          },
-          "kind": {
-            "const": "cube"
-          },
-          "dimensions": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "maximum": 1000000
-            },
-            "minItems": 3,
-            "maxItems": 3
           },
           "transform": {
             "type": "object",
@@ -226,10 +213,226 @@
         },
         "required": [
           "name",
-          "kind",
-          "dimensions"
+          "kind"
         ],
-        "additionalProperties": false
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "cube"
+              },
+              "dimensions": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "dimensions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "plane"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "depth": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "width",
+              "depth"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "sphere"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "rings": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 64
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "radius",
+              "segments",
+              "rings"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "cylinder"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "radius",
+              "height",
+              "segments"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "cone"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "radius",
+              "height",
+              "segments"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "torus"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "tubeRadius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "tubeSegments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "radius",
+              "tubeRadius",
+              "segments",
+              "tubeSegments"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "capsule"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "rings": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "name": true,
+              "transform": true
+            },
+            "required": [
+              "kind",
+              "radius",
+              "height",
+              "segments",
+              "rings"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "outputSchema": {
         "type": "object",
@@ -260,6 +463,13 @@
             1,
             1
           ]
+        },
+        {
+          "name": "Sphere",
+          "kind": "sphere",
+          "radius": 0.5,
+          "segments": 16,
+          "rings": 8
         }
       ]
     },
@@ -504,42 +714,236 @@
             "additionalProperties": false
           },
           "recipe": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "const": "cube"
-              },
-              "dimensions": {
-                "type": "array",
-                "items": {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "maximum": 1000000
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "cube"
+                  },
+                  "dimensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
                 },
-                "minItems": 3,
-                "maxItems": 3
+                "required": [
+                  "kind",
+                  "dimensions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "plane"
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "depth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "kind",
+                  "width",
+                  "depth"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "sphere"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "segments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  },
+                  "rings": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "radius",
+                  "segments",
+                  "rings"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "cylinder"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "segments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "radius",
+                  "height",
+                  "segments"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "cone"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "segments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "radius",
+                  "height",
+                  "segments"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "torus"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "tubeRadius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "segments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  },
+                  "tubeSegments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "radius",
+                  "tubeRadius",
+                  "segments",
+                  "tubeSegments"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "capsule"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "segments": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 64
+                  },
+                  "rings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "radius",
+                  "height",
+                  "segments",
+                  "rings"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "kind",
-              "dimensions"
-            ],
-            "additionalProperties": false
+            ]
           },
           "topology": {
             "type": "object",
             "properties": {
               "vertexCount": {
-                "const": 8
+                "type": "integer",
+                "minimum": 0
               },
               "edgeCount": {
-                "const": 12
+                "type": "integer",
+                "minimum": 0
               },
               "faceCount": {
-                "const": 6
+                "type": "integer",
+                "minimum": 0
               },
               "triangleCount": {
-                "const": 12
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -1625,6 +2029,452 @@
       "examples": [
         {
           "previewIdentifier": "fixture-preview"
+        }
+      ]
+    },
+    {
+      "identifier": "view.get",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect viewport state",
+      "description": "Session camera, shading and active tool; never changes authoring.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "target": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "projection": {
+                "enum": [
+                  "perspective",
+                  "orthographic"
+                ]
+              }
+            },
+            "required": [
+              "position",
+              "target",
+              "projection"
+            ],
+            "additionalProperties": false
+          },
+          "shading": {
+            "enum": [
+              "solid",
+              "clay",
+              "wireframe"
+            ]
+          },
+          "tool": {
+            "enum": [
+              "select",
+              "translate",
+              "rotate",
+              "scale"
+            ]
+          }
+        },
+        "required": [
+          "camera",
+          "shading",
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "view.set",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Set viewport state",
+      "description": "Partial update of camera, shading or tool. position must differ from target. No authoring revision/undo.",
+      "requiredCapabilities": [
+        "session.control"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "target": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "projection": {
+                "enum": [
+                  "perspective",
+                  "orthographic"
+                ]
+              }
+            },
+            "required": [
+              "position",
+              "target",
+              "projection"
+            ],
+            "additionalProperties": false
+          },
+          "shading": {
+            "enum": [
+              "solid",
+              "clay",
+              "wireframe"
+            ]
+          },
+          "tool": {
+            "enum": [
+              "select",
+              "translate",
+              "rotate",
+              "scale"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "target": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "projection": {
+                "enum": [
+                  "perspective",
+                  "orthographic"
+                ]
+              }
+            },
+            "required": [
+              "position",
+              "target",
+              "projection"
+            ],
+            "additionalProperties": false
+          },
+          "shading": {
+            "enum": [
+              "solid",
+              "clay",
+              "wireframe"
+            ]
+          },
+          "tool": {
+            "enum": [
+              "select",
+              "translate",
+              "rotate",
+              "scale"
+            ]
+          }
+        },
+        "required": [
+          "camera",
+          "shading",
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "shading": "clay"
+        },
+        {
+          "camera": {
+            "position": [
+              0,
+              0,
+              5
+            ],
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "projection": "orthographic"
+          }
+        }
+      ]
+    },
+    {
+      "identifier": "view.frame",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Frame objects",
+      "description": "Move the camera to fit the listed objects, or all visible objects when the list is empty. Keeps view direction and projection.",
+      "requiredCapabilities": [
+        "session.control",
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "uniqueItems": true,
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "objectIdentifiers"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "target": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "projection": {
+                "enum": [
+                  "perspective",
+                  "orthographic"
+                ]
+              }
+            },
+            "required": [
+              "position",
+              "target",
+              "projection"
+            ],
+            "additionalProperties": false
+          },
+          "shading": {
+            "enum": [
+              "solid",
+              "clay",
+              "wireframe"
+            ]
+          },
+          "tool": {
+            "enum": [
+              "select",
+              "translate",
+              "rotate",
+              "scale"
+            ]
+          }
+        },
+        "required": [
+          "camera",
+          "shading",
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifiers": []
+        }
+      ]
+    },
+    {
+      "identifier": "object.measure",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Measure object",
+      "description": "Evaluated local size and world axis-aligned size; with a second object, pivot delta and distance.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "otherObjectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "objectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "units": {
+            "enum": [
+              "meters",
+              "generic"
+            ]
+          },
+          "quality": {
+            "const": "exactForRepresentation"
+          },
+          "method": {
+            "const": "evaluated-aabb"
+          },
+          "localSize": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "worldSize": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "separation": {
+            "type": "object",
+            "properties": {
+              "otherObjectIdentifier": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "delta": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "distance": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "otherObjectIdentifier",
+              "delta",
+              "distance"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "units",
+          "quality",
+          "method",
+          "localSize",
+          "worldSize"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object"
         }
       ]
     }

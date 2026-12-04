@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW } from "../../src/editor/sessions/editor-session.ts";
 import catalog from "../../docs/10-contracts/foundation-commands.json";
 import documentFixture from "../../docs/10-contracts/fixtures/document-v1.json";
 import {
@@ -76,6 +77,7 @@ const emptySession = {
   activeDocumentIdentifier: null,
   orderedSelection: [],
   activeElementIdentifier: null,
+  view: DEFAULT_VIEW,
 } as const;
 
 export function cubeContext(): QueryContext {
@@ -87,6 +89,7 @@ export function cubeContext(): QueryContext {
       activeDocumentIdentifier: "document-001",
       orderedSelection: ["object-001"],
       activeElementIdentifier: "object-001",
+      view: DEFAULT_VIEW,
     },
   };
 }

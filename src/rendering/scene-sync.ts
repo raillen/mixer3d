@@ -1,45 +1,69 @@
 import {
   AmbientLight,
+  AxesHelper,
   BufferAttribute,
   BufferGeometry,
   DirectionalLight,
+  DoubleSide,
+  EdgesGeometry,
   GridHelper,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshMatcapMaterial,
   Scene,
 } from "three";
-import { evaluateCube } from "../engine/geometry/cube.ts";
-import type { CubeRecipe } from "../engine/geometry/cube.ts";
+import type { Material } from "three";
+import { evaluatePrimitive, type PrimitiveRecipe } from "../engine/geometry/primitive.ts";
 import type { RenderObjectModel, RenderSceneModel } from "./render-scene-model.ts";
 
 /**
- * Sincronização derivada Document→cena Three (MIX-010). O renderer NUNCA é fonte
- * autoral: posições/normais/triângulos vêm de evaluateCube (núcleo), não de
- * BoxGeometry. Cache por conteúdo (documentIdentifier+revision) e por receita:
- * mudança irrelevante (seleção) troca apenas material; geometria só é recriada
- * quando a receita muda, e descartada quando o último usuário sai.
+ * Sincronização derivada Document→cena Three (MIX-010, v0.2). O renderer NUNCA é
+ * fonte autoral: posições/normais/triângulos vêm de evaluatePrimitive (núcleo).
+ * Cache por conteúdo (documentIdentifier+revision) e por receita: mudança
+ * irrelevante (seleção, shading, hover) troca apenas material/contorno.
+ * Selecionado e ativo têm contorno (forma, não só cor); o ativo ganha eixos.
+ * Shading é inspeção: nunca altera material autoral.
  */
 export interface SceneSync {
   readonly scene: Scene;
   sync(model: RenderSceneModel): void;
+  /** Devolve true quando o destaque mudou (o host pede um frame). */
+  setHovered(identifier: string | null): boolean;
+  getMesh(identifier: string): Mesh | null;
+  /** Visíveis e passíveis de picking. */
+  listMeshes(): readonly Mesh[];
+  /** Descarta manipulação de preview (gizmo) reaplicando os dados do último modelo. */
+  reset(): void;
   dispose(): void;
 }
 
+type Shading = NonNullable<RenderSceneModel["shading"]>;
+type MaterialState = "default" | "hover" | "selected";
+
 interface GeometryCacheEntry {
   readonly geometry: BufferGeometry;
+  readonly outline: EdgesGeometry;
   references: number;
 }
 
 interface MeshCacheEntry {
-  readonly mesh: Mesh<BufferGeometry, MeshLambertMaterial>;
+  readonly mesh: Mesh<BufferGeometry, Material>;
   geometryKey: string;
   transformKey: string;
-  selected: boolean;
+  outline: LineSegments | null;
 }
 
-const DEFAULT_COLOR = 0x9aa7b8;
-const SELECTED_COLOR = 0x4d7fb5;
+const COLORS: Readonly<Record<Shading, Readonly<Record<MaterialState, number>>>> = {
+  solid: { default: 0x9aa7b8, hover: 0xb9c4d3, selected: 0x4d7fb5 },
+  clay: { default: 0xc4a08a, hover: 0xdab7a1, selected: 0x7f9fc4 },
+  wireframe: { default: 0xb7c2d0, hover: 0xffffff, selected: 0x6fb1ff },
+};
 const SELECTED_EMISSIVE = 0x1a3a5c;
+const ACTIVE_OUTLINE = 0xffffff;
+const SELECTED_OUTLINE = 0xffa23a;
 
 export function createSceneSync(): SceneSync {
   const scene = new Scene();
@@ -50,28 +74,51 @@ export function createSceneSync(): SceneSync {
   grid.name = "reference-grid";
   scene.add(ambientLight, directionalLight, grid);
 
-  const defaultMaterial = new MeshLambertMaterial({ color: DEFAULT_COLOR });
-  const selectedMaterial = new MeshLambertMaterial({
-    color: SELECTED_COLOR,
-    emissive: SELECTED_EMISSIVE,
-  });
+  const materials = new Map<string, Material>();
+  const activeOutlineMaterial = new LineBasicMaterial({ color: ACTIVE_OUTLINE });
+  const selectedOutlineMaterial = new LineBasicMaterial({ color: SELECTED_OUTLINE });
+  const activeAxes = new AxesHelper(1);
   const geometryCache = new Map<string, GeometryCacheEntry>();
   const meshCache = new Map<string, MeshCacheEntry>();
+  let lastModel: RenderSceneModel | null = null;
   let lastContentKey = "";
-  let lastSelectionKey = "";
+  let hovered: string | null = null;
 
-  function acquireGeometry(key: string, recipe: CubeRecipe): BufferGeometry | null {
+  function materialFor(shading: Shading, state: MaterialState): Material {
+    const key = `${shading}:${state}`;
+    const existing = materials.get(key);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const color = COLORS[shading][state];
+    // DoubleSide: o plano precisa ser visível e clicável por baixo.
+    const material =
+      shading === "wireframe"
+        ? new MeshBasicMaterial({ color, wireframe: true })
+        : shading === "clay"
+          ? new MeshMatcapMaterial({ color, side: DoubleSide })
+          : new MeshLambertMaterial({
+              color,
+              side: DoubleSide,
+              emissive: state === "selected" ? SELECTED_EMISSIVE : 0x000000,
+            });
+    materials.set(key, material);
+    return material;
+  }
+
+  function acquireGeometry(key: string, recipe: PrimitiveRecipe): GeometryCacheEntry | null {
     const existing = geometryCache.get(key);
     if (existing !== undefined) {
       existing.references += 1;
-      return existing.geometry;
+      return existing;
     }
-    const geometry = buildCubeGeometry(recipe);
+    const geometry = buildGeometry(recipe);
     if (geometry === null) {
       return null;
     }
-    geometryCache.set(key, { geometry, references: 1 });
-    return geometry;
+    const entry = { geometry, outline: new EdgesGeometry(geometry), references: 1 };
+    geometryCache.set(key, entry);
+    return entry;
   }
 
   function releaseGeometry(key: string): void {
@@ -82,8 +129,16 @@ export function createSceneSync(): SceneSync {
     entry.references -= 1;
     if (entry.references <= 0) {
       entry.geometry.dispose();
+      entry.outline.dispose();
       geometryCache.delete(key);
     }
+  }
+
+  function removeMesh(identifier: string, entry: MeshCacheEntry): void {
+    entry.mesh.clear();
+    scene.remove(entry.mesh);
+    releaseGeometry(entry.geometryKey);
+    meshCache.delete(identifier);
   }
 
   function syncObjects(model: RenderSceneModel): void {
@@ -94,38 +149,39 @@ export function createSceneSync(): SceneSync {
     }
     for (const [identifier, entry] of meshCache) {
       if (!present.has(identifier)) {
-        scene.remove(entry.mesh);
-        releaseGeometry(entry.geometryKey);
-        meshCache.delete(identifier);
+        removeMesh(identifier, entry);
       }
     }
   }
 
   function syncObject(object: RenderObjectModel): void {
-    const geometryKey = recipeKey(object.recipe);
-    const transformKey = transformKeyOf(object);
+    const geometryKey = JSON.stringify(object.recipe);
+    const transformKey = JSON.stringify(object.transform);
     let entry = meshCache.get(object.identifier);
     if (entry?.geometryKey !== geometryKey) {
-      const geometry = acquireGeometry(geometryKey, object.recipe);
-      if (geometry === null) {
+      const cached = acquireGeometry(geometryKey, object.recipe);
+      if (cached === null) {
         // Receita inválida não gera geometria fake; remove mesh obsoleto se houver.
         if (entry !== undefined) {
-          scene.remove(entry.mesh);
-          releaseGeometry(entry.geometryKey);
-          meshCache.delete(object.identifier);
+          removeMesh(object.identifier, entry);
         }
         return;
       }
       if (entry === undefined) {
-        const mesh = new Mesh(geometry, defaultMaterial);
+        const mesh = new Mesh<BufferGeometry, Material>(
+          cached.geometry,
+          materialFor("solid", "default"),
+        );
         mesh.name = object.identifier;
         scene.add(mesh);
-        entry = { mesh, geometryKey, transformKey: "", selected: false };
+        entry = { mesh, geometryKey, transformKey: "", outline: null };
         meshCache.set(object.identifier, entry);
       } else {
         releaseGeometry(entry.geometryKey);
-        entry.mesh.geometry = geometry;
+        entry.mesh.geometry = cached.geometry;
         entry.geometryKey = geometryKey;
+        entry.mesh.clear();
+        entry.outline = null;
       }
     }
     if (entry.transformKey !== transformKey) {
@@ -137,92 +193,112 @@ export function createSceneSync(): SceneSync {
     entry.mesh.visible = object.visible;
   }
 
-  function syncSelection(selectedIdentifiers: readonly string[]): void {
+  function applyHighlights(): void {
+    const shading = lastModel?.shading ?? "solid";
+    const selected = new Set(lastModel?.selectedIdentifiers ?? []);
     for (const [identifier, entry] of meshCache) {
-      const selected = selectedIdentifiers.includes(identifier);
-      if (entry.selected !== selected) {
-        entry.mesh.material = selected ? selectedMaterial : defaultMaterial;
-        entry.selected = selected;
+      const isSelected = selected.has(identifier);
+      const state = isSelected ? "selected" : identifier === hovered ? "hover" : "default";
+      entry.mesh.material = materialFor(shading, state);
+      const outline = geometryCache.get(entry.geometryKey)?.outline;
+      if (!isSelected || outline === undefined) {
+        if (entry.outline !== null) {
+          entry.mesh.remove(entry.outline);
+          entry.outline = null;
+        }
+        continue;
+      }
+      if (entry.outline === null) {
+        entry.outline = new LineSegments(outline, selectedOutlineMaterial);
+        entry.mesh.add(entry.outline);
+      }
+      const isActive = identifier === lastModel?.activeIdentifier;
+      entry.outline.material = isActive ? activeOutlineMaterial : selectedOutlineMaterial;
+      if (isActive) {
+        entry.mesh.add(activeAxes);
+      } else if (activeAxes.parent === entry.mesh) {
+        entry.mesh.remove(activeAxes);
       }
     }
+  }
+
+  function sync(model: RenderSceneModel): void {
+    lastModel = model;
+    const contentKey = `${model.documentIdentifier ?? "null"}:${model.revision}`;
+    if (contentKey !== lastContentKey) {
+      syncObjects(model);
+      lastContentKey = contentKey;
+    }
+    applyHighlights();
   }
 
   return {
     scene,
-    sync(model: RenderSceneModel): void {
-      const contentKey = `${model.documentIdentifier ?? "null"}:${model.revision}`;
-      if (contentKey !== lastContentKey) {
-        syncObjects(model);
-        lastContentKey = contentKey;
+    sync,
+    setHovered(identifier): boolean {
+      if (identifier === hovered) {
+        return false;
       }
-      const selectionKey = model.selectedIdentifiers.join("|");
-      if (selectionKey !== lastSelectionKey) {
-        syncSelection(model.selectedIdentifiers);
-        lastSelectionKey = selectionKey;
+      hovered = identifier;
+      applyHighlights();
+      return true;
+    },
+    getMesh: (identifier) => meshCache.get(identifier)?.mesh ?? null,
+    listMeshes: () =>
+      [...meshCache.values()].map((entry) => entry.mesh).filter((mesh) => mesh.visible),
+    reset(): void {
+      lastContentKey = "";
+      for (const entry of meshCache.values()) {
+        entry.transformKey = "";
+      }
+      if (lastModel !== null) {
+        sync(lastModel);
       }
     },
     dispose(): void {
-      for (const entry of meshCache.values()) {
-        scene.remove(entry.mesh);
+      for (const [identifier, entry] of meshCache) {
+        removeMesh(identifier, entry);
       }
-      meshCache.clear();
-      for (const entry of geometryCache.values()) {
-        entry.geometry.dispose();
+      for (const material of materials.values()) {
+        material.dispose();
       }
-      geometryCache.clear();
-      defaultMaterial.dispose();
-      selectedMaterial.dispose();
+      materials.clear();
+      activeOutlineMaterial.dispose();
+      selectedOutlineMaterial.dispose();
+      activeAxes.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
       scene.remove(ambientLight, directionalLight, grid);
       scene.clear();
+      lastModel = null;
       lastContentKey = "";
-      lastSelectionKey = "";
     },
   };
 }
 
-function recipeKey(recipe: CubeRecipe): string {
-  return `${recipe.kind}:${recipe.dimensions.join(",")}`;
-}
-
-function transformKeyOf(object: RenderObjectModel): string {
-  return JSON.stringify([
-    object.transform.translation,
-    object.transform.rotation,
-    object.transform.scale,
-  ]);
-}
-
 /**
- * BufferGeometry derivada da geometria AVALIADA do núcleo: triângulos de
- * cube.triangleIndices expandidos (non-indexed) com normais planas de
- * cube.faces. Invariante de cube.ts: 2 triângulos por face, na ordem das faces.
+ * BufferGeometry derivada da geometria AVALIADA do núcleo: cada face em leque,
+ * non-indexed, com a normal plana da face (mesma ordem de triangleIndices).
  */
-function buildCubeGeometry(recipe: CubeRecipe): BufferGeometry | null {
-  const evaluated = evaluateCube(recipe);
+function buildGeometry(recipe: PrimitiveRecipe): BufferGeometry | null {
+  const evaluated = evaluatePrimitive(recipe);
   if (!evaluated.success) {
     return null;
   }
-  const cube = evaluated.value;
-  if (cube.triangleIndices.length !== cube.faces.length * 6) {
-    return null;
-  }
-  const positions = new Float32Array(cube.triangleIndices.length * 3);
-  const normals = new Float32Array(cube.triangleIndices.length * 3);
-  for (let corner = 0; corner < cube.triangleIndices.length; corner += 1) {
-    const vertexIndex = cube.triangleIndices[corner];
-    const vertex = vertexIndex === undefined ? undefined : cube.vertices[vertexIndex];
-    const face = cube.faces[Math.floor(corner / 6)];
-    if (vertex === undefined || face === undefined) {
-      return null;
+  const { vertices, faces, triangleIndices } = evaluated.value;
+  const positions = new Float32Array(triangleIndices.length * 3);
+  const normals = new Float32Array(triangleIndices.length * 3);
+  let corner = 0;
+  for (const face of faces) {
+    const cornerCount = (face.vertexIndices.length - 2) * 3;
+    for (let offset = 0; offset < cornerCount; offset += 1, corner += 1) {
+      const vertex = vertices[triangleIndices[corner] ?? -1];
+      if (vertex === undefined) {
+        return null;
+      }
+      positions.set(vertex, corner * 3);
+      normals.set(face.normal, corner * 3);
     }
-    positions[corner * 3] = vertex[0];
-    positions[corner * 3 + 1] = vertex[1];
-    positions[corner * 3 + 2] = vertex[2];
-    normals[corner * 3] = face.normal[0];
-    normals[corner * 3 + 1] = face.normal[1];
-    normals[corner * 3 + 2] = face.normal[2];
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(positions, 3));

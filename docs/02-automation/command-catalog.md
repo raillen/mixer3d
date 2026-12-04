@@ -1,6 +1,6 @@
 # Catálogo inicial de comandos e consultas
 
-Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009). O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
+Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados, aceite pendente (MIX-017). O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
 
 | Domínio | Comandos | Consultas |
 |---|---|---|
@@ -26,6 +26,22 @@ Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009). O catálogo
 | Interchange | interchange.import, export | interchange.validate, listFormats |
 | Jobs | job.cancel | job.get, list |
 | Evidence | evidence.capture (explicit renderer/file permissions) | evidence.list, diagnostics.list, commands.list, commands.describe |
+
+## Implementado na v0.2 (22 descriptors no total)
+
+| Identificador | Tipo | Entrada | Efeito |
+|---|---|---|---|
+| object.createPrimitive | comando autoral | `name`, `kind`, parâmetros do tipo, `transform?` | cube, plane, sphere, cylinder, cone, torus, capsule; um Undo |
+| view.set | comando de sessão | `camera?`, `shading?`, `tool?` (ao menos um) | sem revision nem Undo |
+| view.frame | comando de sessão | `objectIdentifiers` (vazio = todos os visíveis) | move a câmera mantendo a direção |
+| view.get | consulta | — | câmera, shading, ferramenta |
+| object.measure | consulta | `objectIdentifier`, `otherObjectIdentifier?` | tamanho local e world; delta e distância entre origens |
+
+```json
+{"commandIdentifier":"object.createPrimitive","schemaVersion":1,"requestIdentifier":"r1","documentIdentifier":"…","expectedRevision":0,"arguments":{"name":"Esfera","kind":"sphere","radius":0.5,"segments":16,"rings":8}}
+```
+
+Os nomes `view.*` substituem a linha `camera.*` da tabela acima para o que já existe ([ADR-008](../11-orchestration/decisions/adr-008-viewport-primitives.md)).
 
 ## Example fixture (illustrative)
 ```json

@@ -1,4 +1,4 @@
-import type { CubeRecipe } from "../engine/geometry/cube.ts";
+import type { PrimitiveRecipe } from "../engine/geometry/primitive.ts";
 import type { ObjectTransform } from "../engine/mathematics/transform.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { ObjectTransform } from "../engine/mathematics/transform.ts";
 export interface RenderObjectModel {
   readonly identifier: string;
   readonly name: string;
-  readonly recipe: CubeRecipe;
+  readonly recipe: PrimitiveRecipe;
   readonly transform: ObjectTransform;
   readonly visible: boolean;
 }
@@ -20,4 +20,6 @@ export interface RenderSceneModel {
   readonly revision: number;
   readonly objects: readonly RenderObjectModel[];
   readonly selectedIdentifiers: readonly string[];
+  readonly activeIdentifier?: string | null;
+  readonly shading?: "solid" | "clay" | "wireframe";
 }

@@ -73,7 +73,7 @@ export const setSelection: MutationHandler = (context, input) => {
   });
   return {
     success: true,
-    kind: "selection",
+    kind: "session",
     session,
     output: { objectIdentifiers: [...identifiers], activeObjectIdentifier: active },
     diagnostics: [],

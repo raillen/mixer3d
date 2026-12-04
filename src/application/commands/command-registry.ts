@@ -6,6 +6,9 @@ import { listObjects } from "../queries/list-objects.ts";
 import { compareByIdentifier } from "../queries/object-projection.ts";
 import type { QueryHandler } from "../queries/query-handler.ts";
 import { validateGeometry } from "../queries/validate-geometry.ts";
+import { getView } from "../queries/get-view.ts";
+import { measureObject } from "../queries/measure-object.ts";
+import { frameView, setView } from "./handlers/view.ts";
 import { readCatalogDescriptors, type CommandDescriptor } from "./command-descriptor.ts";
 import {
   compileDescriptorSchemas,
@@ -180,6 +183,10 @@ const FOUNDATION_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
   "tool.update": plannedBinding("none"),
   "tool.commit": plannedBinding("authoring"),
   "tool.cancel": plannedBinding("none"),
+  "view.get": plannedBinding("none"),
+  "view.set": plannedBinding("none"),
+  "view.frame": plannedBinding("none"),
+  "object.measure": plannedBinding("none"),
 };
 
 /**
@@ -241,6 +248,11 @@ const SELECTION_PREVIEW_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
     undoPolicy: "authoring",
     handler: commitTransformPreview,
   },
+  // v0.2 (ADR-008): sessão de view e medidas.
+  "view.get": { availability: "available", undoPolicy: "none", handler: getView },
+  "view.set": { availability: "available", undoPolicy: "none", handler: setView },
+  "view.frame": { availability: "available", undoPolicy: "none", handler: frameView },
+  "object.measure": { availability: "available", undoPolicy: "none", handler: measureObject },
 };
 
 /**

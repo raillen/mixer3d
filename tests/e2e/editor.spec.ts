@@ -148,7 +148,9 @@ test("teclado, foco visível, labels e reflow (F-19 manual)", async ({ page }) =
 
   // Todo input tem label programático.
   for (const identifier of [
-    "cube-name",
+    "primitive-kind",
+    "primitive-name",
+    "viewport-shading",
     "transform-translation-x",
     "transform-rotation-w",
     "transform-scale-z",

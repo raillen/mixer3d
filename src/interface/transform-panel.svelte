@@ -103,6 +103,14 @@
     controller.applyTransform(activeObject.identifier, transform);
   }
 
+  function round(value: number): number {
+    return Math.round(value * 1000) / 1000;
+  }
+
+  function formatSize(size: readonly number[]): string {
+    return size.map(round).join(" × ");
+  }
+
   function formatBounds(bounds: {
     minimum: readonly number[];
     maximum: readonly number[];
@@ -203,6 +211,23 @@
         {activeObject.topology.faceCount} faces · {activeObject.topology.triangleCount} triângulos
       </dd>
     </dl>
+  {/if}
+  {#if uiState.measurement !== null}
+    <h3>Medidas</h3>
+    <dl>
+      <dt>Tamanho local ({uiState.measurement.units})</dt>
+      <dd>{formatSize(uiState.measurement.localSize)}</dd>
+      <dt>Caixa world alinhada aos eixos</dt>
+      <dd>{formatSize(uiState.measurement.worldSize)}</dd>
+      {#if uiState.measurement.separation !== null}
+        <dt>Distância entre origens (ativo → outro)</dt>
+        <dd>
+          {round(uiState.measurement.separation.distance)}
+          (Δ {uiState.measurement.separation.delta.map(round).join(", ")})
+        </dd>
+      {/if}
+    </dl>
+    <p class="hint">Exatas para a representação poligonal avaliada.</p>
   {/if}
 </section>
 

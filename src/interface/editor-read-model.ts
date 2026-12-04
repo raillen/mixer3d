@@ -1,4 +1,7 @@
 import type { JsonObject, JsonValue } from "../application/commands/command-descriptor.ts";
+import type { ViewState } from "../editor/sessions/editor-session.ts";
+import { readPrimitiveRecipe } from "../engine/geometry/primitive.ts";
+import { isCameraState } from "../engine/mathematics/camera.ts";
 import type { RenderObjectModel } from "../rendering/render-scene-model.ts";
 
 /**
@@ -105,8 +108,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
   const visible = readBoolean(object.visible);
   const locked = readBoolean(object.locked);
   const transform = parseTransform(object.transform);
-  const kind = readText(recipe.kind);
-  const dimensions = readVector3(recipe.dimensions);
+  const parsedRecipe = readPrimitiveRecipe(recipe);
   const localBounds = parseBounds(output.localBounds);
   const worldBounds = parseBounds(output.worldBounds);
   const vertexCount = readNumber(topology.vertexCount);
@@ -120,8 +122,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
     visible === null ||
     locked === null ||
     transform === null ||
-    kind !== "cube" ||
-    dimensions === null ||
+    !parsedRecipe.success ||
     localBounds === null ||
     worldBounds === null ||
     vertexCount === null ||
@@ -138,7 +139,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
     visible,
     locked,
     transform,
-    recipe: { kind: "cube", dimensions },
+    recipe: parsedRecipe.value,
     topology: { vertexCount, edgeCount, faceCount, triangleCount },
     localBounds,
     worldBounds,
@@ -159,6 +160,50 @@ export function parseSelection(output: JsonObject): SelectionView | null {
     objectIdentifiers.push(identifier);
   }
   return { objectIdentifiers, activeObjectIdentifier: active };
+}
+
+export type ViewView = ViewState;
+
+export interface MeasurementView {
+  readonly units: "meters" | "generic";
+  readonly localSize: readonly [number, number, number];
+  readonly worldSize: readonly [number, number, number];
+  readonly separation: {
+    readonly distance: number;
+    readonly delta: readonly [number, number, number];
+  } | null;
+}
+
+export function parseView(output: JsonObject): ViewView | null {
+  const camera: unknown = output.camera;
+  const shading = output.shading;
+  const tool = output.tool;
+  if (
+    !isCameraState(camera) ||
+    (shading !== "solid" && shading !== "clay" && shading !== "wireframe") ||
+    (tool !== "select" && tool !== "translate" && tool !== "rotate" && tool !== "scale")
+  ) {
+    return null;
+  }
+  return { camera, shading, tool };
+}
+
+export function parseMeasurement(output: JsonObject): MeasurementView | null {
+  const units = output.units;
+  const localSize = readVector3(output.localSize);
+  const worldSize = readVector3(output.worldSize);
+  if ((units !== "meters" && units !== "generic") || localSize === null || worldSize === null) {
+    return null;
+  }
+  const raw = output.separation;
+  if (!isRecordValue(raw)) {
+    return { units, localSize, worldSize, separation: null };
+  }
+  const distance = readNumber(raw.distance);
+  const delta = readVector3(raw.delta);
+  return distance === null || delta === null
+    ? null
+    : { units, localSize, worldSize, separation: { distance, delta } };
 }
 
 export function parseHistory(output: JsonObject): HistoryView | null {

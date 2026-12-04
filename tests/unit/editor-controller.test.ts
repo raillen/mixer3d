@@ -15,6 +15,8 @@ import { createStorageHarness } from "../integration/storage-replay-harness.ts";
  * leituras via queries registradas; save/open roundtrip e downloadInitiated
  * sem limpar dirty. O dispatcher real é usado (sem mock de engine).
  */
+const CUBE = { kind: "cube", dimensions: [1, 1, 1] };
+
 interface RecordedController {
   readonly controller: EditorController;
   readonly requests: Record<string, unknown>[];
@@ -100,10 +102,10 @@ describe("editor controller — ações via dispatcher", () => {
     expect(command.documentIdentifier).toBeUndefined();
   });
 
-  it("createCube despacha object.createPrimitive com target/expectedRevision e projeta inspect", () => {
+  it("createPrimitive despacha object.createPrimitive com target/expectedRevision e projeta inspect", () => {
     const { controller, requests } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const state = controller.getState();
     expect(state.revision).toBe(1);
     expect(state.objects.length).toBe(1);
@@ -126,7 +128,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("selectObject é sessão: seleção muda sem incrementar revision", () => {
     const { controller } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const identifier = controller.getState().objects[0]?.identifier ?? "";
     controller.selectObject(identifier);
     const state = controller.getState();
@@ -140,7 +142,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("applyTransform → undo → redo via dispatcher; bounds correspondem ao núcleo", () => {
     const { controller, requests } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const identifier = controller.getState().objects[0]?.identifier ?? "";
     controller.selectObject(identifier);
     controller.applyTransform(identifier, {
@@ -167,7 +169,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("no-op não polui histórico; transform inválido é rejeitado com diagnóstico", () => {
     const { controller } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const identifier = controller.getState().objects[0]?.identifier ?? "";
     controller.applyTransform(identifier, {
       translation: [0, 0, 0],
@@ -190,7 +192,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("save confirmado limpa dirty; mudança posterior torna dirty novamente", async () => {
     const { controller, requests } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     await controller.saveProject();
     expect(controller.getState().lastSaveDurability).toBe("confirmed");
     expect(controller.getState().document?.dirty).toBe(false);
@@ -214,7 +216,7 @@ describe("editor controller — ações via dispatcher", () => {
     };
     const { controller } = createRecordedController({ storage: downloadStorage });
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     await controller.saveProject();
     expect(controller.getState().lastSaveDurability).toBe("downloadInitiated");
     expect(controller.getState().document?.dirty).toBe(true);
@@ -224,7 +226,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("save/open roundtrip restaura revision, conteúdo e histórico resetado", async () => {
     const { controller } = createRecordedController({ confirmDirty: true });
     controller.createProject("Projeto salvo", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const identifier = controller.getState().objects[0]?.identifier ?? "";
     controller.applyTransform(identifier, {
       translation: [2, 0, 0],
@@ -234,7 +236,7 @@ describe("editor controller — ações via dispatcher", () => {
     await controller.saveProject();
     expect(controller.getState().revision).toBe(2);
     controller.createProject("Outro projeto", "generic");
-    controller.createCube("Cubo diferente");
+    controller.createPrimitive("Cubo diferente", CUBE);
     expect(controller.getState().document?.name).toBe("Outro projeto");
     await controller.openProject();
     const state = controller.getState();
@@ -250,7 +252,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("open sobre documento dirty sem confirmação cancela e preserva o documento", async () => {
     const { controller } = createRecordedController({ confirmDirty: false });
     controller.createProject("Projeto salvo", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     await controller.saveProject();
     controller.createProject("Projeto atual", "meters");
     await controller.openProject();
@@ -275,7 +277,7 @@ describe("editor controller — ações via dispatcher", () => {
   it("todos os requests são envelopes únicos com schemaVersion 1", () => {
     const { controller, requests } = createRecordedController();
     controller.createProject("Projeto", "meters");
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     const identifiers = controller.getState().objects[0]?.identifier;
     if (identifiers !== undefined) {
       controller.selectObject(identifiers);
@@ -297,19 +299,19 @@ describe("editor controller — ações via dispatcher", () => {
     expect(seen.length).toBeGreaterThan(0);
     const count = seen.length;
     unsubscribe();
-    controller.createCube("Cubo");
+    controller.createPrimitive("Cubo", CUBE);
     expect(seen.length).toBe(count);
   });
 
   it("availability explica precondições; busy desabilita tudo", () => {
     const { controller } = createRecordedController();
     const initial = getAvailability(controller.getState());
-    expect(initial.createCube.enabled).toBe(false);
-    expect(initial.createCube.reason).toContain("Crie ou abra um projeto");
+    expect(initial.createPrimitive.enabled).toBe(false);
+    expect(initial.createPrimitive.reason).toContain("Crie ou abra um projeto");
     expect(initial.undo.reason).toContain("Nenhuma entrada");
     controller.createProject("Projeto", "meters");
     const withProject = getAvailability(controller.getState());
-    expect(withProject.createCube.enabled).toBe(true);
+    expect(withProject.createPrimitive.enabled).toBe(true);
     expect(withProject.applyTransform.enabled).toBe(false);
     expect(withProject.applyTransform.reason).toContain("Selecione um objeto");
     const busy = getAvailability({ ...controller.getState(), busy: true });
@@ -363,4 +365,73 @@ describe("editor controller — ações via dispatcher", () => {
       ),
     ).toBe(true);
   }, 30_000);
+});
+
+describe("editor controller — viewport v0.2", () => {
+  const identifiers = (category: string): string[] =>
+    Array.from({ length: 20 }, (_, index) => `${category}-${index + 1}`);
+
+  function withTwoCubes(): EditorController {
+    const { controller } = createRecordedController({
+      identifierQueues: Object.fromEntries(
+        ["document", "object", "geometry", "session", "historyEntry", "event", "preview"].map(
+          (category) => [category, identifiers(category)],
+        ),
+      ),
+    });
+    controller.createProject("Viewport", "meters");
+    controller.createPrimitive("A", CUBE);
+    controller.createPrimitive("B", CUBE);
+    return controller;
+  }
+
+  it("pickAt seleciona, alterna com additive e limpa no vazio", () => {
+    const controller = withTwoCubes();
+    const [first, second] = controller.getState().objects.map((object) => object.identifier);
+    const modifiers = { additive: false, repeated: false };
+    controller.pickAt([{ identifier: first ?? "" }], modifiers);
+    controller.pickAt([{ identifier: second ?? "" }], { additive: true, repeated: false });
+    expect(controller.getState().selection.objectIdentifiers).toEqual([first, second]);
+    expect(controller.getState().measurement?.separation?.distance).toBe(0);
+    controller.pickAt([], modifiers);
+    expect(controller.getState().selection.objectIdentifiers).toEqual([]);
+    expect(controller.getState().measurement).toBeNull();
+  });
+
+  it("arrasto: preview não altera o documento; fim aplica um único Undo; cancelar descarta", () => {
+    const controller = withTwoCubes();
+    const identifier = controller.getState().objects[0]?.identifier ?? "";
+    const moved = { translation: [2, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] } as const;
+    controller.beginDrag(identifier);
+    controller.updateDrag(moved);
+    expect(controller.getState().revision).toBe(2);
+    controller.cancelDrag();
+    expect(controller.getState().objects[0]?.transform.translation).toEqual([0, 0, 0]);
+    controller.beginDrag(identifier);
+    controller.updateDrag(moved);
+    controller.endDrag();
+    expect(controller.getState().revision).toBe(3);
+    expect(controller.getState().history.undoCount).toBe(3);
+    expect(controller.getState().objects[0]?.transform.translation).toEqual([2, 0, 0]);
+  });
+
+  it("arrasto com último update inválido é cancelado, não aplicado", () => {
+    const controller = withTwoCubes();
+    const identifier = controller.getState().objects[0]?.identifier ?? "";
+    controller.beginDrag(identifier);
+    controller.updateDrag({ translation: [1, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
+    controller.updateDrag({ translation: [1, 0, 0], rotation: [0, 0, 0, 1], scale: [-1, 1, 1] });
+    controller.endDrag();
+    expect(controller.getState().revision).toBe(2);
+    expect(controller.getState().objects[0]?.transform.translation).toEqual([0, 0, 0]);
+  });
+
+  it("setView e frameView projetam a view sem mudar revisão", () => {
+    const controller = withTwoCubes();
+    controller.setView({ shading: "clay", tool: "rotate" });
+    controller.frameView([]);
+    expect(controller.getState().view).toMatchObject({ shading: "clay", tool: "rotate" });
+    expect(controller.getState().view.camera.target).toEqual([0, 0, 0]);
+    expect(controller.getState().revision).toBe(2);
+  });
 });

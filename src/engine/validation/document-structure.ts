@@ -1,15 +1,15 @@
 import {
   DOCUMENT_ARRAY_MAX_ITEMS,
   DOCUMENT_TEXT_MAX_LENGTH,
-  type CubeRecipe,
   type DocumentData,
   type PrimitiveGeometry,
   type SceneObject,
 } from "../document/document-data.ts";
+import { readPrimitiveRecipe } from "../geometry/primitive.ts";
 import { QUATERNION_UNIT_TOLERANCE } from "../mathematics/quaternion.ts";
 import { validateObjectTransform, type ObjectTransform } from "../mathematics/transform.ts";
 import { isRecord } from "../mathematics/value-guards.ts";
-import { COORDINATE_LIMIT, validateVector3, type Vector3 } from "../mathematics/vector3.ts";
+import { COORDINATE_LIMIT } from "../mathematics/vector3.ts";
 import {
   invalidDocument,
   type DocumentReadResult,
@@ -34,7 +34,6 @@ const SCENE_OBJECT_KEYS: readonly string[] = [
   "locked",
 ];
 const PRIMITIVE_GEOMETRY_KEYS: readonly string[] = ["identifier", "kind", "recipe"];
-const CUBE_RECIPE_KEYS: readonly string[] = ["kind", "dimensions"];
 const TRANSFORM_KEYS: readonly string[] = ["translation", "rotation", "scale"];
 
 /** `identifier` e `name` compartilham minLength 1 / maxLength 128 no schema v1. */
@@ -225,51 +224,15 @@ function readPrimitiveGeometry(
   if (value.kind !== "primitive") {
     return invalidDocument(joinPath(fieldPath, "kind"), 'kind deve ser "primitive".');
   }
-  const recipe = readCubeRecipe(value.recipe, joinPath(fieldPath, "recipe"));
+  const recipe = readPrimitiveRecipe(value.recipe);
   if (!recipe.success) {
-    return recipe;
+    const field = recipe.fieldPath.replace(/^recipe/, "");
+    return invalidDocument(`${joinPath(fieldPath, "recipe")}${field}`, recipe.message);
   }
   return {
     success: true,
     value: { identifier: identifier.value, kind: "primitive", recipe: recipe.value },
   };
-}
-
-function readCubeRecipe(value: unknown, fieldPath: string): DocumentReadResult<CubeRecipe> {
-  if (!isRecord(value)) {
-    return invalidDocument(fieldPath, "recipe deve ser um objeto.");
-  }
-  const unexpected = findUnexpectedKey(value, CUBE_RECIPE_KEYS, fieldPath);
-  if (unexpected !== null) {
-    return unexpected;
-  }
-  if (value.kind !== "cube") {
-    return invalidDocument(joinPath(fieldPath, "kind"), 'recipe.kind deve ser "cube".');
-  }
-  const dimensions = readDimensions(value.dimensions, joinPath(fieldPath, "dimensions"));
-  if (!dimensions.success) {
-    return dimensions;
-  }
-  return { success: true, value: { kind: "cube", dimensions: dimensions.value } };
-}
-
-function readDimensions(value: unknown, fieldPath: string): DocumentReadResult<Vector3> {
-  if (!validateVector3(value)) {
-    return invalidDocument(fieldPath, "dimensions deve ser tupla de três números finitos.");
-  }
-  if (value.some((dimension) => dimension <= 0)) {
-    return invalidDocument(
-      fieldPath,
-      "dimensions deve conter apenas valores estritamente positivos.",
-    );
-  }
-  if (value.some((dimension) => dimension > COORDINATE_LIMIT)) {
-    return invalidDocument(
-      fieldPath,
-      `dimensions excede o limite de ${COORDINATE_LIMIT} por componente.`,
-    );
-  }
-  return { success: true, value: [value[0], value[1], value[2]] };
 }
 
 function readSchemaText(value: unknown, fieldPath: string): DocumentReadResult<string> {

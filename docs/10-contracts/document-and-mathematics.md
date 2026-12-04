@@ -70,6 +70,9 @@ Readonly é contrato de API, não garantia física de imutabilidade de TypedArra
 ## Primitive evaluation
 Cube centrado na origem local, extremos ±dimensions/2; 8 vértices geométricos, 12 edges, 6 quads outward, 12 triângulos renderizáveis. Normais planas por face; render pode duplicar vértices por corner (24) sem alterar contagem topológica. Definir winding CCW quando visto externamente e fixture com posições, loops e normais. Transform não modifica dimensões da receita: worldBounds calculado por matriz sobre corners. ObjectLocal bounds sem rotação world; query mostra source e evaluated separadamente. Cube render e headless usam mesma avaliação, não usar BoxGeometry como fonte autoral.
 
+## Extensão v0.2
+`recipe` é união por `kind` (ver [ADR-008](../11-orchestration/decisions/adr-008-viewport-primitives.md) e [geometria](../01-engine/geometry.md)). A sessão ganhou `view` (câmera, shading, ferramenta), não persistida.
+
 ## Sessão e preferências
 EditorSession: sessionIdentifier, activeDocumentIdentifier nullable, activeWorkspace, orderedSelection (element IDs e tipo), activeElement nullable, camera state, workplane, pivot, activeTool, preview token, playhead; dados de sessão não gravados em Undo autoral. v0.1 subset: selected object identifiers, active object, câmera mínima da UI opcional; não prometer schema de todos os campos futuros. Seleção não avança documentRevision; sessionRevision separado se necessário. Remover seleção inválida após Undo/close/open e emitir ChangeSet de sessão; não restaurar seleção de IDs inexistentes. Preferences (theme, locale, scale, keymap, reducedMotion, assistance, quality) persistidas separadas do documento. Runtime metadata: revision, lastSavedContentDigest, jobs, permission grants, history, resource handles; não serializar tokens ou permissões. Derived: render geometry, triangulation, BVH, bounds, thumbnails, evaluated pose, diagnostic cache; reconstruíveis e descartáveis.
 

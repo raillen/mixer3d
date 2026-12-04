@@ -1,46 +1,136 @@
 <script lang="ts">
+  import {
+    PRIMITIVE_FIELDS,
+    PRIMITIVE_KINDS,
+    type PrimitiveKind,
+  } from "../engine/geometry/primitive";
   import { getAvailability, type EditorController, type EditorUiState } from "./editor-controller";
 
   const { controller, uiState }: { controller: EditorController; uiState: EditorUiState } =
     $props();
 
-  let cubeName = $state("Cubo");
-  let cubeNameError = $state("");
+  const KIND_LABELS: Readonly<Record<PrimitiveKind, string>> = {
+    cube: "Cubo",
+    plane: "Plano",
+    sphere: "Esfera",
+    cylinder: "Cilindro",
+    cone: "Cone",
+    torus: "Toro",
+    capsule: "Cápsula",
+  };
+  const FIELD_LABELS: Readonly<Record<string, string>> = {
+    width: "Largura X",
+    height: "Altura Y",
+    depth: "Profundidade Z",
+    radius: "Raio",
+    tubeRadius: "Raio do tubo",
+    segments: "Segmentos",
+    rings: "Anéis",
+    tubeSegments: "Segmentos do tubo",
+  };
+  const CUBE_FIELDS = [
+    { name: "width", default: 1 },
+    { name: "height", default: 1 },
+    { name: "depth", default: 1 },
+  ];
+
+  function fieldsFor(kind: PrimitiveKind): readonly { name: string; default: number }[] {
+    return kind === "cube" ? CUBE_FIELDS : PRIMITIVE_FIELDS[kind];
+  }
+
+  function defaults(kind: PrimitiveKind): Record<string, string> {
+    return Object.fromEntries(fieldsFor(kind).map((field) => [field.name, String(field.default)]));
+  }
+
+  let kind: PrimitiveKind = $state("cube");
+  let name = $state("Cubo");
+  let values: Record<string, string> = $state(defaults("cube"));
+  let nameError = $state("");
 
   const availability = $derived(getAvailability(uiState));
 
-  function handleCreateCube(event: SubmitEvent): void {
-    event.preventDefault();
-    const trimmed = cubeName.trim();
-    if (trimmed.length === 0 || trimmed.length > 128) {
-      cubeNameError = "Nome obrigatório, de 1 a 128 caracteres.";
+  function changeKind(value: string): void {
+    const next = PRIMITIVE_KINDS.find((candidate) => candidate === value);
+    if (next === undefined) {
       return;
     }
-    cubeNameError = "";
-    controller.createCube(trimmed);
+    kind = next;
+    name = KIND_LABELS[next];
+    values = defaults(next);
+  }
+
+  function handleCreate(event: SubmitEvent): void {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed.length === 0 || trimmed.length > 128) {
+      nameError = "Nome obrigatório, de 1 a 128 caracteres.";
+      return;
+    }
+    nameError = "";
+    // Limites são autoridade do dispatcher/engine; a rejeição vira diagnóstico visível.
+    const numbers = fieldsFor(kind).map((field) => {
+      const text = values[field.name]?.trim() ?? "";
+      return [field.name, text.length === 0 ? Number.NaN : Number(text)] as const;
+    });
+    controller.createPrimitive(
+      trimmed,
+      kind === "cube"
+        ? { kind, dimensions: numbers.map(([, value]) => value) }
+        : { kind, ...Object.fromEntries(numbers) },
+    );
   }
 </script>
 
 <section aria-labelledby="outliner-heading">
   <h2 id="outliner-heading">Objetos (outliner)</h2>
-  <form onsubmit={handleCreateCube}>
+  <form onsubmit={handleCreate}>
     <p class="field">
-      <label for="cube-name">Nome do novo cubo</label>
+      <label for="primitive-kind">Primitiva</label>
+      <select
+        id="primitive-kind"
+        value={kind}
+        disabled={!availability.createPrimitive.enabled}
+        onchange={(event) => {
+          changeKind(event.currentTarget.value);
+        }}
+      >
+        {#each PRIMITIVE_KINDS as option (option)}
+          <option value={option}>{KIND_LABELS[option]}</option>
+        {/each}
+      </select>
+    </p>
+    <p class="field">
+      <label for="primitive-name">Nome do novo objeto</label>
       <input
-        id="cube-name"
-        bind:value={cubeName}
+        id="primitive-name"
+        bind:value={name}
         maxlength={128}
         required
-        disabled={!availability.createCube.enabled}
-        aria-invalid={cubeNameError.length > 0}
-        aria-describedby={cubeNameError.length > 0 ? "cube-name-error" : undefined}
+        disabled={!availability.createPrimitive.enabled}
+        aria-invalid={nameError.length > 0}
+        aria-describedby={nameError.length > 0 ? "primitive-name-error" : undefined}
       />
-      {#if cubeNameError.length > 0}
-        <span id="cube-name-error" class="error">{cubeNameError}</span>
+      {#if nameError.length > 0}
+        <span id="primitive-name-error" class="error">{nameError}</span>
       {/if}
     </p>
-    <button type="submit" disabled={!availability.createCube.enabled}>Criar cubo</button>
-    <p class="hint">Cubo 1×1×1 na origem; ajuste pelo transform numérico.</p>
+    <div class="parameters">
+      {#each fieldsFor(kind) as field (field.name)}
+        <p class="field">
+          <label for={`primitive-${field.name}`}>{FIELD_LABELS[field.name]}</label>
+          <input
+            id={`primitive-${field.name}`}
+            inputmode="decimal"
+            bind:value={values[field.name]}
+            disabled={!availability.createPrimitive.enabled}
+          />
+        </p>
+      {/each}
+    </div>
+    <button type="submit" disabled={!availability.createPrimitive.enabled}>
+      Criar {KIND_LABELS[kind].toLowerCase()}
+    </button>
+    <p class="hint">Criado na origem; mova com o gizmo ou pelo transform numérico.</p>
   </form>
   {#if uiState.objects.length === 0}
     <p>Nenhum objeto no projeto.</p>
@@ -54,12 +144,20 @@
             class="outliner-item"
             class:selected
             aria-pressed={selected}
-            onclick={() => {
-              controller.selectObject(object.identifier);
+            onclick={(event) => {
+              if (event.shiftKey || event.ctrlKey || event.metaKey) {
+                controller.toggleSelection(object.identifier);
+              } else {
+                controller.selectObject(object.identifier);
+              }
             }}
           >
             {object.name}
-            {#if selected}<span class="marker">— selecionado</span>{/if}
+            {#if object.identifier === uiState.selection.activeObjectIdentifier}
+              <span class="marker">— selecionado, ativo</span>
+            {:else if selected}
+              <span class="marker">— selecionado</span>
+            {/if}
             {#if object.locked}<span class="marker">— bloqueado</span>{/if}
             {#if !object.visible}<span class="marker">— oculto</span>{/if}
           </button>
@@ -84,6 +182,16 @@
     flex-direction: column;
     gap: 0.25rem;
     margin: 0 0 0.5rem;
+  }
+
+  .parameters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .parameters input {
+    min-width: 0;
   }
 
   .error {

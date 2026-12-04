@@ -22,3 +22,9 @@
 | [MIX-016](MIX-016.md) | Cleanup teste flaky bytes ZIP (digest+manifest) | MIX-007 | accepted / merged PR #13; revisão APPROVED, zero findings |
 
 Não executar a tabela inteira como prompt. Use um pacote por agente, após liberação. A autoridade de status do produto permanece roadmap.md; este índice representa prontidão documental nesta revisão.
+
+## v0.2
+
+| ID | Tarefa | Dependências | Prontidão |
+|---|---|---|---|
+| [MIX-017](MIX-017.md) | Viewport, primitivas, seleção, transform, clay, medidas | v0.1 | in-progress |

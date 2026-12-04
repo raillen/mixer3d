@@ -673,7 +673,7 @@ describe("history.get (read-only)", () => {
 });
 
 describe("availability real e schemas (MIX-006)", () => {
-  it("16 handlers disponíveis (6 queries + 10 commands); save/open planned sem handler", () => {
+  it("20 handlers disponíveis (8 queries + 12 commands); save/open planned sem handler", () => {
     const registry = createFoundationSelectionPreviewRegistry();
     const available = registry.listAvailable();
     expect(available.map((entry) => entry.descriptor.identifier)).toEqual([
@@ -684,6 +684,7 @@ describe("availability real e schemas (MIX-006)", () => {
       "object.createPrimitive",
       "object.inspect",
       "object.list",
+      "object.measure",
       "object.transform",
       "project.create",
       "project.getSummary",
@@ -693,6 +694,9 @@ describe("availability real e schemas (MIX-006)", () => {
       "tool.cancel",
       "tool.commit",
       "tool.update",
+      "view.frame",
+      "view.get",
+      "view.set",
     ]);
     for (const entry of available) {
       expect(entry.binding.handler).not.toBeNull();

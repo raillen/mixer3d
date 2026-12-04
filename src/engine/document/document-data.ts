@@ -1,8 +1,9 @@
 import type { CubeRecipe } from "../geometry/cube.ts";
+import type { PrimitiveRecipe } from "../geometry/primitive.ts";
 import type { ObjectTransform } from "../mathematics/transform.ts";
 
 // Tipos canônicos do contrato v0.1 reaproveitados sem modificar mathematics/geometry.
-export type { CubeRecipe, ObjectTransform };
+export type { CubeRecipe, ObjectTransform, PrimitiveRecipe };
 
 /** Unidades autorais aceitas na v1; conversão de entrada é explícita. */
 export type DocumentUnits = "meters" | "generic";
@@ -27,7 +28,7 @@ export interface SceneObject {
 export interface PrimitiveGeometry {
   readonly identifier: string;
   readonly kind: "primitive";
-  readonly recipe: CubeRecipe;
+  readonly recipe: PrimitiveRecipe;
 }
 
 export interface DocumentData {

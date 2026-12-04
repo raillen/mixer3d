@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW } from "../../src/editor/sessions/editor-session.ts";
 import { describe, expect, it } from "vitest";
 import {
   createEmptySession,
@@ -14,6 +15,7 @@ function makeSession(
     activeDocumentIdentifier: "document-001",
     orderedSelection,
     activeElementIdentifier,
+    view: DEFAULT_VIEW,
   };
 }
 
@@ -25,6 +27,7 @@ describe("createEmptySession", () => {
       activeDocumentIdentifier: null,
       orderedSelection: [],
       activeElementIdentifier: null,
+      view: DEFAULT_VIEW,
     });
     expect(Object.isFrozen(session)).toBe(true);
     expect(Object.isFrozen(session.orderedSelection)).toBe(true);

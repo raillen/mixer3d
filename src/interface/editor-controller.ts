@@ -6,15 +6,22 @@ import type { CommandResponse } from "../application/transactions/command-respon
 import {
   parseHistory,
   parseInspectedObject,
+  parseMeasurement,
   parseObjectList,
   parseProjectSummary,
   parseSelection,
+  parseTransform,
+  parseView,
   type HistoryView,
   type InspectedObject,
   type ProjectSummaryView,
   type SelectionView,
+  type MeasurementView,
   type TransformView,
+  type ViewView,
 } from "./editor-read-model.ts";
+import { DEFAULT_VIEW } from "../editor/sessions/editor-session.ts";
+import { choosePick } from "../editor/sessions/pick-policy.ts";
 
 /**
  * Controller da interface (MIX-010): TODA ação semântica passa pelo mesmo
@@ -29,6 +36,9 @@ export interface EditorUiState {
   readonly objects: readonly InspectedObject[];
   readonly selection: SelectionView;
   readonly history: HistoryView;
+  readonly view: ViewView;
+  /** Medida do objeto ativo (e distância ao outro selecionado, se houver). */
+  readonly measurement: MeasurementView | null;
   readonly statusMessage: string;
   readonly diagnostics: readonly CommandDiagnostic[];
   readonly busy: boolean;
@@ -49,8 +59,21 @@ export interface EditorController {
   createProject(name: string, units: "meters" | "generic"): void;
   openProject(): Promise<void>;
   saveProject(): Promise<void>;
-  createCube(name: string): void;
+  createPrimitive(name: string, recipe: JsonObject): void;
   selectObject(objectIdentifier: string): void;
+  /** Adiciona ou remove da seleção (Shift/Ctrl). */
+  toggleSelection(objectIdentifier: string): void;
+  pickAt(
+    hits: readonly { readonly identifier: string }[],
+    modifiers: { readonly additive: boolean; readonly repeated: boolean },
+  ): void;
+  setView(change: Partial<ViewView>): void;
+  frameView(objectIdentifiers: readonly string[]): void;
+  /** Preview do gizmo: tool.begin/update/commit/cancel pelo dispatcher. */
+  beginDrag(objectIdentifier: string): void;
+  updateDrag(transform: TransformView): void;
+  endDrag(): void;
+  cancelDrag(): void;
   clearSelection(): void;
   applyTransform(objectIdentifier: string, transform: TransformView): void;
   undo(): void;
@@ -63,7 +86,7 @@ export type UiAction =
   | "createProject"
   | "openProject"
   | "saveProject"
-  | "createCube"
+  | "createPrimitive"
   | "applyTransform"
   | "undo"
   | "redo";
@@ -83,7 +106,7 @@ export function getAvailability(
       createProject: busy,
       openProject: busy,
       saveProject: busy,
-      createCube: busy,
+      createPrimitive: busy,
       applyTransform: busy,
       undo: busy,
       redo: busy,
@@ -108,7 +131,7 @@ export function getAvailability(
     createProject: { enabled: true, reason: "" },
     openProject: { enabled: true, reason: "" },
     saveProject: hasDocument ? { enabled: true, reason: "" } : noProject,
-    createCube: hasDocument ? { enabled: true, reason: "" } : noProject,
+    createPrimitive: hasDocument ? { enabled: true, reason: "" } : noProject,
     applyTransform: transformAvailability,
     undo: state.history.canUndo
       ? { enabled: true, reason: "" }
@@ -119,8 +142,6 @@ export function getAvailability(
   };
 }
 
-/** Cubo padrão da fatia mínima: 1×1×1 na origem; ajuste pelo transform numérico. */
-const DEFAULT_CUBE_DIMENSIONS: readonly [number, number, number] = [1, 1, 1];
 /** Página máxima de object.list (schema canônico); acima disso a lista é truncada com aviso. */
 const OBJECT_LIST_LIMIT = 500;
 const DIAGNOSTIC_DISPLAY_CAP = 50;
@@ -131,6 +152,8 @@ const INITIAL_STATE: EditorUiState = {
   objects: [],
   selection: { objectIdentifiers: [], activeObjectIdentifier: null },
   history: { undoCount: 0, redoCount: 0, canUndo: false, canRedo: false },
+  view: DEFAULT_VIEW,
+  measurement: null,
   statusMessage: "Nenhum projeto aberto. Crie ou abra um projeto.",
   diagnostics: [],
   busy: false,
@@ -141,6 +164,7 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
   let state: EditorUiState = INITIAL_STATE;
   const listeners = new Set<(state: EditorUiState) => void>();
   let actionDepth = 0;
+  let preview: { readonly identifier: string; rejected: boolean } | null = null;
 
   function publish(next: EditorUiState): void {
     state = next;
@@ -233,14 +257,77 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
       historyResponse.status === "ok" && historyResponse.output !== undefined
         ? parseHistory(historyResponse.output)
         : null;
+    const currentSelection = selection ?? INITIAL_STATE.selection;
     patch({
       document,
       revision,
       objects,
-      selection: selection ?? INITIAL_STATE.selection,
+      view: readView() ?? INITIAL_STATE.view,
+      measurement: readMeasurement(currentSelection),
+      selection: currentSelection,
       history: history ?? INITIAL_STATE.history,
       diagnostics: [...state.diagnostics, ...extraDiagnostics].slice(-DIAGNOSTIC_DISPLAY_CAP),
     });
+  }
+
+  function readView(): ViewView | null {
+    const response = dispatchQuery("view.get", {});
+    return response.status === "ok" && response.output !== undefined
+      ? parseView(response.output)
+      : null;
+  }
+
+  function readMeasurement(selection: SelectionView): MeasurementView | null {
+    const active = selection.activeObjectIdentifier;
+    if (active === null) {
+      return null;
+    }
+    const other = selection.objectIdentifiers.find((identifier) => identifier !== active);
+    const response = dispatchQuery("object.measure", {
+      objectIdentifier: active,
+      ...(other === undefined ? {} : { otherObjectIdentifier: other }),
+    });
+    return response.status === "ok" && response.output !== undefined
+      ? parseMeasurement(response.output)
+      : null;
+  }
+
+  function dispatchSession(
+    commandIdentifier: string,
+    args: JsonObject,
+    withTarget = false,
+  ): CommandResponse {
+    return deps.dispatcher.dispatch(
+      deps.clientIdentifier,
+      buildRequest(commandIdentifier, args, withTarget),
+    );
+  }
+
+  /** Câmera/shading/ferramenta: só re-projeta a view, sem ruído no status. */
+  function runViewAction(commandIdentifier: string, args: JsonObject): void {
+    const response = dispatchSession(commandIdentifier, args);
+    if (response.status === "rejected") {
+      publishOutcome(response, "");
+      return;
+    }
+    patch({ view: readView() ?? state.view });
+  }
+
+  function select(objectIdentifiers: readonly string[], active: string | null): void {
+    runSyncAction(
+      "selection.set",
+      { objectIdentifiers: [...objectIdentifiers], activeObjectIdentifier: active },
+      false,
+      active === null ? "Seleção limpa." : "Seleção atualizada.",
+    );
+  }
+
+  function toggle(objectIdentifier: string): void {
+    const current = state.selection.objectIdentifiers;
+    const next = current.includes(objectIdentifier)
+      ? current.filter((identifier) => identifier !== objectIdentifier)
+      : [...current, objectIdentifier];
+    select(next, next.includes(objectIdentifier) ? objectIdentifier : (next.at(-1) ?? null));
   }
 
   function publishOutcome(response: CommandResponse, appliedMessage: string): void {
@@ -299,28 +386,114 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
     createProject(name, units): void {
       runSyncAction("project.create", { name, units }, false, `Projeto "${name}" criado.`);
     },
-    createCube(name): void {
+    createPrimitive(name, recipe): void {
       runSyncAction(
         "object.createPrimitive",
-        { name, kind: "cube", dimensions: [...DEFAULT_CUBE_DIMENSIONS] },
+        { ...recipe, name },
         true,
-        `Cubo "${name}" criado (1×1×1 na origem).`,
+        `"${name}" criado na origem.`,
       );
     },
     selectObject(objectIdentifier): void {
-      runSyncAction(
-        "selection.set",
-        { objectIdentifiers: [objectIdentifier], activeObjectIdentifier: objectIdentifier },
-        false,
-        "Seleção atualizada.",
-      );
+      select([objectIdentifier], objectIdentifier);
     },
+    toggleSelection: toggle,
     clearSelection(): void {
+      select([], null);
+    },
+    pickAt(hits, modifiers): void {
+      const picked = choosePick({
+        hits,
+        activeIdentifier: state.selection.activeObjectIdentifier,
+        repeated: modifiers.repeated,
+      });
+      if (picked === null) {
+        if (!modifiers.additive && state.selection.objectIdentifiers.length > 0) {
+          select([], null);
+        }
+      } else if (modifiers.additive) {
+        toggle(picked);
+      } else {
+        select([picked], picked);
+      }
+    },
+    setView(change): void {
+      runViewAction("view.set", {
+        ...(change.camera === undefined
+          ? {}
+          : {
+              camera: {
+                position: [...change.camera.position],
+                target: [...change.camera.target],
+                projection: change.camera.projection,
+              },
+            }),
+        ...(change.shading === undefined ? {} : { shading: change.shading }),
+        ...(change.tool === undefined ? {} : { tool: change.tool }),
+      });
+    },
+    frameView(objectIdentifiers): void {
+      runViewAction("view.frame", { objectIdentifiers: [...objectIdentifiers] });
+    },
+    beginDrag(objectIdentifier): void {
+      const response = dispatchSession(
+        "tool.begin",
+        { operationIdentifier: "object.transform", objectIdentifier },
+        true,
+      );
+      const identifier = response.output?.previewIdentifier;
+      if (typeof identifier === "string") {
+        preview = { identifier, rejected: false };
+      } else {
+        preview = null;
+        publishOutcome(response, "");
+      }
+    },
+    updateDrag(transform): void {
+      if (preview === null) {
+        return;
+      }
+      const response = dispatchSession("tool.update", {
+        previewIdentifier: preview.identifier,
+        transform: {
+          translation: [...transform.translation],
+          rotation: [...transform.rotation],
+          scale: [...transform.scale],
+        },
+      });
+      preview.rejected = response.status === "rejected";
+      const proposed = parseTransform(response.output?.proposedTransform);
+      patch({
+        statusMessage:
+          proposed === null
+            ? `Preview inválido: ${response.diagnostics[0]?.message ?? "rejeitado."}`
+            : `Preview — posição [${proposed.translation.map(round).join(", ")}], escala [${proposed.scale.map(round).join(", ")}]. Esc cancela.`,
+      });
+    },
+    endDrag(): void {
+      if (preview === null) {
+        return;
+      }
+      // Último update rejeitado: commitar aplicaria um valor diferente do exibido.
+      if (preview.rejected) {
+        this.cancelDrag();
+        return;
+      }
+      const { identifier } = preview;
+      preview = null;
+      runSyncAction("tool.commit", { previewIdentifier: identifier }, true, "Transform aplicado.");
+    },
+    cancelDrag(): void {
+      if (preview === null) {
+        return;
+      }
+      const { identifier } = preview;
+      preview = null;
       runSyncAction(
-        "selection.set",
-        { objectIdentifiers: [], activeObjectIdentifier: null },
+        "tool.cancel",
+        { previewIdentifier: identifier },
         false,
-        "Seleção limpa.",
+        "Preview cancelado; documento intacto.",
       );
     },
     applyTransform(objectIdentifier, transform): void {
@@ -441,6 +614,10 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
       }
     },
   };
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 function hostDiagnostic(

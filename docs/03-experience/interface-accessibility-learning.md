@@ -64,3 +64,24 @@ Status: **implementado** na branch `task/mix-010-browser-editor` (baseline `4f32
 - Screenshots REAIS: `tests/visual/artifacts/mix010-cube.png`, `mix010-cube-translated.png`, `mix010-editor-full.png`.
 - Bundle vs baseline `4f32dcb` (rebuild limpo): JS **568,46→757,19 kB** (gzip **146,57→200,20 kB**), delta **+188,73 kB / +53,63 kB gzip**; CSS 1,16→4,45 kB. Storage/codec/fflate/js-sha256/controller/shell entraram no grafo browser (Three.js já estava). `dist` grep: `node:*` 0, `@modelcontextprotocol` 0, `axe-core` 0, `playwright` 0.
 - `npm audit` **0 vulnerabilidades**. Licenças do delta do lockfile: js-sha256 **MIT**; @playwright/test/playwright/playwright-core **Apache-2.0**; axe-core/@axe-core/playwright **MPL-2.0** (dev-only, D-M10-2); nenhum GPL/AGPL adicionado.
+
+## Implementação v0.2 — viewport interativo (MIX-017)
+
+Fluxo: ponteiro/teclado → `rendering/viewport-renderer.ts` (intenções) → `interface/editor-controller.ts` → dispatcher. O renderer não escreve no Document.
+
+| Ação | Ponteiro | Teclado (canvas focado) | Botão |
+|---|---|---|---|
+| Selecionar | clique; Shift/Ctrl adiciona | outliner (Enter, Shift+Enter) | item do outliner |
+| Orbitar | botão do meio ou Alt+arrasto | Ctrl/Shift+setas | Frente, Direita, Topo |
+| Pan | Shift+botão do meio, botão direito | setas | — |
+| Zoom | roda | `+` / `-` | + e − |
+| Ferramenta | — | W, G, R, S | Selecionar, Mover, Girar, Escalar |
+| Vistas, projeção | — | 1, 3, 7; 5 | Frente, Direita, Topo; Perspectiva/Ortográfica |
+| Enquadrar | — | F (seleção), Home (tudo) | Enquadrar |
+| Transform | gizmo; Ctrl usa passos 0,1 / 15° / 0,1 | transform numérico | — |
+| Cancelar preview | — | Esc | — |
+
+Selecionado tem contorno; o ativo tem contorno branco e eixos (não depende só de cor), e o outliner diz "selecionado, ativo". Sem WebGL 2, criação, seleção e transform continuam pelos painéis. A frase "Viewport estática" da v0.1 acima deixa de valer.
+
+Limites: gizmo e picking não têm equivalente próprio no leitor de tela além dos painéis; NVDA/Orca e toque not run.
+

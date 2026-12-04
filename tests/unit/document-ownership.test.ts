@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CubeRecipe } from "../../src/engine/geometry/cube.ts";
 import { canonicalJson } from "../../src/engine/document/canonical-json.ts";
 import { createEmptyDocument } from "../../src/engine/document/create-empty-document.ts";
 import { getGeometryById, getObjectById } from "../../src/engine/document/document-lookup.ts";
@@ -106,7 +107,7 @@ describe("ownership por freeze profundo (D5)", () => {
     expect(Object.isFrozen(object.transform.scale)).toBe(true);
     expect(Object.isFrozen(geometry)).toBe(true);
     expect(Object.isFrozen(geometry.recipe)).toBe(true);
-    expect(Object.isFrozen(geometry.recipe.dimensions)).toBe(true);
+    expect(Object.isFrozen((geometry.recipe as CubeRecipe).dimensions)).toBe(true);
   });
 
   it("mutação hostil via Reflect falha e o conteúdo permanece canônico", () => {
@@ -121,14 +122,14 @@ describe("ownership por freeze profundo (D5)", () => {
     expect(Reflect.set(object.transform.translation, 0, 99)).toBe(false);
     expect(Reflect.set(object.transform.rotation, 3, 0)).toBe(false);
     expect(Reflect.set(object.transform.scale, 0, -1)).toBe(false);
-    expect(Reflect.set(geometry.recipe.dimensions, 0, 42)).toBe(false);
+    expect(Reflect.set((geometry.recipe as CubeRecipe).dimensions, 0, 42)).toBe(false);
 
     expect(object.name).toBe("Cube");
     expect(object.locked).toBe(false);
     expect(object.transform.translation[0]).toBe(0);
     expect(object.transform.rotation[3]).toBe(1);
     expect(object.transform.scale[0]).toBe(1);
-    expect(geometry.recipe.dimensions[0]).toBe(1);
+    expect((geometry.recipe as CubeRecipe).dimensions[0]).toBe(1);
     expect(canonicalJson(document)).toBe(findValidCase("cube").canonicalJson);
   });
 
@@ -142,7 +143,7 @@ describe("ownership por freeze profundo (D5)", () => {
       throw new Error("Lookup do caso cube deve encontrar objeto e geometria.");
     }
     expect(Reflect.set(object, "name", "invadido")).toBe(false);
-    expect(Reflect.set(geometry.recipe.dimensions, 0, 42)).toBe(false);
+    expect(Reflect.set((geometry.recipe as CubeRecipe).dimensions, 0, 42)).toBe(false);
   });
 
   it("createEmptyDocument também congela o documento produzido", () => {

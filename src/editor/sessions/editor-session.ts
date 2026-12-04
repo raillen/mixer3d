@@ -1,3 +1,21 @@
+import { DEFAULT_CAMERA, type CameraState } from "../../engine/mathematics/camera.ts";
+
+export type ViewportShading = "solid" | "clay" | "wireframe";
+export type ViewportTool = "select" | "translate" | "rotate" | "scale";
+
+/** Estado de visualização da sessão (v0.2): nunca autoral, nunca entra em Undo. */
+export interface ViewState {
+  readonly camera: CameraState;
+  readonly shading: ViewportShading;
+  readonly tool: ViewportTool;
+}
+
+export const DEFAULT_VIEW: ViewState = Object.freeze({
+  camera: DEFAULT_CAMERA,
+  shading: "solid",
+  tool: "select",
+});
+
 /**
  * Subset v0.1 de sessão do editor: dados separados do autoral, sem dispatcher,
  * comandos ou Undo. Seleção não avança documentRevision.
@@ -7,6 +25,7 @@ export interface EditorSessionData {
   readonly activeDocumentIdentifier: string | null;
   readonly orderedSelection: readonly string[];
   readonly activeElementIdentifier: string | null;
+  readonly view: ViewState;
 }
 
 /** Sessão vazia com identidade injetada pelo host; record congelado. */
@@ -16,6 +35,7 @@ export function createEmptySession(sessionIdentifier: string): EditorSessionData
     activeDocumentIdentifier: null,
     orderedSelection: Object.freeze([]),
     activeElementIdentifier: null,
+    view: DEFAULT_VIEW,
   });
 }
 
@@ -38,8 +58,7 @@ export function sanitizeSelection(
       ? session.activeElementIdentifier
       : null;
   return Object.freeze({
-    sessionIdentifier: session.sessionIdentifier,
-    activeDocumentIdentifier: session.activeDocumentIdentifier,
+    ...session,
     orderedSelection: Object.freeze(orderedSelection),
     activeElementIdentifier,
   });

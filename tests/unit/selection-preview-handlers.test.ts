@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW } from "../../src/editor/sessions/editor-session.ts";
 import { describe, expect, it } from "vitest";
 import { getHistory } from "../../src/application/queries/get-history.ts";
 import type { QueryContext } from "../../src/application/queries/query-handler.ts";
@@ -42,6 +43,7 @@ function makeContext(overrides: Partial<MutationContext> = {}): MutationContext 
       activeDocumentIdentifier: "document-001",
       orderedSelection: [],
       activeElementIdentifier: null,
+      view: DEFAULT_VIEW,
     },
     history: createEmptyHistory(),
     createIdentifier: (category) => `${category}-unit`,
@@ -130,7 +132,7 @@ describe("setSelection — guards de chamada direta", () => {
       activeObjectIdentifier: "object-001",
     });
     expect(outcome.success).toBe(true);
-    if (outcome.success && outcome.kind === "selection") {
+    if (outcome.success && outcome.kind === "session") {
       expect(outcome.session.orderedSelection).toEqual(["object-001"]);
       expect(outcome.session.activeElementIdentifier).toBe("object-001");
       expect(Object.isFrozen(outcome.session)).toBe(true);
@@ -359,6 +361,7 @@ describe("getHistory — projeção read-only", () => {
     activeDocumentIdentifier: null,
     orderedSelection: [],
     activeElementIdentifier: null,
+    view: DEFAULT_VIEW,
   } as const;
 
   it("com histórico: contagens e disponibilidade; sem histórico injetado: zeros", () => {

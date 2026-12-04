@@ -34,6 +34,7 @@ Baseline: 2026-12-02. Pesquisa consolidada de três análises: Petunia3D Web, mo
 | Decisão | [ADR-005 — codec ZIP nativo (fflate)](11-orchestration/decisions/adr-005-zip-dependency.md) |
 | Decisão | [ADR-006 — SDK MCP e servidor stdio local](11-orchestration/decisions/adr-006-mcp-sdk-stdio-architecture.md) |
 | Decisão | [ADR-007 — bridge loopback local (spike)](11-orchestration/decisions/adr-007-local-bridge-loopback-spike.md) |
+| Decisão | [ADR-008 — primitivas e viewport v0.2](11-orchestration/decisions/adr-008-viewport-primitives.md) |
 | Lacunas | [Auditoria documental](11-orchestration/documentation-backlog.md) |
 | Fontes | [Referências técnicas e proveniência](references.md) |
 

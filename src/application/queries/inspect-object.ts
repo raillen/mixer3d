@@ -1,5 +1,5 @@
 import { getGeometryById, getObjectById } from "../../engine/document/document-lookup.ts";
-import { evaluateCube } from "../../engine/geometry/cube.ts";
+import { evaluatePrimitive } from "../../engine/geometry/primitive.ts";
 import { calculateWorldBounds } from "../../engine/geometry/world-bounds.ts";
 import { projectBounds, projectSceneObject } from "./object-projection.ts";
 import {
@@ -39,11 +39,11 @@ export const inspectObject: QueryHandler = (context, input) => {
       "/objectIdentifier",
     );
   }
-  const cube = evaluateCube(geometry.recipe);
-  if (!cube.success) {
-    return queryFailure("INVALID_INPUT", cube.message, "/objectIdentifier");
+  const evaluated = evaluatePrimitive(geometry.recipe);
+  if (!evaluated.success) {
+    return queryFailure("INVALID_INPUT", evaluated.message, "/objectIdentifier");
   }
-  const worldBounds = calculateWorldBounds(cube.value, object.transform);
+  const worldBounds = calculateWorldBounds(evaluated.value, object.transform);
   if (!worldBounds.success) {
     return queryFailure("INVALID_INPUT", worldBounds.message, "/objectIdentifier");
   }
@@ -51,9 +51,9 @@ export const inspectObject: QueryHandler = (context, input) => {
     success: true,
     output: {
       object: projectSceneObject(object),
-      recipe: { kind: geometry.recipe.kind, dimensions: geometry.recipe.dimensions },
-      topology: cube.value.topology,
-      localBounds: projectBounds(cube.value.localBounds),
+      recipe: { ...geometry.recipe },
+      topology: evaluated.value.topology,
+      localBounds: projectBounds(evaluated.value.localBounds),
       worldBounds: projectBounds(worldBounds.value),
     },
     diagnostics: [],

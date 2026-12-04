@@ -39,3 +39,20 @@ Convenções verificadas por teste: right-handed, radianos, winding CCW visto de
 Gate de fronteira: `tsconfig.engine.json` compila `src/engine/**/*.ts` com `lib` ES2022 e `types: []`, provando ausência de DOM/Node. `tests/unit/engine-imports.test.ts` percorre o grafo e exige import relativo `.ts` dentro de `src/engine`, rejeitando Three, Svelte, Node, MCP, application, rendering e automation. `tests/headless/engine-smoke.ts` roda o engine real no Node >= 24 (type stripping) e `tests/unit/engine-node.test.ts` confirma `hasDocument: false`, `hasWebGl2Context: false`, topologia e bounds transformados.
 
 Testes: 53 arquivos e 640 casos em `npm run check` na main integrada (49 MIX-002 + 3 preservados do bootstrap + 5 regressão MIX-015 + 37 MIX-003 document/sessão + 26 spike MIX-012 + 165 MIX-004 registry/validação + 60 MIX-005 writer/history + 52 MIX-007 storage fase 1 + 51 MIX-006 selection/preview + 43 MIX-007 save/open fase 2 + 52 MIX-008 CLI/replay + 50 MIX-010 browser unit + 22 MIX-009 MCP + 20 MIX-013 bridge spike + 5 MIX-011 security-regression). E2E/visual/a11y Playwright (10 specs: 6 MIX-010 + 4 manual-focus MIX-011) via `npm run test:e2e`; perf benchmark via config própria `tests/perf/`, separados do vitest. `tests/unit/mathematics.test.ts` cobre guards, ordem T×R×S, `q/-q`, tolerância de norma, não mutação, `Number.MAX_VALUE`, overflow em escala/rotação/bounds e rejeições; `cube.test.ts` cobre 8/12/6/12, CCW/outward, malha fechada, índices, isolamento de `faces`/`vertexIndices`/`normal` entre avaliações, underflow e receita externa; `cube-fixture.test.ts` consome o golden fixture com tolerância `1e-9 + 1e-9·max(|a|,|b|)` nas 4 transformações e 4 casos inválidos; `world-bounds-regression.test.ts` cobre a fronteira estrutural de `calculateWorldBounds` (cube null, sem `vertices`, `vertices` não array, arrays esparsos) e o caso positivo preservado. Half-edge, duplicação por corner, renderer e IDs continuam fora desta entrega.
+
+## Primitivas paramétricas — v0.2 (MIX-017)
+
+`src/engine/geometry/primitive.ts`: `PrimitiveRecipe`, `readPrimitiveRecipe` (valida sem reparar), `evaluatePrimitive` → vértices, faces em laço CCW com normal plana, arestas únicas, triângulos em leque e bounds.
+
+| kind | Parâmetros | Restrição |
+|---|---|---|
+| cube | dimensions [x,y,z] | como na v0.1 |
+| plane | width, depth | face única voltada para +Y |
+| sphere | radius, segments 3–64, rings 2–64 | polos em ±Y |
+| cylinder | radius, height, segments | tampas n-gon |
+| cone | radius, height, segments | base n-gon |
+| torus | radius, tubeRadius, segments, tubeSegments | tubeRadius < radius |
+| capsule | radius, height, segments, rings 1–64 | height é total e > 2 × radius |
+
+Comprimentos em (0, 1e6]. Eixo de revolução +Y, origem no centro. Testes: malha fechada e orientada, volume positivo, característica de Euler (`tests/unit/primitive.test.ts`).
+

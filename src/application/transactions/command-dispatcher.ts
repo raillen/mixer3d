@@ -547,7 +547,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         outcome.diagnostics,
       );
     }
-    if (outcome.kind === "selection") {
+    if (outcome.kind === "session") {
       return commitSelection(
         env,
         clientIdentifier,

@@ -43,7 +43,8 @@ export interface MutationContext {
  * checkpoint: save confirmado/downloadInitiated — registra checkpoint sem substituir o
  *   documento nem incrementar revision (project.save).
  * history: undo/redo (patch a aplicar + stacks propostas; +1 revision, sem nova entrada).
- * selection: sessão proposta (selection.set; zero mudança autoral, ChangeSet separado).
+ * session: sessão proposta (selection.set, view.*; zero mudança autoral; ChangeSet só se a
+ *   seleção mudar).
  * preview: registry de tokens proposto (tool.begin/update/cancel; efêmero, sem evento).
  * `consumePreviewIdentifier` (authoring/noChange): tool.commit consome o token uma vez
  * somente quando o commit tem sucesso (applied/noChange); rejeição preserva o token.
@@ -96,7 +97,7 @@ export type MutationOutcome =
     }
   | {
       readonly success: true;
-      readonly kind: "selection";
+      readonly kind: "session";
       readonly session: EditorSessionData;
       readonly output: JsonObject;
       readonly diagnostics: readonly CommandDiagnostic[];
