@@ -26,6 +26,10 @@ import {
   type EditorSessionData,
 } from "../../editor/sessions/editor-session.ts";
 import {
+  DEFAULT_SPATIAL_SESSION,
+  type SpatialSessionState,
+} from "../../editor/sessions/spatial-session.ts";
+import {
   emptyPreviewRegistry,
   withoutPreview,
   type PreviewRegistry,
@@ -107,6 +111,8 @@ export interface WriterState {
   readonly generation: number;
   /** Tokens de preview ativos (MIX-006); escopados por cliente+geração, limpos em lifecycle. */
   readonly previews: PreviewRegistry;
+  /** Estado espacial de snap e workplane da sessão (MIX-021); limpo em lifecycle. */
+  readonly spatial: SpatialSessionState;
   /** Último checkpoint save confirmado (MIX-007); null sem save/open. create o descarta. */
   readonly savedCheckpoint: SavedCheckpoint | null;
 }
@@ -173,6 +179,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
     history: createEmptyHistory(),
     generation: 0,
     previews: emptyPreviewRegistry(),
+    spatial: DEFAULT_SPATIAL_SESSION,
     savedCheckpoint: null,
   };
 
@@ -380,6 +387,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       documentDirty: state.documentDirty,
       session: state.session,
       history: state.history,
+      spatial: state.spatial,
     };
     let outcome: QueryOutcome;
     try {
@@ -420,6 +428,7 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       clientIdentifier,
       generation: state.generation,
       previews: state.previews,
+      spatial: state.spatial,
     };
   }
 
@@ -557,6 +566,16 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
         outcome.diagnostics,
       );
     }
+    if (outcome.kind === "spatial") {
+      return commitSpatial(
+        env,
+        clientIdentifier,
+        fingerprint,
+        outcome.spatial,
+        outcome.output,
+        outcome.diagnostics,
+      );
+    }
     if (outcome.kind === "preview") {
       return commitPreview(
         env,
@@ -571,6 +590,26 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       return commitCheckpoint(env, clientIdentifier, fingerprint, outcome, captured);
     }
     return commitLifecycle(env, clientIdentifier, fingerprint, outcome, captured);
+  }
+
+  function commitSpatial(
+    env: ValidatedEnvelope,
+    clientIdentifier: string,
+    fingerprint: string,
+    spatial: SpatialSessionState,
+    output: JsonObject,
+    diagnostics: readonly CommandDiagnostic[],
+  ): CommandResponse {
+    state = { ...state, spatial };
+    const response = buildResponse({
+      requestIdentifier: env.requestIdentifier,
+      status: "applied",
+      documentRevision: currentRevision(),
+      output,
+      diagnostics,
+    });
+    cache.store(clientIdentifier, env.requestIdentifier, fingerprint, state.generation, response);
+    return response;
   }
 
   /**
@@ -882,8 +921,9 @@ export function createCommandDispatcher(deps: DispatcherDependencies): CommandDi
       session,
       history: createEmptyHistory(),
       generation,
-      // Lifecycle descarta tokens de preview da geração anterior (close/revoke).
+      // Lifecycle descarta tokens de preview e reseta estado espacial para padrões da sessão.
       previews: emptyPreviewRegistry(),
+      spatial: DEFAULT_SPATIAL_SESSION,
       savedCheckpoint,
     };
     emitChangeSet(
@@ -1150,7 +1190,7 @@ function patchAffected(patch: DocumentPatch): PatchAffected {
       identifiers: [patch.geometryIdentifier],
       objectIdentifiers: [],
       geometryIdentifiers: [patch.geometryIdentifier],
-      categories: ["resourceChanged"],
+      categories: ["geometryChanged", "resourceChanged"],
     };
   }
   return {

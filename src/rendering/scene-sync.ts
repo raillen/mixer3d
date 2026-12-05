@@ -7,19 +7,27 @@ import {
   DoubleSide,
   EdgesGeometry,
   GridHelper,
+  Group,
   LineBasicMaterial,
   LineSegments,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshMatcapMaterial,
+  Points,
+  PointsMaterial,
   Scene,
+  Vector3,
 } from "three";
 import type { Material } from "three";
+import { triangulatePolygonFace } from "../engine/geometry/triangulate-polygon.ts";
 import type {
   RenderGeometryModel,
   RenderObjectModel,
   RenderSceneModel,
+  SubObjectOverlayModel,
+  WorkplaneRenderModel,
 } from "./render-scene-model.ts";
 
 /**
@@ -80,11 +88,31 @@ export function createSceneSync(): SceneSync {
   const materials = new Map<string, Material>();
   const activeOutlineMaterial = new LineBasicMaterial({ color: ACTIVE_OUTLINE });
   const selectedOutlineMaterial = new LineBasicMaterial({ color: SELECTED_OUTLINE });
+  const subObjectFaceMaterial = new MeshBasicMaterial({
+    color: 0xffc857,
+    side: DoubleSide,
+    transparent: true,
+    opacity: 0.45,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const subObjectEdgeMaterial = new LineBasicMaterial({ color: 0x38bdf8, depthTest: false });
+  const subObjectVertexMaterial = new PointsMaterial({
+    color: 0xf43f5e,
+    size: 8,
+    sizeAttenuation: false,
+    depthTest: false,
+  });
+  const subObjectOverlayGroup = new Group();
+  subObjectOverlayGroup.name = "sub-object-overlay";
+  scene.add(subObjectOverlayGroup);
   const activeAxes = new AxesHelper(1);
   const geometryCache = new Map<string, GeometryCacheEntry>();
   const meshCache = new Map<string, MeshCacheEntry>();
   let lastModel: RenderSceneModel | null = null;
   let lastContentKey = "";
+  let lastOverlayKey = "";
   let hovered: string | null = null;
 
   function materialFor(shading: Shading, state: MaterialState): Material {
@@ -228,6 +256,75 @@ export function createSceneSync(): SceneSync {
     }
   }
 
+  function disposeOverlayChildren(): void {
+    for (const child of subObjectOverlayGroup.children) {
+      if (
+        (child instanceof Mesh || child instanceof LineSegments || child instanceof Points) &&
+        child.geometry instanceof BufferGeometry
+      ) {
+        child.geometry.dispose();
+      }
+    }
+    subObjectOverlayGroup.clear();
+  }
+
+  function applyWorkplane(workplane: WorkplaneRenderModel | null | undefined): void {
+    if (workplane === null || workplane === undefined) {
+      grid.position.set(0, 0, 0);
+      grid.quaternion.identity();
+      return;
+    }
+    const xAxis = new Vector3(...workplane.right).normalize();
+    const yAxis = new Vector3(...workplane.normal).normalize();
+    const zAxis = new Vector3().crossVectors(xAxis, yAxis).normalize();
+    const basis = new Matrix4().makeBasis(xAxis, yAxis, zAxis);
+    grid.position.set(...workplane.origin);
+    grid.quaternion.setFromRotationMatrix(basis);
+  }
+
+  function applySubObjectOverlay(overlay: SubObjectOverlayModel | null | undefined): void {
+    const nextKey = overlay === null || overlay === undefined ? "" : JSON.stringify(overlay);
+    if (nextKey !== lastOverlayKey) {
+      disposeOverlayChildren();
+      lastOverlayKey = nextKey;
+      if (overlay !== null && overlay !== undefined) {
+        const faceGeom = buildOverlayFacesGeometry(overlay.selectedFacePolygons ?? []);
+        if (faceGeom !== null) {
+          const faceMesh = new Mesh(faceGeom, subObjectFaceMaterial);
+          faceMesh.name = "sub-object-faces";
+          faceMesh.renderOrder = 1;
+          subObjectOverlayGroup.add(faceMesh);
+        }
+        const edgeGeom = buildOverlayEdgesGeometry(overlay.selectedEdgeSegments ?? []);
+        if (edgeGeom !== null) {
+          const edgeLines = new LineSegments(edgeGeom, subObjectEdgeMaterial);
+          edgeLines.name = "sub-object-edges";
+          edgeLines.renderOrder = 2;
+          subObjectOverlayGroup.add(edgeLines);
+        }
+        const vertexGeom = buildOverlayPointsGeometry(overlay.selectedVertexPoints ?? []);
+        if (vertexGeom !== null) {
+          const vertexPoints = new Points(vertexGeom, subObjectVertexMaterial);
+          vertexPoints.name = "sub-object-vertices";
+          vertexPoints.renderOrder = 3;
+          subObjectOverlayGroup.add(vertexPoints);
+        }
+      }
+    }
+    const hostMesh =
+      overlay === null || overlay === undefined
+        ? null
+        : (meshCache.get(overlay.objectIdentifier)?.mesh ?? null);
+    if (hostMesh === null) {
+      subObjectOverlayGroup.visible = false;
+      return;
+    }
+    subObjectOverlayGroup.visible = hostMesh.visible;
+    subObjectOverlayGroup.position.copy(hostMesh.position);
+    subObjectOverlayGroup.quaternion.copy(hostMesh.quaternion);
+    subObjectOverlayGroup.scale.copy(hostMesh.scale);
+  }
+
   function sync(model: RenderSceneModel): void {
     lastModel = model;
     const contentKey = `${model.documentIdentifier ?? "null"}:${model.revision}`;
@@ -235,7 +332,9 @@ export function createSceneSync(): SceneSync {
       syncObjects(model);
       lastContentKey = contentKey;
     }
+    applyWorkplane(model.workplane);
     applyHighlights();
+    applySubObjectOverlay(model.subObjectOverlay);
   }
 
   return {
@@ -262,6 +361,8 @@ export function createSceneSync(): SceneSync {
       }
     },
     dispose(): void {
+      disposeOverlayChildren();
+      lastOverlayKey = "";
       for (const [identifier, entry] of meshCache) {
         removeMesh(identifier, entry);
       }
@@ -271,10 +372,13 @@ export function createSceneSync(): SceneSync {
       materials.clear();
       activeOutlineMaterial.dispose();
       selectedOutlineMaterial.dispose();
+      subObjectFaceMaterial.dispose();
+      subObjectEdgeMaterial.dispose();
+      subObjectVertexMaterial.dispose();
       activeAxes.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
-      scene.remove(ambientLight, directionalLight, grid);
+      scene.remove(ambientLight, directionalLight, grid, subObjectOverlayGroup);
       scene.clear();
       lastModel = null;
       lastContentKey = "";
@@ -283,17 +387,23 @@ export function createSceneSync(): SceneSync {
 }
 
 /**
- * BufferGeometry derivada da geometria AVALIADA do núcleo: cada face em leque,
- * non-indexed, com a normal plana da face. Arestas de contorno vêm do
- * EdgesGeometry sobre esta malha.
+ * BufferGeometry derivada da geometria AVALIADA do núcleo: cada face triangulada
+ * por ear-clipping planar, non-indexed, com a normal plana da face. Arestas de
+ * contorno vêm do EdgesGeometry sobre esta malha.
  */
 function buildGeometry(model: RenderGeometryModel): BufferGeometry | null {
+  const faceTriangles: {
+    readonly indices: readonly number[];
+    readonly normal: readonly [number, number, number];
+  }[] = [];
   let triangleCount = 0;
   for (const face of model.faces) {
-    if (face.vertexIndices.length < 3) {
+    const triangulated = triangulatePolygonFace(model.vertices, face.vertexIndices, face.normal);
+    if (!triangulated.success) {
       return null;
     }
-    triangleCount += face.vertexIndices.length - 2;
+    faceTriangles.push({ indices: triangulated.value, normal: face.normal });
+    triangleCount += triangulated.value.length / 3;
   }
   if (triangleCount === 0) {
     return null;
@@ -301,21 +411,15 @@ function buildGeometry(model: RenderGeometryModel): BufferGeometry | null {
   const positions = new Float32Array(triangleCount * 9);
   const normals = new Float32Array(triangleCount * 9);
   let vertexCursor = 0;
-  for (const face of model.faces) {
-    for (let corner = 2; corner < face.vertexIndices.length; corner += 1) {
-      for (const index of [
-        face.vertexIndices[0],
-        face.vertexIndices[corner - 1],
-        face.vertexIndices[corner],
-      ]) {
-        const vertex = index === undefined ? undefined : model.vertices[index];
-        if (vertex === undefined) {
-          return null;
-        }
-        positions.set(vertex, vertexCursor * 3);
-        normals.set(face.normal, vertexCursor * 3);
-        vertexCursor += 1;
+  for (const face of faceTriangles) {
+    for (const index of face.indices) {
+      const vertex = model.vertices[index];
+      if (vertex === undefined) {
+        return null;
       }
+      positions.set(vertex, vertexCursor * 3);
+      normals.set(face.normal, vertexCursor * 3);
+      vertexCursor += 1;
     }
   }
   const geometry = new BufferGeometry();
@@ -323,4 +427,97 @@ function buildGeometry(model: RenderGeometryModel): BufferGeometry | null {
   geometry.setAttribute("normal", new BufferAttribute(normals, 3));
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+function buildOverlayFacesGeometry(
+  polygons: readonly (readonly (readonly [number, number, number])[])[],
+): BufferGeometry | null {
+  const triangles: number[] = [];
+  for (const polygon of polygons) {
+    if (polygon.length < 3) {
+      continue;
+    }
+    const normal = polygonNewellNormal(polygon);
+    if (normal === null) {
+      continue;
+    }
+    const indices = polygon.map((_, index) => index);
+    const triangulated = triangulatePolygonFace(polygon, indices, normal);
+    if (!triangulated.success) {
+      continue;
+    }
+    for (const index of triangulated.value) {
+      const point = polygon[index];
+      if (point !== undefined) {
+        triangles.push(point[0], point[1], point[2]);
+      }
+    }
+  }
+  if (triangles.length === 0) {
+    return null;
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(Float32Array.from(triangles), 3));
+  return geometry;
+}
+
+function buildOverlayEdgesGeometry(
+  segments: readonly (readonly [
+    readonly [number, number, number],
+    readonly [number, number, number],
+  ])[],
+): BufferGeometry | null {
+  if (segments.length === 0) {
+    return null;
+  }
+  const coords = new Float32Array(segments.length * 6);
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i];
+    if (seg === undefined) {
+      continue;
+    }
+    coords.set(seg[0], i * 6);
+    coords.set(seg[1], i * 6 + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(coords, 3));
+  return geometry;
+}
+
+function buildOverlayPointsGeometry(
+  points: readonly (readonly [number, number, number])[],
+): BufferGeometry | null {
+  if (points.length === 0) {
+    return null;
+  }
+  const coords = new Float32Array(points.length * 3);
+  for (let i = 0; i < points.length; i += 1) {
+    const pt = points[i];
+    if (pt !== undefined) {
+      coords.set(pt, i * 3);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(coords, 3));
+  return geometry;
+}
+
+function polygonNewellNormal(
+  points: readonly (readonly [number, number, number])[],
+): readonly [number, number, number] | null {
+  let nx = 0;
+  let ny = 0;
+  let nz = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i] ?? [0, 0, 0];
+    const b = points[(i + 1) % points.length] ?? a;
+    nx += (a[1] - b[1]) * (a[2] + b[2]);
+    ny += (a[2] - b[2]) * (a[0] + b[0]);
+    nz += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  const length = Math.hypot(nx, ny, nz);
+  if (!Number.isFinite(length) || length <= 1e-12) {
+    return null;
+  }
+  return [nx / length, ny / length, nz / length];
 }

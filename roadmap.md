@@ -7,7 +7,7 @@ Baseline de 2026-12-02. v0.1 está verified-with-caveats. **Ordem de execução 
 | v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | **verified-with-caveats** |
 | v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | **implemented** |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
-| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | **in-progress** (kernel MIX-018 + documento MIX-019) |
+| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | **implemented** (MIX-018–021 entregues; revisão independente NOT RUN) |
 | v0.5 P1 | Shape-first, trace, revolve/sweep, profiles | traçar espada/copo; perfil inválido reportado | planned |
 | v0.6 P1 | UV + material PBR, xAtlas, UV Health | checker e unwrap, selection sync, GLB | planned |
 | v0.7 P1 | Paint 2D/3D, layers, projection ortho | caixa de madeira texturizada, stroke undo, export | planned |
@@ -185,4 +185,16 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Evidência local: `npx vitest run` **59 arquivos/702 testes**; `npm run typecheck` e `npm run build` exit 0; `npm run check` exit 0; app Vite conferida (cubo cria/renderiza sem erro de console). [MIX-019](docs/11-orchestration/tasks/MIX-019.md) `implemented`.
 - Pendente/NOT RUN: revisão independente (v0.4 não é `verified`); operadores `mesh.*`/remap (MIX-020), Earcut, seleção de sub-objeto, Geometry Doctor, GPU real/leitor de tela.
 - Próximo: MIX-020 — operadores `mesh.*` com preview/Undo e triangulação robusta.
+
+## v0.4 — operadores topológicos e Geometry Doctor — 2026-12-05 (MIX-020)
+- Entregue: triangulação planar por ear-clipping (`triangulate-polygon.ts`) compartilhada entre `mesh-evaluation.ts` e `rendering/scene-sync.ts`; operadores half-edge (`extrudeFaces`, `insetFaces`, `mergeVertices`, `deleteElements`, `splitFace`) com `ElementRemap`, consulta `mesh.getTopology`, Geometry Doctor (`diagnoseEditableMesh` + `geometry.validate` com `remediationCommandIdentifier`), `geometryChanged` no dispatcher (1 Undo por comando) e painel acessível `mesh-panel.svelte`. Catálogo runtime ampliado para 29 descriptors. [MIX-020](docs/11-orchestration/tasks/MIX-020.md) `implemented`.
+- Evidência local: `npm run typecheck`, `npm run lint`, `npm run format:check` e `npm run build` exit 0; `npx vitest run` **59 arquivos/737 testes passed** (16 arquivos/315 testes MIX-020 + contratos/CLI/MCP verdes; 4 falhas apenas por restrições do container: binário Chromium ausente em `bridge-browser`, timeout `169.254.9.1` em `bridge-security` e `uid 0` root em `chmod 0o500`).
+- Pendente/NOT RUN: revisão independente (`qwen-gmail/qwen4-max` indisponível — v0.4 não é `verified`), Playwright E2E browser (BLOCKED sem Chromium no container), GPU real, leitor de tela, além de `bevelEdges`/`loopCut`/`bridge` e smart snap.
+
+## v0.4 — fechamento operacional (MIX-021 — 2026-12-05)
+- Status: **implemented** (v0.4 funcionalmente completa; revisão independente NOT RUN, portanto v0.4 não é `verified`).
+- Entregue: operadores topológicos `mesh.bevelEdges`, `mesh.loopCut` e `mesh.bridge` com `ElementRemap`; motor espacial (`spatial-snap.ts`, `spatial-session.ts`) com snap de grade, vértice, ponto médio de aresta, aresta e centro de face; comandos/queries `snap.get`, `snap.configure`, `snap.findCandidate` e `workplane.set` (catálogo atualizado para **36 descriptors**: 25 commands, 11 queries); sub-seleção (`vertex`/`edge`/`face`) e overlays Three.js com grid de workplane e badge de snap; enquadramento direto de achado (`view.frame`) e remediação explícita no Geometry Doctor com 1 Undo (`diagnostics-panel.svelte` + `mesh-panel.svelte`).
+- Evidência local: `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm run format:check` e `npm run build` exit 0; `npx vitest run` **61 arquivos/775 testes passed** (`2 skipped`), incluindo novos testes unitários de controller (`tests/unit/editor-controller.test.ts`: 25/25), integração completa v0.4 com arco em U e roundtrip `.mixer3d` v2 (`tests/integration/mesh-operators.test.ts`: 3/3) e paridade três drivers `Dispatcher ≡ MCP SDK real ≡ CLI replay` (`tests/integration/mesh-parity.test.ts`: 3/3). 4 falhas pré-existentes estritamente de ambiente container (Chromium headless ausente em `bridge-browser`, timeout de rede em `bridge-security` e `uid 0` ignorando `chmod 0o500` em `storage-ports` e `save-open-commands`).
+- BLOCKED / NOT RUN: `npm run test:e2e` Playwright (binário Chromium headless ausente no container), revisão independente (`qwen-gmail/qwen4-max` indisponível), GPU real e leitor de tela.
+- Próximo: v0.3 Reference Studio (ou revisão independente de v0.2 + v0.4 quando modelo autorizado estiver disponível).
 

@@ -1,6 +1,8 @@
 import { getGeometryById } from "../../engine/document/document-lookup.ts";
 import { evaluateDocumentGeometry } from "../../engine/document/evaluate-document-geometry.ts";
-import type { CommandDiagnostic } from "../commands/command-validation.ts";
+import { diagnoseEditableMesh } from "../../engine/geometry/editable-mesh/diagnose-editable-mesh.ts";
+import { readEditableMeshWire } from "../../engine/geometry/editable-mesh/serialize-editable-mesh.ts";
+import { DIAGNOSTICS_LIMIT, type CommandDiagnostic } from "../commands/command-validation.ts";
 import { compareByIdentifier } from "./object-projection.ts";
 import {
   queryFailure,
@@ -10,10 +12,10 @@ import {
 } from "./query-handler.ts";
 
 /**
- * Valida geometrias por avaliação pura (evaluateDocumentGeometry).
- * Geometria inválida é resultado valid:false com diagnóstico warning, nunca reparo
- * nem falha da query; ordem determinística por identifier. Sem documento: vacuamente
- * válido com checkedObjectCount 0 (read model vazio, mesmo critério de object.list).
+ * Valida geometrias por avaliação pura (evaluateDocumentGeometry) e Geometry Doctor
+ * (diagnoseEditableMesh) em malhas editáveis. Geometria inválida é resultado
+ * valid:false com diagnóstico localizável, nunca reparo nem falha da query; ordem
+ * determinística por identifier.
  */
 export const validateGeometry: QueryHandler = (context, input) => {
   const identifier = readOptionalObjectIdentifier(input);
@@ -40,7 +42,7 @@ export const validateGeometry: QueryHandler = (context, input) => {
       document === null ? null : getGeometryById(document, object.geometryIdentifier);
     if (geometry === null) {
       valid = false;
-      diagnostics.push({
+      pushDiagnostic(diagnostics, {
         code: "INVALID_DOCUMENT",
         severity: "warning",
         message: `geometria "${object.geometryIdentifier}" do objeto não existe.`,
@@ -48,10 +50,53 @@ export const validateGeometry: QueryHandler = (context, input) => {
       });
       continue;
     }
+
+    if (geometry.kind === "editableMesh") {
+      const readMesh = readEditableMeshWire(geometry.mesh);
+      if (!readMesh.success) {
+        valid = false;
+        pushDiagnostic(diagnostics, {
+          code: "INVALID_DOCUMENT",
+          severity: "warning",
+          message: readMesh.message,
+          relatedIdentifiers: [object.identifier, geometry.identifier],
+        });
+        continue;
+      }
+      const report = diagnoseEditableMesh(readMesh.value, object.identifier);
+      if (!report.valid) {
+        valid = false;
+      }
+      for (const finding of report.findings) {
+        pushDiagnostic(diagnostics, {
+          code: finding.code,
+          severity: finding.severity,
+          message: finding.message,
+          relatedIdentifiers: [...finding.relatedIdentifiers],
+          ...(finding.remediationCommandIdentifier !== undefined
+            ? { remediationCommandIdentifier: finding.remediationCommandIdentifier }
+            : {}),
+        });
+      }
+      if (report.valid) {
+        const evaluated = evaluateDocumentGeometry(geometry);
+        if (!evaluated.success) {
+          valid = false;
+          pushDiagnostic(diagnostics, {
+            code: "INVALID_INPUT",
+            severity: "warning",
+            message: evaluated.message,
+            relatedIdentifiers: [object.identifier],
+          });
+        }
+      }
+      continue;
+    }
+
     const evaluated = evaluateDocumentGeometry(geometry);
     if (!evaluated.success) {
       valid = false;
-      diagnostics.push({
+      pushDiagnostic(diagnostics, {
         code: "INVALID_INPUT",
         severity: "warning",
         message: evaluated.message,
@@ -61,3 +106,9 @@ export const validateGeometry: QueryHandler = (context, input) => {
   }
   return { success: true, output: { valid, checkedObjectCount: targets.length }, diagnostics };
 };
+
+function pushDiagnostic(diagnostics: CommandDiagnostic[], item: CommandDiagnostic): void {
+  if (diagnostics.length < DIAGNOSTICS_LIMIT) {
+    diagnostics.push(item);
+  }
+}

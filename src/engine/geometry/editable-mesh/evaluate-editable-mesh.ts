@@ -7,9 +7,8 @@ import { faceVertexSlots } from "./navigate-editable-mesh.ts";
 
 /**
  * Avalia uma malha half-edge para a saída comum do renderer/queries. N-gons
- * mantêm seus laços; arestas e normais derivam da topologia. A triangulação é
- * em leque (limite conhecido: n-gon côncavo pode gerar triângulo invertido;
- * Earcut é escopo dos operadores).
+ * mantêm seus laços; arestas, normais e triângulos (ear-clipping planar)
+ * derivam da topologia.
  */
 export function evaluateEditableMesh(mesh: EditableMesh): MathematicsResult<EvaluatedGeometry> {
   const vertices: Vector3[] = [];

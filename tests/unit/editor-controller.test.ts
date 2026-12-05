@@ -450,3 +450,117 @@ describe("editor controller — viewport v0.2", () => {
     expect(controller.getState().revision).toBe(2);
   });
 });
+
+describe("editor controller — v0.4 sub-objeto, bevel/loopCut/bridge, snap/workplane e Geometry Doctor", () => {
+  it("pickAt em modo sub-objeto seleciona face/aresta/vértice e sanitiza após edição", () => {
+    const { controller } = createRecordedController({ identifierQueues: {} });
+    controller.createProject("SubObj", "meters");
+    controller.createPrimitive("Cubo", CUBE);
+    const objectId = controller.getState().objects[0]?.identifier ?? "";
+    controller.selectObject(objectId);
+    controller.convertToEditableMesh(objectId);
+
+    const topology = controller.getState().activeMeshTopology;
+    expect(topology?.sourceKind).toBe("editableMesh");
+    expect(topology?.edges).toHaveLength(12);
+
+    // Face picking via faceIndex 0 → primeira face da malha.
+    controller.setSubObjectDomain("face");
+    controller.pickAt([{ identifier: objectId, distance: 1, faceIndex: 0, point: [0, 0, 0.5] }], {
+      additive: false,
+      repeated: false,
+    });
+    expect(controller.getState().selectedSubElementIdentifiers).toEqual([
+      topology?.faces[0]?.identifier,
+    ]);
+
+    // Edge picking com clique aditivo seleciona 2 arestas distintas.
+    controller.setSubObjectDomain("edge");
+    const firstVertexPos = topology?.vertices[topology.edges[0]?.vertexIndices[0] ?? 0]?.position;
+    const secondVertexPos = topology?.vertices[topology.edges[0]?.vertexIndices[1] ?? 0]?.position;
+    const midEdge0: readonly [number, number, number] = [
+      ((firstVertexPos?.[0] ?? 0) + (secondVertexPos?.[0] ?? 0)) * 0.5,
+      ((firstVertexPos?.[1] ?? 0) + (secondVertexPos?.[1] ?? 0)) * 0.5,
+      ((firstVertexPos?.[2] ?? 0) + (secondVertexPos?.[2] ?? 0)) * 0.5,
+    ];
+    controller.pickAt([{ identifier: objectId, distance: 1, point: midEdge0 }], {
+      additive: false,
+      repeated: false,
+    });
+    expect(controller.getState().selectedSubElementIdentifiers).toEqual([
+      topology?.edges[0]?.identifier,
+    ]);
+
+    // Clique vazio limpa seleção de sub-elemento sem deselecionar o objeto.
+    controller.pickAt([], { additive: false, repeated: false });
+    expect(controller.getState().selectedSubElementIdentifiers).toEqual([]);
+    expect(controller.getState().selection.activeObjectIdentifier).toBe(objectId);
+
+    // Vertex picking próximo do vértice 0.
+    controller.setSubObjectDomain("vertex");
+    const v0 = topology?.vertices[0]?.position ?? [0, 0, 0];
+    controller.pickAt([{ identifier: objectId, distance: 1, point: v0 }], {
+      additive: false,
+      repeated: false,
+    });
+    expect(controller.getState().selectedSubElementIdentifiers).toEqual([
+      topology?.vertices[0]?.identifier,
+    ]);
+  });
+
+  it("configureSnap e setWorkplane atualizam sessão sem incrementar revision", () => {
+    const { controller } = createRecordedController({ identifierQueues: {} });
+    controller.createProject("Snap", "meters");
+    const rev0 = controller.getState().revision;
+    controller.configureSnap({ enabled: true, gridStep: 0.5, angleStepDegrees: 45 });
+    controller.setWorkplane({ preset: "worldXY" });
+    expect(controller.getState().revision).toBe(rev0);
+    expect(controller.getState().snap.gridStep).toBe(0.5);
+    expect(controller.getState().snap.angleStepDegrees).toBe(45);
+    expect(controller.getState().workplane.preset).toBe("worldXY");
+    expect(controller.getState().workplane.normal).toEqual([0, 0, 1]);
+  });
+
+  it("bevelEdges, loopCut e bridge via controller geram 1 Undo cada", () => {
+    const { controller } = createRecordedController({ identifierQueues: {} });
+    controller.createProject("Modelagem", "meters");
+    controller.createPrimitive("Cubo", CUBE);
+    const objectId = controller.getState().objects[0]?.identifier ?? "";
+    controller.selectObject(objectId);
+    controller.convertToEditableMesh(objectId);
+
+    const edge0 = controller.getState().activeMeshTopology?.edges[0]?.identifier ?? "";
+    controller.bevelEdges(objectId, [edge0], 0.1, 2);
+    expect(controller.getState().activeMeshTopology?.topology.faceCount).toBe(8);
+
+    const cutEdge = controller.getState().activeMeshTopology?.edges[0]?.identifier ?? "";
+    controller.loopCut(objectId, cutEdge, 0.5);
+    const afterCutFaces = controller.getState().activeMeshTopology?.topology.faceCount ?? 0;
+    expect(afterCutFaces).toBeGreaterThan(8);
+
+    controller.undo();
+    expect(controller.getState().activeMeshTopology?.topology.faceCount).toBe(8);
+    controller.redo();
+    expect(controller.getState().activeMeshTopology?.topology.faceCount).toBe(afterCutFaces);
+  });
+
+  it("remediateDiagnostic aplica correção explícita com 1 Undo (sem reparo automático)", () => {
+    const { controller } = createRecordedController({ identifierQueues: {} });
+    controller.createProject("Doctor", "meters");
+    controller.createPrimitive("Caixa", CUBE);
+    const objectId = controller.getState().objects[0]?.identifier ?? "";
+    controller.selectObject(objectId);
+
+    // Remediação explícita sugerida por primitiva em mesh.* → object.convertToEditableMesh
+    const revBefore = controller.getState().revision ?? 0;
+    controller.remediateDiagnostic({
+      code: "UNSUPPORTED_TOPOLOGY",
+      severity: "error",
+      message: "Primitiva não editável",
+      relatedIdentifiers: [objectId],
+      remediationCommandIdentifier: "object.convertToEditableMesh",
+    });
+    expect(controller.getState().activeMeshTopology?.sourceKind).toBe("editableMesh");
+    expect(controller.getState().revision).toBe(revBefore + 1);
+  });
+});

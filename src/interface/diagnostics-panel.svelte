@@ -1,8 +1,16 @@
 <script lang="ts">
   import type { CommandRegistry } from "../application/commands/command-registry";
-  import type { EditorUiState } from "./editor-controller";
+  import type { EditorController, EditorUiState } from "./editor-controller";
 
-  const { uiState, registry }: { uiState: EditorUiState; registry: CommandRegistry } = $props();
+  const {
+    controller,
+    uiState,
+    registry,
+  }: {
+    controller: EditorController;
+    uiState: EditorUiState;
+    registry: CommandRegistry;
+  } = $props();
 
   const availableCommands = $derived(registry.listAvailable());
 </script>
@@ -14,10 +22,48 @@
     <ul class="diagnostics">
       {#each uiState.diagnostics as diagnostic, index (index)}
         <li>
-          <strong>[{diagnostic.severity}] {diagnostic.code}</strong>
-          — {diagnostic.message}
-          {#if diagnostic.fieldPath !== undefined}
-            <code>({diagnostic.fieldPath})</code>
+          <div class="diagnostic-body">
+            <strong>[{diagnostic.severity}] {diagnostic.code}</strong>
+            — {diagnostic.message}
+            {#if diagnostic.fieldPath !== undefined && diagnostic.fieldPath.length > 0}
+              <code>({diagnostic.fieldPath})</code>
+            {/if}
+            {#if diagnostic.relatedIdentifiers.length > 0}
+              <span class="related">
+                · alvos: <code>{diagnostic.relatedIdentifiers.join(", ")}</code>
+              </span>
+            {/if}
+            {#if diagnostic.remediationCommandIdentifier !== undefined}
+              <span class="remediation">
+                · ação sugerida: <code>{diagnostic.remediationCommandIdentifier}</code>
+              </span>
+            {/if}
+          </div>
+          {#if diagnostic.relatedIdentifiers.length > 0 || diagnostic.remediationCommandIdentifier !== undefined}
+            <div class="diagnostic-actions">
+              {#if diagnostic.relatedIdentifiers.length > 0}
+                <button
+                  type="button"
+                  disabled={uiState.busy}
+                  onclick={() => {
+                    controller.frameIdentifiers(diagnostic.relatedIdentifiers);
+                  }}
+                >
+                  Enquadrar alvo
+                </button>
+              {/if}
+              {#if diagnostic.remediationCommandIdentifier !== undefined}
+                <button
+                  type="button"
+                  disabled={uiState.busy}
+                  onclick={() => {
+                    controller.remediateDiagnostic(diagnostic);
+                  }}
+                >
+                  Corrigir
+                </button>
+              {/if}
+            </div>
           {/if}
         </li>
       {/each}
@@ -52,7 +98,14 @@
     padding-left: 1.25rem;
     display: flex;
     flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .diagnostic-actions {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.375rem;
+    margin-top: 0.375rem;
   }
 
   .commands {

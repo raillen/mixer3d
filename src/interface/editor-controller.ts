@@ -7,21 +7,37 @@ import {
   parseHistory,
   parseInspectedObject,
   parseMeasurement,
+  parseMeshTopology,
   parseObjectList,
   parseProjectSummary,
   parseSelection,
+  parseSpatialState,
   parseTransform,
   parseView,
   type HistoryView,
   type InspectedObject,
+  type MeshTopologyView,
   type ProjectSummaryView,
   type SelectionView,
   type MeasurementView,
+  type SnapView,
   type TransformView,
   type ViewView,
+  type WorkplanePresetView,
+  type WorkplaneView,
 } from "./editor-read-model.ts";
+import {
+  resolvePickedSubElement,
+  sanitizeSubElementSelection,
+  type PickHitInput,
+} from "./sub-object-projection.ts";
 import { DEFAULT_VIEW } from "../editor/sessions/editor-session.ts";
 import { choosePick } from "../editor/sessions/pick-policy.ts";
+import type { SubObjectDomain } from "../editor/sessions/spatial-session.ts";
+import {
+  DEFAULT_SNAP_CONFIGURATION,
+  DEFAULT_WORKPLANE_FRAME,
+} from "../engine/geometry/spatial-snap.ts";
 
 /**
  * Controller da interface (MIX-010): TODA ação semântica passa pelo mesmo
@@ -39,6 +55,12 @@ export interface EditorUiState {
   readonly view: ViewView;
   /** Medida do objeto ativo (e distância ao outro selecionado, se houver). */
   readonly measurement: MeasurementView | null;
+  /** Topologia de vértices/arestas/faces do objeto ativo (inclui IDs estáveis em malha editável). */
+  readonly activeMeshTopology: MeshTopologyView | null;
+  readonly snap: SnapView;
+  readonly workplane: WorkplaneView;
+  readonly subObjectDomain: SubObjectDomain;
+  readonly selectedSubElementIdentifiers: readonly string[];
   readonly statusMessage: string;
   readonly diagnostics: readonly CommandDiagnostic[];
   readonly busy: boolean;
@@ -64,11 +86,18 @@ export interface EditorController {
   /** Adiciona ou remove da seleção (Shift/Ctrl). */
   toggleSelection(objectIdentifier: string): void;
   pickAt(
-    hits: readonly { readonly identifier: string }[],
+    hits: readonly PickHitInput[],
     modifiers: { readonly additive: boolean; readonly repeated: boolean },
+  ): void;
+  setSubObjectDomain(domain: SubObjectDomain): void;
+  setSubObjectSelection(identifiers: readonly string[]): void;
+  toggleSubObjectElement(
+    domain: Exclude<SubObjectDomain, "object">,
+    elementIdentifier: string,
   ): void;
   setView(change: Partial<ViewView>): void;
   frameView(objectIdentifiers: readonly string[]): void;
+  frameIdentifiers(identifiers: readonly string[]): void;
   /** Preview do gizmo: tool.begin/update/commit/cancel pelo dispatcher. */
   beginDrag(objectIdentifier: string): void;
   updateDrag(transform: TransformView): void;
@@ -76,6 +105,57 @@ export interface EditorController {
   cancelDrag(): void;
   clearSelection(): void;
   applyTransform(objectIdentifier: string, transform: TransformView): void;
+  convertToEditableMesh(objectIdentifier: string): void;
+  extrudeFaces(
+    objectIdentifier: string,
+    faceIdentifiers: readonly string[],
+    distance: number,
+  ): void;
+  insetFaces(
+    objectIdentifier: string,
+    faceIdentifiers: readonly string[],
+    offset: number,
+    mode: "region" | "individual",
+  ): void;
+  bevelEdges(
+    objectIdentifier: string,
+    edgeIdentifiers: readonly string[],
+    width: number,
+    segments: number,
+  ): void;
+  loopCut(objectIdentifier: string, edgeIdentifier: string, ratio: number): void;
+  bridge(
+    objectIdentifier: string,
+    firstEdgeIdentifiers: readonly string[],
+    secondEdgeIdentifiers: readonly string[],
+    twist: number,
+  ): void;
+  mergeVertices(
+    objectIdentifier: string,
+    vertexIdentifiers: readonly string[],
+    mode: "center" | "first" | "last" | "byDistance",
+    tolerance?: number,
+    removeDegenerateFaces?: boolean,
+  ): void;
+  deleteElements(
+    objectIdentifier: string,
+    domain: "face" | "vertex",
+    elementIdentifiers: readonly string[],
+  ): void;
+  splitFace(
+    objectIdentifier: string,
+    faceIdentifier: string,
+    cornerIndexA: number,
+    cornerIndexB: number,
+  ): void;
+  configureSnap(change: Partial<SnapView>): void;
+  setWorkplane(options: {
+    readonly preset: WorkplanePresetView;
+    readonly origin?: readonly [number, number, number];
+    readonly normal?: readonly [number, number, number];
+  }): void;
+  validateGeometry(objectIdentifier?: string): void;
+  remediateDiagnostic(diagnostic: CommandDiagnostic): void;
   undo(): void;
   redo(): void;
   reportDiagnostic(diagnostic: CommandDiagnostic): void;
@@ -88,6 +168,9 @@ export type UiAction =
   | "saveProject"
   | "createPrimitive"
   | "applyTransform"
+  | "convertToEditableMesh"
+  | "editMesh"
+  | "validateGeometry"
   | "undo"
   | "redo";
 
@@ -108,6 +191,9 @@ export function getAvailability(
       saveProject: busy,
       createPrimitive: busy,
       applyTransform: busy,
+      convertToEditableMesh: busy,
+      editMesh: busy,
+      validateGeometry: busy,
       undo: busy,
       redo: busy,
     };
@@ -127,12 +213,28 @@ export function getAvailability(
       : activeObject.locked
         ? { enabled: false, reason: "Objeto bloqueado (locked); transform negado." }
         : { enabled: true, reason: "" };
+  const convertAvailability: ActionAvailability = !transformAvailability.enabled
+    ? transformAvailability
+    : state.activeMeshTopology?.sourceKind === "editableMesh"
+      ? { enabled: false, reason: "Objeto já é malha editável." }
+      : { enabled: true, reason: "" };
+  const editMeshAvailability: ActionAvailability = !transformAvailability.enabled
+    ? transformAvailability
+    : state.activeMeshTopology?.sourceKind !== "editableMesh"
+      ? {
+          enabled: false,
+          reason: "Converta a primitiva para malha editável antes de editar topologia.",
+        }
+      : { enabled: true, reason: "" };
   return {
     createProject: { enabled: true, reason: "" },
     openProject: { enabled: true, reason: "" },
     saveProject: hasDocument ? { enabled: true, reason: "" } : noProject,
     createPrimitive: hasDocument ? { enabled: true, reason: "" } : noProject,
     applyTransform: transformAvailability,
+    convertToEditableMesh: convertAvailability,
+    editMesh: editMeshAvailability,
+    validateGeometry: hasDocument ? { enabled: true, reason: "" } : noProject,
     undo: state.history.canUndo
       ? { enabled: true, reason: "" }
       : { enabled: false, reason: "Nenhuma entrada para desfazer." },
@@ -154,6 +256,11 @@ const INITIAL_STATE: EditorUiState = {
   history: { undoCount: 0, redoCount: 0, canUndo: false, canRedo: false },
   view: DEFAULT_VIEW,
   measurement: null,
+  activeMeshTopology: null,
+  snap: DEFAULT_SNAP_CONFIGURATION,
+  workplane: DEFAULT_WORKPLANE_FRAME,
+  subObjectDomain: "object",
+  selectedSubElementIdentifiers: [],
   statusMessage: "Nenhum projeto aberto. Crie ou abra um projeto.",
   diagnostics: [],
   busy: false,
@@ -258,12 +365,26 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
         ? parseHistory(historyResponse.output)
         : null;
     const currentSelection = selection ?? INITIAL_STATE.selection;
+    const activeMeshTopology = readActiveMeshTopology(currentSelection);
+    const spatial = readSpatial() ?? {
+      snap: INITIAL_STATE.snap,
+      workplane: INITIAL_STATE.workplane,
+    };
+    const nextSubElements = sanitizeSubElementSelection(
+      activeMeshTopology,
+      state.subObjectDomain,
+      state.selectedSubElementIdentifiers,
+    );
     patch({
       document,
       revision,
       objects,
       view: readView() ?? INITIAL_STATE.view,
       measurement: readMeasurement(currentSelection),
+      activeMeshTopology,
+      snap: spatial.snap,
+      workplane: spatial.workplane,
+      selectedSubElementIdentifiers: nextSubElements,
       selection: currentSelection,
       history: history ?? INITIAL_STATE.history,
       diagnostics: [...state.diagnostics, ...extraDiagnostics].slice(-DIAGNOSTIC_DISPLAY_CAP),
@@ -274,6 +395,13 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
     const response = dispatchQuery("view.get", {});
     return response.status === "ok" && response.output !== undefined
       ? parseView(response.output)
+      : null;
+  }
+
+  function readSpatial(): { readonly snap: SnapView; readonly workplane: WorkplaneView } | null {
+    const response = dispatchQuery("snap.get", {});
+    return response.status === "ok" && response.output !== undefined
+      ? parseSpatialState(response.output)
       : null;
   }
 
@@ -289,6 +417,17 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
     });
     return response.status === "ok" && response.output !== undefined
       ? parseMeasurement(response.output)
+      : null;
+  }
+
+  function readActiveMeshTopology(selection: SelectionView): MeshTopologyView | null {
+    const active = selection.activeObjectIdentifier;
+    if (active === null) {
+      return null;
+    }
+    const response = dispatchQuery("mesh.getTopology", { objectIdentifier: active });
+    return response.status === "ok" && response.output !== undefined
+      ? parseMeshTopology(response.output)
       : null;
   }
 
@@ -402,6 +541,43 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
       select([], null);
     },
     pickAt(hits, modifiers): void {
+      if (
+        state.subObjectDomain !== "object" &&
+        state.activeMeshTopology?.sourceKind === "editableMesh"
+      ) {
+        const activeObject =
+          state.objects.find(
+            (object) => object.identifier === state.selection.activeObjectIdentifier,
+          ) ?? null;
+        if (hits.length === 0) {
+          if (!modifiers.additive) {
+            patch({ selectedSubElementIdentifiers: [] });
+          }
+          return;
+        }
+        const hitOnActive =
+          activeObject !== null
+            ? hits.find((candidate) => candidate.identifier === activeObject.identifier)
+            : undefined;
+        if (activeObject !== null && hitOnActive !== undefined) {
+          const elementId = resolvePickedSubElement(
+            activeObject,
+            state.activeMeshTopology,
+            state.subObjectDomain,
+            hitOnActive,
+          );
+          if (elementId !== null) {
+            const current = state.selectedSubElementIdentifiers;
+            const next = modifiers.additive
+              ? current.includes(elementId)
+                ? current.filter((candidate) => candidate !== elementId)
+                : [...current, elementId]
+              : [elementId];
+            patch({ selectedSubElementIdentifiers: next });
+            return;
+          }
+        }
+      }
       const picked = choosePick({
         hits,
         activeIdentifier: state.selection.activeObjectIdentifier,
@@ -417,6 +593,30 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
       } else {
         select([picked], picked);
       }
+    },
+    setSubObjectDomain(domain): void {
+      const nextIds = sanitizeSubElementSelection(
+        state.activeMeshTopology,
+        domain,
+        state.subObjectDomain === domain ? state.selectedSubElementIdentifiers : [],
+      );
+      patch({ subObjectDomain: domain, selectedSubElementIdentifiers: nextIds });
+    },
+    setSubObjectSelection(identifiers): void {
+      const nextIds = sanitizeSubElementSelection(
+        state.activeMeshTopology,
+        state.subObjectDomain,
+        identifiers,
+      );
+      patch({ selectedSubElementIdentifiers: nextIds });
+    },
+    toggleSubObjectElement(domain, elementIdentifier): void {
+      const baseIds = state.subObjectDomain === domain ? state.selectedSubElementIdentifiers : [];
+      const rawNext = baseIds.includes(elementIdentifier)
+        ? baseIds.filter((candidate) => candidate !== elementIdentifier)
+        : [...baseIds, elementIdentifier];
+      const sanitized = sanitizeSubElementSelection(state.activeMeshTopology, domain, rawNext);
+      patch({ subObjectDomain: domain, selectedSubElementIdentifiers: sanitized });
     },
     setView(change): void {
       runViewAction("view.set", {
@@ -435,6 +635,44 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
     },
     frameView(objectIdentifiers): void {
       runViewAction("view.frame", { objectIdentifiers: [...objectIdentifiers] });
+    },
+    frameIdentifiers(identifiers): void {
+      const matchedObjects = identifiers.filter((identifier) =>
+        state.objects.some((object) => object.identifier === identifier),
+      );
+      const targetObjectId =
+        matchedObjects[0] ?? state.selection.activeObjectIdentifier ?? state.objects[0]?.identifier;
+      if (targetObjectId !== undefined) {
+        if (!state.selection.objectIdentifiers.includes(targetObjectId)) {
+          select([targetObjectId], targetObjectId);
+        }
+        runViewAction("view.frame", { objectIdentifiers: [targetObjectId] });
+      }
+      const topology = state.activeMeshTopology;
+      if (topology?.sourceKind === "editableMesh") {
+        const subElements = identifiers.filter((identifier) => identifier !== targetObjectId);
+        const faceSet = new Set(
+          topology.faces.map((face) => face.identifier).filter((id): id is string => id !== null),
+        );
+        const edgeSet = new Set(
+          topology.edges.map((edge) => edge.identifier).filter((id): id is string => id !== null),
+        );
+        const vertexSet = new Set(
+          topology.vertices
+            .map((vertex) => vertex.identifier)
+            .filter((id): id is string => id !== null),
+        );
+        const matchedFaces = subElements.filter((id) => faceSet.has(id));
+        const matchedEdges = subElements.filter((id) => edgeSet.has(id));
+        const matchedVertices = subElements.filter((id) => vertexSet.has(id));
+        if (matchedFaces.length > 0) {
+          patch({ subObjectDomain: "face", selectedSubElementIdentifiers: matchedFaces });
+        } else if (matchedEdges.length > 0) {
+          patch({ subObjectDomain: "edge", selectedSubElementIdentifiers: matchedEdges });
+        } else if (matchedVertices.length > 0) {
+          patch({ subObjectDomain: "vertex", selectedSubElementIdentifiers: matchedVertices });
+        }
+      }
     },
     beginDrag(objectIdentifier): void {
       const response = dispatchSession(
@@ -511,6 +749,227 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
         true,
         "Transform aplicado.",
       );
+    },
+    convertToEditableMesh(objectIdentifier): void {
+      runSyncAction(
+        "object.convertToEditableMesh",
+        { objectIdentifier },
+        true,
+        "Convertido para malha editável.",
+      );
+    },
+    extrudeFaces(objectIdentifier, faceIdentifiers, distance): void {
+      runSyncAction(
+        "mesh.extrudeFaces",
+        { objectIdentifier, faceIdentifiers: [...faceIdentifiers], distance },
+        true,
+        "Extrusão aplicada.",
+      );
+    },
+    insetFaces(objectIdentifier, faceIdentifiers, offset, mode): void {
+      runSyncAction(
+        "mesh.insetFaces",
+        { objectIdentifier, faceIdentifiers: [...faceIdentifiers], offset, mode },
+        true,
+        "Inset aplicado.",
+      );
+    },
+    bevelEdges(objectIdentifier, edgeIdentifiers, width, segments): void {
+      runSyncAction(
+        "mesh.bevelEdges",
+        { objectIdentifier, edgeIdentifiers: [...edgeIdentifiers], width, segments },
+        true,
+        "Chanfro (bevel) aplicado.",
+      );
+    },
+    loopCut(objectIdentifier, edgeIdentifier, ratio): void {
+      runSyncAction(
+        "mesh.loopCut",
+        { objectIdentifier, edgeIdentifier, ratio },
+        true,
+        "Loop cut aplicado.",
+      );
+    },
+    bridge(objectIdentifier, firstEdgeIdentifiers, secondEdgeIdentifiers, twist): void {
+      runSyncAction(
+        "mesh.bridge",
+        {
+          objectIdentifier,
+          firstEdgeIdentifiers: [...firstEdgeIdentifiers],
+          secondEdgeIdentifiers: [...secondEdgeIdentifiers],
+          twist,
+        },
+        true,
+        "Ponte (bridge) aplicada.",
+      );
+    },
+    mergeVertices(
+      objectIdentifier,
+      vertexIdentifiers,
+      mode,
+      tolerance,
+      removeDegenerateFaces,
+    ): void {
+      runSyncAction(
+        "mesh.mergeVertices",
+        {
+          objectIdentifier,
+          vertexIdentifiers: [...vertexIdentifiers],
+          mode,
+          ...(tolerance === undefined ? {} : { tolerance }),
+          ...(removeDegenerateFaces === undefined ? {} : { removeDegenerateFaces }),
+        },
+        true,
+        "Vértices mesclados.",
+      );
+    },
+    deleteElements(objectIdentifier, domain, elementIdentifiers): void {
+      runSyncAction(
+        "mesh.deleteElements",
+        { objectIdentifier, domain, elementIdentifiers: [...elementIdentifiers] },
+        true,
+        "Elementos excluídos.",
+      );
+    },
+    splitFace(objectIdentifier, faceIdentifier, cornerIndexA, cornerIndexB): void {
+      runSyncAction(
+        "mesh.splitFace",
+        { objectIdentifier, faceIdentifier, cornerIndexA, cornerIndexB },
+        true,
+        "Face dividida.",
+      );
+    },
+    configureSnap(change): void {
+      runSyncAction(
+        "snap.configure",
+        {
+          ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
+          ...(change.modes === undefined ? {} : { modes: [...change.modes] }),
+          ...(change.gridStep === undefined ? {} : { gridStep: change.gridStep }),
+          ...(change.angleStepDegrees === undefined
+            ? {}
+            : { angleStepDegrees: change.angleStepDegrees }),
+          ...(change.distanceTolerance === undefined
+            ? {}
+            : { distanceTolerance: change.distanceTolerance }),
+        },
+        false,
+        "Configuração de snap atualizada.",
+      );
+    },
+    setWorkplane(options): void {
+      runSyncAction(
+        "workplane.set",
+        {
+          preset: options.preset,
+          ...(options.origin === undefined ? {} : { origin: [...options.origin] }),
+          ...(options.normal === undefined ? {} : { normal: [...options.normal] }),
+        },
+        false,
+        "Plano de trabalho atualizado.",
+      );
+    },
+    validateGeometry(objectIdentifier): void {
+      if (state.busy) {
+        return;
+      }
+      const response = dispatchQuery(
+        "geometry.validate",
+        objectIdentifier === undefined ? {} : { objectIdentifier },
+      );
+      if (response.status !== "ok" || response.output === undefined) {
+        publishOutcome(response, "");
+        return;
+      }
+      const isValid = response.output.valid === true;
+      const message = !isValid
+        ? "Geometry Doctor encontrou problemas na malha."
+        : response.diagnostics.length > 0
+          ? "Geometry Doctor: malha aberta sem erros bloqueantes (veja avisos)."
+          : "Geometry Doctor: geometria íntegra, sem problemas.";
+      publishOutcome(response, message);
+    },
+    remediateDiagnostic(diagnostic): void {
+      const commandId = diagnostic.remediationCommandIdentifier;
+      if (commandId === undefined) {
+        return;
+      }
+      const matchedObject =
+        diagnostic.relatedIdentifiers.find((id) =>
+          state.objects.some((object) => object.identifier === id),
+        ) ?? state.selection.activeObjectIdentifier;
+      if (matchedObject === null) {
+        patch({
+          statusMessage: "Nenhum objeto alvo identificado para aplicar a correção.",
+        });
+        return;
+      }
+      if (commandId === "object.convertToEditableMesh") {
+        runSyncAction(
+          commandId,
+          { objectIdentifier: matchedObject },
+          true,
+          "Correção aplicada: convertido para malha editável.",
+        );
+        return;
+      }
+      const elementIds = diagnostic.relatedIdentifiers.filter((id) => id !== matchedObject);
+      if (commandId === "mesh.mergeVertices") {
+        runSyncAction(
+          commandId,
+          elementIds.length >= 2
+            ? {
+                objectIdentifier: matchedObject,
+                vertexIdentifiers: elementIds,
+                mode: "center",
+                removeDegenerateFaces: true,
+              }
+            : {
+                objectIdentifier: matchedObject,
+                vertexIdentifiers: [],
+                mode: "byDistance",
+                tolerance: 1e-6,
+                removeDegenerateFaces: true,
+              },
+          true,
+          "Correção aplicada: vértices sobrepostos mesclados.",
+        );
+        return;
+      }
+      if (commandId === "mesh.splitFace" && elementIds[0] !== undefined) {
+        runSyncAction(
+          commandId,
+          {
+            objectIdentifier: matchedObject,
+            faceIdentifier: elementIds[0],
+            cornerIndexA: 0,
+            cornerIndexB: 2,
+          },
+          true,
+          "Correção aplicada: face não planar dividida.",
+        );
+        return;
+      }
+      if (commandId === "mesh.deleteElements" && elementIds.length > 0) {
+        const topology = state.activeMeshTopology;
+        const isVertex =
+          topology?.objectIdentifier === matchedObject &&
+          topology.vertices.some((v) => v.identifier === elementIds[0]);
+        runSyncAction(
+          commandId,
+          {
+            objectIdentifier: matchedObject,
+            domain: isVertex ? "vertex" : "face",
+            elementIdentifiers: elementIds,
+          },
+          true,
+          "Correção aplicada: elementos degenerados removidos.",
+        );
+        return;
+      }
+      patch({
+        statusMessage: `Ação sugerida "${commandId}" requer seleção manual de alvo.`,
+      });
     },
     undo(): void {
       runSyncAction("history.undo", {}, true, "Desfeito.");

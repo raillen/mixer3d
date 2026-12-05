@@ -35,3 +35,6 @@ Não executar a tabela inteira como prompt. Use um pacote por agente, após libe
 |---|---|---|---|
 | [MIX-018](MIX-018.md) | Kernel half-edge de produção (build, navegação, validação, split, roundtrip) | v0.2, ADR-002 | implemented (review NOT RUN) |
 | [MIX-019](MIX-019.md) | Document v2 com malha editável (wire, validação, avaliação, conversão) | MIX-018, ADR-009 | implemented (review NOT RUN) |
+| [MIX-020](MIX-020.md) | Triangulação planar, operadores `mesh.*`, Geometry Doctor e painel UI | MIX-018, MIX-019 | implemented (review NOT RUN) |
+| [MIX-021](MIX-021.md) | Modelagem avançada (`bevelEdges`, `loopCut`, `bridge`), snap/workplane e sub-seleção | MIX-018, MIX-019, MIX-020 | implemented (review NOT RUN) |
+

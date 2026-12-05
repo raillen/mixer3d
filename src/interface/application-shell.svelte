@@ -4,6 +4,7 @@
   import type { CommandRegistry } from "../application/commands/command-registry";
   import { getAvailability, type EditorController } from "./editor-controller";
   import DiagnosticsPanel from "./diagnostics-panel.svelte";
+  import MeshPanel from "./mesh-panel.svelte";
   import OutlinerPanel from "./outliner-panel.svelte";
   import ProjectDialog from "./project-dialog.svelte";
   import TransformPanel from "./transform-panel.svelte";
@@ -133,7 +134,8 @@
   <div class="panels">
     <OutlinerPanel {controller} uiState={$ui} />
     <TransformPanel {controller} uiState={$ui} />
-    <DiagnosticsPanel uiState={$ui} {registry} />
+    <MeshPanel {controller} uiState={$ui} />
+    <DiagnosticsPanel {controller} uiState={$ui} {registry} />
   </div>
 </main>
 
@@ -146,8 +148,8 @@
 
 <footer>
   <p>
-    v0.2: viewport navegável, primitivas, seleção, gizmos, clay e medidas — todas as ações pelo
-    mesmo dispatcher do CLI/MCP. Sem edição de malha, snap em vértices ou referências.
+    v0.4: viewport navegável, primitivas, seleção, gizmos, clay, medidas e malha editável half-edge
+    (extrude, inset, merge, delete, splitFace e Geometry Doctor) pelo mesmo dispatcher do CLI/MCP.
   </p>
 </footer>
 

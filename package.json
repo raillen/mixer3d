@@ -4,21 +4,20 @@
   "private": true,
   "type": "module",
   "description": "Editor 3D web local-first de modelagem, texturização e animação. v0.1 foundation slice implementada (cube/transform/undo/save-open/CLI/MCP stdio/UI mínima acessível).",
-  "packageManager": "npm@11.20.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.engine.json --noEmit && svelte-check --tsconfig ./tsconfig.browser.json --fail-on-warnings && tsc -p tsconfig.node.json --noEmit",
-    "lint": "eslint . --max-warnings=0",
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "typecheck": "tsc -p tsconfig.engine.json --noEmit \u0026\u0026 svelte-check --tsconfig ./tsconfig.browser.json --fail-on-warnings \u0026\u0026 tsc -p tsconfig.node.json --noEmit",
+    "lint": "eslint . --max-warnings\u003d0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
+    "check": "npm run typecheck \u0026\u0026 npm run lint \u0026\u0026 npm run format:check \u0026\u0026 npm run test \u0026\u0026 npm run build",
     "mixer": "node src/entries/node.ts",
     "agent:mcp": "node src/entries/mcp.ts"
   },

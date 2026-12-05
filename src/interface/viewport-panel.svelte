@@ -4,6 +4,7 @@
   import { lookFrom, type ViewDirection } from "../engine/mathematics/camera";
   import { createViewportRenderer, type ViewportRenderer } from "../rendering/viewport-renderer";
   import type { EditorController, EditorUiState } from "./editor-controller";
+  import { buildSubObjectOverlay } from "./sub-object-projection";
 
   const { controller, uiState }: { controller: EditorController; uiState: EditorUiState } =
     $props();
@@ -33,6 +34,14 @@
       (object) => object.identifier === uiState.selection.activeObjectIdentifier,
     ) ?? null,
   );
+  const subObjectOverlay = $derived(
+    buildSubObjectOverlay(
+      activeObject,
+      uiState.activeMeshTopology,
+      uiState.subObjectDomain,
+      uiState.selectedSubElementIdentifiers,
+    ),
+  );
   const description = $derived(
     `Viewport 3D: ${uiState.objects.length} objeto(s). ` +
       (activeObject === null
@@ -51,9 +60,20 @@
         activeIdentifier:
           activeObject !== null && !activeObject.locked ? activeObject.identifier : null,
         shading: view.shading,
+        subObjectOverlay,
+        workplane: {
+          origin: uiState.workplane.origin,
+          right: uiState.workplane.right,
+          normal: uiState.workplane.normal,
+        },
       },
       view.camera,
       view.tool,
+      {
+        enabled: uiState.snap.enabled,
+        gridStep: uiState.snap.gridStep,
+        angleStepDegrees: uiState.snap.angleStepDegrees,
+      },
     );
   });
 

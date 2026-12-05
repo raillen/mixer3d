@@ -47,21 +47,21 @@ afterEach(async () => {
 });
 
 describe("F-16 — discovery available-only pelo cliente SDK real", () => {
-  it("registry completo: 23 disponíveis ordenados; filtro kind e paginação cobrindo 23", async () => {
+  it("registry completo: 36 disponíveis ordenados; filtro kind e paginação cobrindo 36", async () => {
     const client = await connect(composeTestMcpServer(createMcpTestPorts(), "owner").server);
     const all = await callTool(client, "mixer_list_commands");
     const structured = all.structuredContent as {
       commands: { identifier: string }[];
       total: number;
     };
-    expect(structured.total).toBe(23);
+    expect(structured.total).toBe(36);
     const identifiers = structured.commands.map((command) => command.identifier);
     expect(identifiers).toEqual([...identifiers].sort());
 
     const queries = await callTool(client, "mixer_list_commands", { kind: "query" });
-    expect((queries.structuredContent as { total: number }).total).toBe(8);
+    expect((queries.structuredContent as { total: number }).total).toBe(11);
     const commands = await callTool(client, "mixer_list_commands", { kind: "command" });
-    expect((commands.structuredContent as { total: number }).total).toBe(15);
+    expect((commands.structuredContent as { total: number }).total).toBe(25);
 
     const page = await callTool(client, "mixer_list_commands", { offset: 10, limit: 5 });
     const pageStructured = page.structuredContent as {
@@ -71,8 +71,8 @@ describe("F-16 — discovery available-only pelo cliente SDK real", () => {
     };
     expect(pageStructured.commands).toHaveLength(5);
     expect(pageStructured.commands[0]?.identifier).toBe(identifiers[10]);
-    const tail = await callTool(client, "mixer_list_commands", { offset: 15, limit: 10 });
-    expect((tail.structuredContent as { commands: unknown[] }).commands).toHaveLength(8);
+    const tail = await callTool(client, "mixer_list_commands", { offset: 30, limit: 10 });
+    expect((tail.structuredContent as { commands: unknown[] }).commands).toHaveLength(6);
   });
 
   it("registry parcial (save/open planned): discovery omite handlers indisponíveis", async () => {
@@ -93,7 +93,7 @@ describe("F-16 — discovery available-only pelo cliente SDK real", () => {
     const identifiers = (
       result.structuredContent as { commands: { identifier: string }[] }
     ).commands.map((command) => command.identifier);
-    expect(identifiers).toHaveLength(21);
+    expect(identifiers).toHaveLength(34);
     expect(identifiers).not.toContain("project.save");
     expect(identifiers).not.toContain("project.open");
     expect(hostDiagnostics).toEqual([]);

@@ -53,6 +53,16 @@ export interface ElementRemapEntry {
   readonly newIdentifiers: readonly string[];
 }
 
+export interface MeshEditResult {
+  readonly mesh: EditableMesh;
+  readonly remap: readonly ElementRemapEntry[];
+  readonly createdVertexIdentifiers: readonly string[];
+  readonly createdEdgeIdentifiers: readonly string[];
+  readonly createdFaceIdentifiers: readonly string[];
+  readonly createdHalfEdgeIdentifiers: readonly string[];
+  readonly deletedIdentifiers: readonly string[];
+}
+
 export type EditableMeshErrorCode = "INVALID_INPUT" | "NON_MANIFOLD_EDGE" | "NON_MANIFOLD_VERTEX";
 
 export type EditableMeshResult<Value> =

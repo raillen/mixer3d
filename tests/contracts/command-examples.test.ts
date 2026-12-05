@@ -116,9 +116,200 @@ const validOutputs: Readonly<Record<string, JsonObject>> = {
     localSize: [1, 1, 1],
     worldSize: [1, 1, 1],
   },
+  "mesh.getTopology": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    sourceKind: "editableMesh",
+    topology: { vertexCount: 4, edgeCount: 4, faceCount: 1, triangleCount: 2 },
+    boundaryLoopCount: 1,
+    vertices: [
+      { identifier: "vertex-001", index: 0, position: [0, 0, 0] },
+      { identifier: "vertex-002", index: 1, position: [1, 0, 0] },
+      { identifier: "vertex-003", index: 2, position: [1, 1, 0] },
+      { identifier: "vertex-004", index: 3, position: [0, 1, 0] },
+    ],
+    edges: [
+      {
+        identifier: "edge-001",
+        index: 0,
+        vertexIndices: [0, 1],
+        vertexIdentifiers: ["vertex-001", "vertex-002"],
+        isBoundary: true,
+      },
+    ],
+    faces: [
+      {
+        identifier: "face-001",
+        index: 0,
+        vertexIndices: [0, 1, 2, 3],
+        vertexIdentifiers: ["vertex-001", "vertex-002", "vertex-003", "vertex-004"],
+        normal: [0, 0, 1],
+        isBoundaryAdjacent: true,
+      },
+    ],
+  },
+  "mesh.extrudeFaces": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 12,
+    edgeCount: 20,
+    faceCount: 10,
+    createdVertexIdentifiers: ["vertex-009", "vertex-010", "vertex-011", "vertex-012"],
+    createdFaceIdentifiers: ["face-007", "face-008", "face-009", "face-010"],
+    deletedIdentifiers: [],
+    remap: [
+      {
+        oldIdentifier: "face-001",
+        newIdentifiers: ["face-001", "face-007", "face-008", "face-009", "face-010"],
+      },
+    ],
+  },
+  "mesh.insetFaces": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 12,
+    edgeCount: 20,
+    faceCount: 10,
+    createdVertexIdentifiers: ["vertex-009", "vertex-010", "vertex-011", "vertex-012"],
+    createdFaceIdentifiers: ["face-007", "face-008", "face-009", "face-010"],
+    deletedIdentifiers: [],
+    remap: [
+      {
+        oldIdentifier: "face-001",
+        newIdentifiers: ["face-001", "face-007", "face-008", "face-009", "face-010"],
+      },
+    ],
+  },
+  "mesh.mergeVertices": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 7,
+    edgeCount: 11,
+    faceCount: 5,
+    createdVertexIdentifiers: [],
+    createdFaceIdentifiers: [],
+    deletedIdentifiers: ["vertex-002", "face-006"],
+    remap: [
+      { oldIdentifier: "vertex-002", newIdentifiers: ["vertex-001"] },
+      { oldIdentifier: "face-006", newIdentifiers: [] },
+    ],
+  },
+  "mesh.deleteElements": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 8,
+    edgeCount: 12,
+    faceCount: 5,
+    createdVertexIdentifiers: [],
+    createdFaceIdentifiers: [],
+    deletedIdentifiers: ["face-001"],
+    remap: [{ oldIdentifier: "face-001", newIdentifiers: [] }],
+  },
+  "mesh.splitFace": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 8,
+    edgeCount: 13,
+    faceCount: 7,
+    createdVertexIdentifiers: [],
+    createdFaceIdentifiers: ["face-007"],
+    deletedIdentifiers: [],
+    remap: [{ oldIdentifier: "face-001", newIdentifiers: ["face-001", "face-007"] }],
+  },
+  "mesh.bevelEdges": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 10,
+    edgeCount: 15,
+    faceCount: 7,
+    createdVertexIdentifiers: ["vertex-009", "vertex-010", "vertex-011", "vertex-012"],
+    createdFaceIdentifiers: ["face-007"],
+    deletedIdentifiers: ["vertex-001"],
+    remap: [{ oldIdentifier: "edge-001", newIdentifiers: ["face-007"] }],
+  },
+  "mesh.loopCut": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 12,
+    edgeCount: 20,
+    faceCount: 10,
+    createdVertexIdentifiers: ["vertex-009", "vertex-010", "vertex-011", "vertex-012"],
+    createdFaceIdentifiers: ["face-007", "face-008", "face-009", "face-010"],
+    deletedIdentifiers: ["edge-001"],
+    remap: [{ oldIdentifier: "face-001", newIdentifiers: ["face-001", "face-007"] }],
+    cutQuadCount: 4,
+    stopReason: "closedLoop",
+  },
+  "mesh.bridge": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 16,
+    edgeCount: 28,
+    faceCount: 14,
+    createdVertexIdentifiers: [],
+    createdFaceIdentifiers: ["face-011", "face-012", "face-013", "face-014"],
+    deletedIdentifiers: [],
+    remap: [{ oldIdentifier: "edge-001", newIdentifiers: ["face-011"] }],
+  },
+  "snap.get": {
+    snap: {
+      enabled: true,
+      modes: ["vertex", "midpoint", "edge", "faceCenter", "grid"],
+      gridStep: 0.25,
+      angleStepDegrees: 15,
+      distanceTolerance: 0.35,
+    },
+    workplane: {
+      preset: "worldXZ",
+      origin: [0, 0, 0],
+      right: [1, 0, 0],
+      up: [0, 0, 1],
+      normal: [0, 1, 0],
+    },
+  },
+  "snap.configure": {
+    snap: {
+      enabled: true,
+      modes: ["vertex", "grid"],
+      gridStep: 0.5,
+      angleStepDegrees: 30,
+      distanceTolerance: 0.35,
+    },
+    workplane: {
+      preset: "worldXZ",
+      origin: [0, 0, 0],
+      right: [1, 0, 0],
+      up: [0, 0, 1],
+      normal: [0, 1, 0],
+    },
+  },
+  "snap.findCandidate": {
+    snapped: true,
+    kind: "vertex",
+    sourceObjectIdentifier: "object-001",
+    sourceElementIndex: 0,
+    position: [0, 0, 0],
+    distance: 0.05,
+  },
+  "workplane.set": {
+    snap: {
+      enabled: true,
+      modes: ["vertex", "midpoint", "edge", "faceCenter", "grid"],
+      gridStep: 0.25,
+      angleStepDegrees: 15,
+      distanceTolerance: 0.35,
+    },
+    workplane: {
+      preset: "worldXY",
+      origin: [0, 0, 0],
+      right: [1, 0, 0],
+      up: [0, 1, 0],
+      normal: [0, 0, 1],
+    },
+  },
 };
 
-describe("exemplos e schemas dos 23 descriptors canônicos", () => {
+describe("exemplos e schemas dos 36 descriptors canônicos", () => {
   it.each(descriptors)("$identifier: examples validam contra o inputSchema", (descriptor) => {
     const compiled = compileDescriptor(descriptor.identifier);
     expect(descriptor.examples.length).toBeGreaterThan(0);
@@ -139,8 +330,8 @@ describe("exemplos e schemas dos 23 descriptors canônicos", () => {
     expect(checkMetaSchema(descriptor.outputSchema)).toEqual([]);
   });
 
-  it("cobre exatamente 15 commands e 8 queries", () => {
-    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(15);
-    expect(descriptors.filter((descriptor) => descriptor.kind === "query")).toHaveLength(8);
+  it("cobre exatamente 25 commands e 11 queries", () => {
+    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(25);
+    expect(descriptors.filter((descriptor) => descriptor.kind === "query")).toHaveLength(11);
   });
 });

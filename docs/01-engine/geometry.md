@@ -114,10 +114,37 @@ usar. O renderer (`RenderGeometryModel` + `scene-sync`) consome o DTO avaliado e
 não conhece receitas nem a origem da geometria. `object.convertToEditableMesh`
 converte a primitiva no mesmo `geometryIdentifier` com um Undo.
 
-Limite conhecido: a triangulação continua em leque; n-gon côncavo pode gerar
-triângulo invertido. Earcut/projeção planar e patch incremental de malha são
-escopo dos operadores `mesh.*` (MIX-020). Evidência em
-`tests/unit/editable-mesh-document.test.ts` e no bloco v0.4 de
+Limites até MIX-019 resolvidos em MIX-020: a triangulação em leque foi
+substituída por ear-clipping planar em `triangulate-polygon.ts`. Patch
+incremental in-place para grandes volumes continua como evolução futura. Evidência
+base em `tests/unit/editable-mesh-document.test.ts` e no bloco v0.4 de
 `tests/integration/viewport-commands.test.ts`; decisão em
 [ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
+
+## Triangulação planar e operadores topológicos — v0.4 (MIX-020)
+
+| Módulo | Responsabilidade |
+|---|---|
+| `triangulate-polygon.ts` | `triangulatePolygonFace`, `projectLoopTo2d`, `has2dSelfIntersection`, `maxLoopPlanarityDeviation`: projeção ortonormal à normal Newell, ear-clipping determinístico (mantendo `[0,1,2, 0,2,3]` em quad convexo) e rejeição explícita de área nula ou contorno autointersectante |
+| `editable-mesh/assemble-editable-mesh.ts` | `extractPreservedSoup` + `assembleEditableMeshWithIdentifiers`: preserva `vertexIds`, `faceIds`, `cornerUv` e `cornerMaterial` existentes, calcula `created*`/`deleted*` e valida invariantes via `validateEditableMesh` |
+| `editable-mesh/extrude-faces.ts` | `extrudeEditableMeshFaces`: extrusão de regiões contíguas com normal média ponderada ou vetor explícito, cap + paredes laterais, bloqueio de seleção bowtie (`NON_MANIFOLD_VERTEX`) e `ElementRemap` |
+| `editable-mesh/inset-faces.ts` | `insetEditableMeshFaces`: modos `individual` e `region` em offset planar, detecção de inversão/colapso (rejeição sem mutação) e `ElementRemap` |
+| `editable-mesh/merge-vertices.ts` | `mergeEditableMeshVertices`: modos `center`, `first`, `last` e `byDistance` com tolerância finita > 0; remoção de faces `< 3` cantos bloqueada sem `removeDegenerateFaces: true` |
+| `editable-mesh/delete-elements.ts` | `deleteEditableMeshElements`: exclusão em domínio `face`, `edge` ou `vertex` com cascata para elementos órfãos/incidentes sem reutilizar IDs deletados |
+| `editable-mesh/diagnose-editable-mesh.ts` | `diagnoseEditableMesh` (Geometry Doctor): invariantes estruturais, faces não planares, contornos autointersectantes, vértices sobrepostos e loops de borda aberta (`info`), com `remediationCommandIdentifier` quando aplicável |
+
+`mesh-evaluation.ts` (`assembleGeometry`), `editable-mesh/evaluate-editable-mesh.ts` e `rendering/scene-sync.ts` compartilham `triangulatePolygonFace`, eliminando inversão de triângulos em n-gons côncavos no kernel e na GPU.
+
+Testes MIX-020: `tests/unit/triangulate-polygon.test.ts` (7 casos), `tests/unit/editable-mesh-operators.test.ts` (10 casos), `tests/unit/render-scene-sync.test.ts` (13 casos incl. n-gon côncavo L), `tests/integration/mesh-operators.test.ts` (2 cenários full dispatcher/controller/v2/undo) e `tests/integration/mesh-parity.test.ts` (paridade 3 drivers).
+
+## Bevel, Loop Cut, Bridge e Snap espacial — v0.4 (MIX-021)
+
+| Módulo | Responsabilidade |
+|---|---|
+| `editable-mesh/bevel-edges.ts` | `bevelEditableMeshEdges`: chanfro em arestas manifold com `width > 0` finito e `segments` em `1..4`, rejeitando largura excessiva sem clamping silencioso, mantendo faces estritamente planares e atualizando cantos de valência ≥ 3 + `ElementRemap` |
+| `editable-mesh/loop-cut.ts` | `loopCutEditableMesh`: corte em anel de quads contínuos a partir de `edgeIdentifier` e `ratio ∈ (0, 1)`, com parada explícita e `stopReason` (`closedLoop`, `boundary`, `nonQuadOrPole`) sem gerar T-junctions |
+| `editable-mesh/bridge-loops.ts` | `bridgeEditableMeshLoops`: conecta dois laços fechados de borda aberta disjuntos de mesmo comprimento com alinhamento por menor distância + `twist` inteiro e winding consistente para zerar `boundaryLoopCount` |
+| `spatial-snap.ts` | `findSnapCandidate`, `presetWorkplaneFrame`, `createCustomWorkplaneFrame`: resolução determinística de snap (`vertex`, `midpoint`, `edge`, `faceCenter`, `grid`) e frames ortonormais right-handed de plano de trabalho (`worldXZ`, `worldXY`, `worldYZ`, `custom`) |
+
+Testes MIX-021: `tests/unit/editable-mesh-advanced-operators.test.ts` (8 casos), `tests/unit/spatial-snap.test.ts` (2 casos), `tests/unit/editor-controller.test.ts` (+4 casos), `tests/integration/mesh-operators.test.ts` (gate v0.4 completo incl. arco Bridge e `.mixer3d` v2) e `tests/integration/mesh-parity.test.ts` (paridade 3 drivers para todos os comandos/queries MIX-021).
 

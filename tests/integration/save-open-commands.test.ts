@@ -714,10 +714,10 @@ describe("save/open com Node adapter real (same-filesystem replace atômico)", (
 });
 
 describe("registry MIX-007 e entrada assíncrona", () => {
-  it("discovery anuncia save/open: 23 handlers disponíveis, requiresAsyncDispatch, undoPolicy none", () => {
+  it("discovery anuncia save/open: 36 handlers disponíveis, requiresAsyncDispatch, undoPolicy none", () => {
     const registry = createFoundationStorageRegistry(createMemoryProjectStorage(), hash);
     const available = registry.listAvailable();
-    expect(available).toHaveLength(23);
+    expect(available).toHaveLength(36);
     const identifiers = available.map((entry) => entry.descriptor.identifier);
     expect(identifiers).toContain("project.save");
     expect(identifiers).toContain("project.open");
@@ -730,9 +730,9 @@ describe("registry MIX-007 e entrada assíncrona", () => {
     }
   });
 
-  it("composição MIX-006 preservada: save/open planned, 21 disponíveis", () => {
+  it("composição MIX-006 preservada: save/open planned, 34 disponíveis", () => {
     const registry = createFoundationSelectionPreviewRegistry();
-    expect(registry.listAvailable()).toHaveLength(21);
+    expect(registry.listAvailable()).toHaveLength(34);
     for (const identifier of ["project.save", "project.open"]) {
       expect(registry.resolve(identifier)?.binding.availability).toBe("planned");
       expect(registry.resolve(identifier)?.binding.handler).toBeNull();

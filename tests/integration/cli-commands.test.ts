@@ -54,7 +54,7 @@ function parseStdout(stdout: string): unknown {
 }
 
 describe("CLI commands list/describe (descoberta ordenada available-only)", () => {
-  it("list anuncia os 23 handlers disponíveis, ordenados por identifier, sem planned", async () => {
+  it("list anuncia os 36 handlers disponíveis, ordenados por identifier, sem planned", async () => {
     const result = await runCli(["commands", "list"], null, createTestPorts());
     expect(result.exitCode).toBe(CLI_EXIT_SUCCESS);
     expect(result.stderr).toBe("");
@@ -62,12 +62,12 @@ describe("CLI commands list/describe (descoberta ordenada available-only)", () =
       commands: { identifier: string; kind: string }[];
     };
     const identifiers = parsed.commands.map((command) => command.identifier);
-    expect(identifiers).toHaveLength(23);
+    expect(identifiers).toHaveLength(36);
     expect(identifiers).toEqual([...identifiers].sort());
     expect(identifiers).toContain("project.save");
     expect(identifiers).toContain("project.open");
-    expect(parsed.commands.filter((command) => command.kind === "query")).toHaveLength(8);
-    expect(parsed.commands.filter((command) => command.kind === "command")).toHaveLength(15);
+    expect(parsed.commands.filter((command) => command.kind === "query")).toHaveLength(11);
+    expect(parsed.commands.filter((command) => command.kind === "command")).toHaveLength(25);
   });
 
   it("describe devolve descriptor completo: schemas, capabilities, availability, examples", async () => {

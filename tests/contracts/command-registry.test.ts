@@ -33,9 +33,9 @@ function customDescriptor(identifier: string): CommandDescriptor {
 }
 
 describe("registry da fundação (composição explícita)", () => {
-  it("registra os 23 descriptors canônicos e resolve cada um", () => {
+  it("registra os 36 descriptors canônicos e resolve cada um", () => {
     const registry = createFoundationCommandRegistry();
-    expect(descriptors).toHaveLength(23);
+    expect(descriptors).toHaveLength(36);
     for (const descriptor of descriptors) {
       const entry = registry.resolve(descriptor.identifier);
       expect(entry?.descriptor.identifier).toBe(descriptor.identifier);
@@ -65,7 +65,7 @@ describe("registry da fundação (composição explícita)", () => {
     const planned = descriptors.filter(
       (descriptor) => registry.resolve(descriptor.identifier)?.binding.availability === "planned",
     );
-    expect(planned).toHaveLength(18);
+    expect(planned).toHaveLength(31);
     for (const descriptor of planned) {
       const entry = registry.resolve(descriptor.identifier);
       expect(entry?.binding.handler).toBeNull();
@@ -85,6 +85,14 @@ describe("registry da fundação (composição explícita)", () => {
       .map((descriptor) => descriptor.identifier)
       .sort();
     expect(authoring).toEqual([
+      "mesh.bevelEdges",
+      "mesh.bridge",
+      "mesh.deleteElements",
+      "mesh.extrudeFaces",
+      "mesh.insetFaces",
+      "mesh.loopCut",
+      "mesh.mergeVertices",
+      "mesh.splitFace",
       "object.convertToEditableMesh",
       "object.createPrimitive",
       "object.transform",

@@ -7,7 +7,9 @@ import { compareByIdentifier } from "../queries/object-projection.ts";
 import type { QueryHandler } from "../queries/query-handler.ts";
 import { validateGeometry } from "../queries/validate-geometry.ts";
 import { getView } from "../queries/get-view.ts";
+import { getMeshTopology } from "../queries/get-mesh-topology.ts";
 import { measureObject } from "../queries/measure-object.ts";
+import { findSnapCandidateQuery, getSnapState } from "../queries/snap-query.ts";
 import { frameView, setView } from "./handlers/view.ts";
 import { readCatalogDescriptors, type CommandDescriptor } from "./command-descriptor.ts";
 import {
@@ -19,6 +21,17 @@ import type { AsyncMutationHandler, MutationHandler } from "./handlers/mutation-
 import { createProject } from "./handlers/create-project.ts";
 import { createPrimitive } from "./handlers/create-primitive.ts";
 import { convertToEditableMesh } from "./handlers/convert-to-editable-mesh.ts";
+import {
+  bevelEdges,
+  bridge,
+  deleteElements,
+  extrudeFaces,
+  insetFaces,
+  loopCut,
+  mergeVertices,
+  splitFace,
+} from "./handlers/mesh-operators.ts";
+import { configureSnap, setWorkplane } from "./handlers/snap-workplane.ts";
 import { transformObject } from "./handlers/transform-object.ts";
 import { undoHistory, redoHistory } from "./handlers/history-undo-redo.ts";
 import { setSelection } from "./handlers/set-selection.ts";
@@ -189,6 +202,19 @@ const FOUNDATION_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
   "view.set": plannedBinding("none"),
   "view.frame": plannedBinding("none"),
   "object.measure": plannedBinding("none"),
+  "mesh.getTopology": plannedBinding("none"),
+  "mesh.extrudeFaces": plannedBinding("authoring"),
+  "mesh.insetFaces": plannedBinding("authoring"),
+  "mesh.mergeVertices": plannedBinding("authoring"),
+  "mesh.deleteElements": plannedBinding("authoring"),
+  "mesh.splitFace": plannedBinding("authoring"),
+  "mesh.bevelEdges": plannedBinding("authoring"),
+  "mesh.loopCut": plannedBinding("authoring"),
+  "mesh.bridge": plannedBinding("authoring"),
+  "snap.get": plannedBinding("none"),
+  "snap.configure": plannedBinding("none"),
+  "snap.findCandidate": plannedBinding("none"),
+  "workplane.set": plannedBinding("none"),
 };
 
 /**
@@ -261,6 +287,57 @@ const SELECTION_PREVIEW_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
     undoPolicy: "authoring",
     handler: convertToEditableMesh,
   },
+  // v0.4 (MIX-020): inspeção topológica e operadores half-edge (1 Undo por operação).
+  "mesh.getTopology": { availability: "available", undoPolicy: "none", handler: getMeshTopology },
+  "mesh.extrudeFaces": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: extrudeFaces,
+  },
+  "mesh.insetFaces": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: insetFaces,
+  },
+  "mesh.mergeVertices": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: mergeVertices,
+  },
+  "mesh.deleteElements": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: deleteElements,
+  },
+  "mesh.splitFace": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: splitFace,
+  },
+  // v0.4 (MIX-021): bevel, loopCut, bridge e snap/workplane espaciais.
+  "mesh.bevelEdges": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: bevelEdges,
+  },
+  "mesh.loopCut": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: loopCut,
+  },
+  "mesh.bridge": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: bridge,
+  },
+  "snap.get": { availability: "available", undoPolicy: "none", handler: getSnapState },
+  "snap.configure": { availability: "available", undoPolicy: "none", handler: configureSnap },
+  "snap.findCandidate": {
+    availability: "available",
+    undoPolicy: "none",
+    handler: findSnapCandidateQuery,
+  },
+  "workplane.set": { availability: "available", undoPolicy: "none", handler: setWorkplane },
 };
 
 /**

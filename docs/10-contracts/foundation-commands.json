@@ -2371,6 +2371,2042 @@
           "objectIdentifier": "fixture-object"
         }
       ]
+    },
+    {
+      "identifier": "mesh.getTopology",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect mesh topology",
+      "description": "Inspect vertices, faces, identifiers (null for primitives), normals, boundary loop count and counts without mutation.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "objectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourceKind": {
+            "enum": [
+              "primitive",
+              "editableMesh"
+            ]
+          },
+          "topology": {
+            "type": "object",
+            "properties": {
+              "vertexCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "edgeCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "faceCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "triangleCount": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "vertexCount",
+              "edgeCount",
+              "faceCount",
+              "triangleCount"
+            ],
+            "additionalProperties": false
+          },
+          "boundaryLoopCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "vertices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "identifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "position": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "identifier",
+                "index",
+                "position"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "identifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vertexIndices": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "vertexIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "isBoundary": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "identifier",
+                "index",
+                "vertexIndices",
+                "vertexIdentifiers",
+                "isBoundary"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "identifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vertexIndices": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "vertexIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "normal": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "isBoundaryAdjacent": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "identifier",
+                "index",
+                "vertexIndices",
+                "vertexIdentifiers",
+                "normal",
+                "isBoundaryAdjacent"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "sourceKind",
+          "topology",
+          "boundaryLoopCount",
+          "vertices",
+          "edges",
+          "faces"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object"
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.extrudeFaces",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Extrude mesh faces",
+      "description": "Extrude selected editable mesh faces along average Newell normal or custom direction; one undo (replaceGeometry). Non-zero distance required; non-editable mesh rejected with UNSUPPORTED_TOPOLOGY.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "distance": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "direction": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "faceIdentifiers",
+          "distance"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "faceIdentifiers": [
+            "face-001"
+          ],
+          "distance": 0.5
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.insetFaces",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Inset mesh faces",
+      "description": "Inset selected editable mesh faces by positive offset (region or individual); rejects collapse, inversion or self-intersection without mutation; one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "offset": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          },
+          "mode": {
+            "enum": [
+              "region",
+              "individual"
+            ]
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "faceIdentifiers",
+          "offset"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "faceIdentifiers": [
+            "face-001"
+          ],
+          "offset": 0.1,
+          "mode": "individual"
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.mergeVertices",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Merge mesh vertices",
+      "description": "Merge editable mesh vertices (center/first/last/byDistance). Degenerate face removal requires explicit removeDegenerateFaces=true; no clusters returns noChange.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 0,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "mode": {
+            "enum": [
+              "center",
+              "first",
+              "last",
+              "byDistance"
+            ]
+          },
+          "tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          },
+          "removeDegenerateFaces": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "vertexIdentifiers",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "vertexIdentifiers": [
+            "vertex-001",
+            "vertex-002"
+          ],
+          "mode": "center",
+          "removeDegenerateFaces": true
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.deleteElements",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Delete mesh elements",
+      "description": "Delete faces or vertices from editable mesh with explicit cascade of orphaned vertices/incident faces; rejects removing all faces or creating non-manifold border bowties.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "domain": {
+            "enum": [
+              "face",
+              "vertex"
+            ]
+          },
+          "elementIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "domain",
+          "elementIdentifiers"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "domain": "face",
+          "elementIdentifiers": [
+            "face-001"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.splitFace",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Split mesh face",
+      "description": "Split a polygon face between two non-adjacent corner indices; preserves original face identifier on piece A and creates piece B with remap; one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cornerIndexA": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cornerIndexB": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "faceIdentifier",
+          "cornerIndexA",
+          "cornerIndexB"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "faceIdentifier": "face-001",
+          "cornerIndexA": 0,
+          "cornerIndexB": 2
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.bevelEdges",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Bevel mesh edges",
+      "description": "Chamfer selected manifold edges into 1..4 quad strips with corner polygons; rejects boundary edges or excessive width without silent clamping; one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "edgeIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          },
+          "segments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "edgeIdentifiers",
+          "width"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "edgeIdentifiers": [
+            "edge-001"
+          ],
+          "width": 0.2,
+          "segments": 1
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.loopCut",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Loop cut across quad ring",
+      "description": "Cut an edge ring across adjacent quad faces at a strict interior ratio (0..1); stops cleanly at open boundaries or non-quad faces without T-junctions; one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "edgeIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "edgeIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "cutQuadCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stopReason": {
+            "enum": [
+              "closedLoop",
+              "boundary",
+              "nonQuadOrPole"
+            ]
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap",
+          "cutQuadCount",
+          "stopReason"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "edgeIdentifier": "edge-001",
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "identifier": "mesh.bridge",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Bridge open boundary loops",
+      "description": "Connect two disjoint closed boundary loops of matching edge count with a manifold quad strip (optional integer twist); one undo.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "firstEdgeIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 3,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "secondEdgeIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 3,
+            "maxItems": 10000,
+            "uniqueItems": true
+          },
+          "twist": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "firstEdgeIdentifiers",
+          "secondEdgeIdentifiers"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edgeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdVertexIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "createdFaceIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "deletedIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "remap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldIdentifier": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "newIdentifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "required": [
+                "oldIdentifier",
+                "newIdentifiers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier",
+          "vertexCount",
+          "edgeCount",
+          "faceCount",
+          "createdVertexIdentifiers",
+          "createdFaceIdentifiers",
+          "deletedIdentifiers",
+          "remap"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object",
+          "firstEdgeIdentifiers": [
+            "edge-001",
+            "edge-002",
+            "edge-003",
+            "edge-004"
+          ],
+          "secondEdgeIdentifiers": [
+            "edge-005",
+            "edge-006",
+            "edge-007",
+            "edge-008"
+          ],
+          "twist": 0
+        }
+      ]
+    },
+    {
+      "identifier": "snap.get",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Inspect snap and workplane",
+      "description": "Read active snap configuration and active workplane frame in session; never changes authoring.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "snap": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "vertex",
+                    "midpoint",
+                    "edge",
+                    "faceCenter",
+                    "grid"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "gridStep": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "angleStepDegrees": {
+                "enum": [
+                  5,
+                  15,
+                  30,
+                  45,
+                  90
+                ]
+              },
+              "distanceTolerance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "enabled",
+              "modes",
+              "gridStep",
+              "angleStepDegrees",
+              "distanceTolerance"
+            ],
+            "additionalProperties": false
+          },
+          "workplane": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "enum": [
+                  "worldXZ",
+                  "worldXY",
+                  "worldYZ",
+                  "custom"
+                ]
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "right": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "up": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "preset",
+              "origin",
+              "right",
+              "up",
+              "normal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "snap",
+          "workplane"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "identifier": "snap.configure",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Configure spatial snap",
+      "description": "Partially update snap modes, grid step, angle step preset or distance tolerance in session without authoring revision or undo.",
+      "requiredCapabilities": [
+        "session.control"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "vertex",
+                "midpoint",
+                "edge",
+                "faceCenter",
+                "grid"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "gridStep": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          },
+          "angleStepDegrees": {
+            "enum": [
+              5,
+              15,
+              30,
+              45,
+              90
+            ]
+          },
+          "distanceTolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "snap": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "vertex",
+                    "midpoint",
+                    "edge",
+                    "faceCenter",
+                    "grid"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "gridStep": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "angleStepDegrees": {
+                "enum": [
+                  5,
+                  15,
+                  30,
+                  45,
+                  90
+                ]
+              },
+              "distanceTolerance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "enabled",
+              "modes",
+              "gridStep",
+              "angleStepDegrees",
+              "distanceTolerance"
+            ],
+            "additionalProperties": false
+          },
+          "workplane": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "enum": [
+                  "worldXZ",
+                  "worldXY",
+                  "worldYZ",
+                  "custom"
+                ]
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "right": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "up": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "preset",
+              "origin",
+              "right",
+              "up",
+              "normal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "snap",
+          "workplane"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "enabled": true,
+          "gridStep": 0.5,
+          "angleStepDegrees": 30
+        }
+      ]
+    },
+    {
+      "identifier": "snap.findCandidate",
+      "schemaVersion": 1,
+      "kind": "query",
+      "scope": "none",
+      "title": "Resolve spatial snap candidate",
+      "description": "Resolve highest-priority snap candidate in world space around queryPoint (vertex > midpoint > edge > faceCenter > grid) without mutation.",
+      "requiredCapabilities": [
+        "document.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "queryPoint": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "objectIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "uniqueItems": true,
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "queryPoint"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "snapped": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "vertex",
+              "midpoint",
+              "edge",
+              "faceCenter",
+              "grid",
+              "none"
+            ]
+          },
+          "sourceObjectIdentifier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceElementIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "distance": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "snapped",
+          "kind",
+          "sourceObjectIdentifier",
+          "sourceElementIndex",
+          "position",
+          "distance"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "queryPoint": [
+            0.05,
+            0.02,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "workplane.set",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "session",
+      "title": "Set active workplane",
+      "description": "Switch session workplane to preset (worldXZ/worldXY/worldYZ) or orthonormal custom frame without authoring revision or undo.",
+      "requiredCapabilities": [
+        "session.control"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "enum": [
+              "worldXZ",
+              "worldXY",
+              "worldYZ",
+              "custom"
+            ]
+          },
+          "origin": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "normal": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "preset"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "snap": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "vertex",
+                    "midpoint",
+                    "edge",
+                    "faceCenter",
+                    "grid"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "gridStep": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "angleStepDegrees": {
+                "enum": [
+                  5,
+                  15,
+                  30,
+                  45,
+                  90
+                ]
+              },
+              "distanceTolerance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "enabled",
+              "modes",
+              "gridStep",
+              "angleStepDegrees",
+              "distanceTolerance"
+            ],
+            "additionalProperties": false
+          },
+          "workplane": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "enum": [
+                  "worldXZ",
+                  "worldXY",
+                  "worldYZ",
+                  "custom"
+                ]
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "right": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "up": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "preset",
+              "origin",
+              "right",
+              "up",
+              "normal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "snap",
+          "workplane"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "preset": "worldXY"
+        },
+        {
+          "preset": "custom",
+          "origin": [
+            0,
+            1,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ]
     }
   ]
 }

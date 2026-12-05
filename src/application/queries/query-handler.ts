@@ -5,6 +5,7 @@ import { isSchemaText } from "../../engine/validation/document-structure.ts";
 // Type-only (verbatimModuleSyntax): sem dependência runtime nem ciclo; D-M4-2 autoriza
 // projetar EditorSessionData do MIX-003 sem duplicar o shape da sessão.
 import type { EditorSessionData } from "../../editor/sessions/editor-session.ts";
+import type { SpatialSessionState } from "../../editor/sessions/spatial-session.ts";
 import type { JsonObject } from "../commands/command-descriptor.ts";
 import type { CommandDiagnostic } from "../commands/command-validation.ts";
 import type { DocumentHistory } from "../history/document-history.ts";
@@ -24,6 +25,7 @@ export interface QueryContext {
    * o histórico real do writer.
    */
   readonly history?: DocumentHistory;
+  readonly spatial?: SpatialSessionState;
 }
 
 export type QueryFailureCode = "INVALID_INPUT" | "NOT_FOUND" | "NOT_AVAILABLE" | "INVALID_DOCUMENT";

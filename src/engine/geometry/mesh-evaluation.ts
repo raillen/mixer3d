@@ -1,11 +1,12 @@
 import type { Bounds3 } from "../mathematics/bounds.ts";
 import { invalid, success, type MathematicsResult } from "../mathematics/result.ts";
 import type { Vector3 } from "../mathematics/vector3.ts";
+import { triangulatePolygonFace } from "./triangulate-polygon.ts";
 
 /**
  * Avaliação comum de malhas (v0.2/v0.4): normais Newell, arestas únicas,
- * triângulos em leque e bounds. Receitas primitivas e malhas editáveis
- * compartilham a mesma saída para o renderer e as queries.
+ * triangulação planar por ear-clipping e bounds. Receitas primitivas e malhas
+ * editáveis compartilham a mesma saída para o renderer e as queries.
  */
 
 export interface EvaluatedFace {
@@ -27,7 +28,7 @@ export interface EvaluatedGeometry {
   readonly localBounds: Bounds3;
 }
 
-/** Deriva normais (Newell), arestas únicas, triângulos em leque e bounds. */
+/** Deriva normais (Newell), arestas únicas, triângulos por ear-clipping e bounds. */
 export function assembleGeometry(
   vertices: readonly Vector3[],
   loops: readonly (readonly number[])[],
@@ -40,16 +41,17 @@ export function assembleGeometry(
     if (normal === null) {
       return invalid("geometry", "geometria produz face degenerada (precisão insuficiente).");
     }
+    const triangulated = triangulatePolygonFace(vertices, loop, normal);
+    if (!triangulated.success) {
+      return triangulated;
+    }
     faces.push({ vertexIndices: loop, normal });
     loop.forEach((from, position) => {
       const to = loop[(position + 1) % loop.length] ?? from;
       const edge: readonly [number, number] = from < to ? [from, to] : [to, from];
       edges.set(`${edge[0]}:${edge[1]}`, edge);
     });
-    const [first = 0] = loop;
-    for (let corner = 2; corner < loop.length; corner += 1) {
-      triangleIndices.push(first, loop[corner - 1] ?? first, loop[corner] ?? first);
-    }
+    triangleIndices.push(...triangulated.value);
   }
   return success({
     vertices,

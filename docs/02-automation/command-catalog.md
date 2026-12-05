@@ -1,6 +1,6 @@
 # Catálogo inicial de comandos e consultas
 
-Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados (MIX-017) e 1 descriptor v0.4 (MIX-019), todos `implemented` com revisão independente NOT RUN. O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
+Estado: 18 descriptors v0.1 aceitos (MIX-004–009); 4 descriptors v0.2 implementados (MIX-017); 1 descriptor v0.4 de conversão (MIX-019); 6 descriptors `mesh.*` v0.4 implementados (MIX-020); e 7 descriptors de modelagem/snap/workplane v0.4 implementados (MIX-021) — **36 descriptors no catálogo (`foundation-commands.json`, 25 commands e 11 queries)**, v0.2/v0.4 em status `implemented` com revisão independente NOT RUN. O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
 
 | Domínio | Comandos | Consultas |
 |---|---|---|
@@ -9,7 +9,7 @@ Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descripto
 | Selection | selection.set, add, remove, clear, cycle, selectConnected, selectSimilar, selectBoundary, setFilter | selection.get, getCandidates |
 | Session | tool.activate, tool.begin, tool.update, tool.commit, tool.cancel, workspace.switch | tool.getState, getAvailability |
 | Camera | camera.setView, orbit, pan, zoom, frameSelection, setProjection, companion.open, companion.close | camera.getState |
-| Geometry | mesh.extrudeFaces, insetFaces, bevelEdges, mergeVertices, dissolve, deleteElements, fill, bridge, loopCut, knife, recalculateNormals, triangulate | mesh.inspect, getTopology, getElement |
+| Geometry | mesh.extrudeFaces, insetFaces, bevelEdges, mergeVertices, splitFace, dissolve, deleteElements, fill, bridge, loopCut, knife, recalculateNormals, triangulate | mesh.inspect, getTopology, getElement |
 | Profiles | profile.create, editPoint, close, simplify, mirror, combine, extrude, revolve, sweep, loft | profile.inspect |
 | Modifiers | modifier.add, edit, reorder, remove, apply, setEnabled; boolean.execute | modifier.list, inspect |
 | Cleanup | geometry.weld, removeDegenerates, limitedDissolve, simplify, generateLod | geometry.validate, measure, checkIntersection, section, checkClearance |
@@ -43,7 +43,7 @@ Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descripto
 
 Os nomes `view.*` substituem a linha `camera.*` da tabela acima para o que já existe ([ADR-008](../11-orchestration/decisions/adr-008-viewport-primitives.md)).
 
-## Implementado na v0.4 (23 descriptors no total)
+## Implementado na v0.4 — Document v2 (MIX-019: 23 descriptors no total)
 
 | Identificador | Tipo | Entrada | Efeito |
 |---|---|---|---|
@@ -57,6 +57,32 @@ Os nomes `view.*` substituem a linha `camera.*` da tabela acima para o que já e
 Output mínimo: `{objectIdentifier, geometryIdentifier}`; na conversão acrescenta
 `vertexCount`/`faceCount`. Decisão e limites em
 [ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
+
+## Implementado na v0.4 — operadores de malha e Geometry Doctor (MIX-020: 29 descriptors no total)
+
+| Identificador | Tipo | Entrada | Efeito |
+|---|---|---|---|
+| mesh.getTopology | consulta | `objectIdentifier` | retorna `sourceKind`, contagens, vértices/arestas/faces com `identifier`, normal, área e `boundaryLoopCount` |
+| mesh.extrudeFaces | comando autoral | `objectIdentifier`, `faceIdentifiers`, `distance`, `direction?` | extruda faces/região via `replaceGeometry` (1 Undo) e retorna `remap` + IDs criados |
+| mesh.insetFaces | comando autoral | `objectIdentifier`, `faceIdentifiers`, `offset`, `mode?` (`individual`/`region`) | cria face interna + anel de quads; bloqueia inversão/colapso; retorna `remap` |
+| mesh.mergeVertices | comando autoral | `objectIdentifier`, `mode`, `vertexIdentifiers`, `tolerance?`, `removeDegenerateFaces?` | colapsa vértices (`center`/`first`/`last`/`byDistance`); remoção de faces `< 3` cantos exige flag explícita |
+| mesh.deleteElements | comando autoral | `objectIdentifier`, `domain` (`face`/`edge`/`vertex`), `elementIdentifiers` | remove elementos selecionados e dependentes órfãos; nunca reutiliza ID deletado |
+| mesh.splitFace | comando autoral | `objectIdentifier`, `faceIdentifier`, `firstVertexIdentifier`, `secondVertexIdentifier` | divide face entre dois vértices não adjacentes; retorna `remap` old→many |
+| geometry.validate | consulta (atualizada) | `objectIdentifier?` | avalia primitivas e executa Geometry Doctor em malhas editáveis (`findings` com severidade, IDs afetados e `remediationCommandIdentifier`) |
+
+## Implementado na v0.4 — modelagem avançada, snap e workplane (MIX-021: 36 descriptors no total)
+
+| Identificador | Tipo | Entrada | Efeito |
+|---|---|---|---|
+| mesh.getTopology | consulta (atualizada) | `objectIdentifier` | inclui array `edges` com `identifier`, `index`, `vertexIndices`, `vertexIdentifiers` e `isBoundary` |
+| mesh.bevelEdges | comando autoral | `objectIdentifier`, `edgeIdentifiers`, `width`, `segments?` (`1..4`) | chanfro manifold via `replaceGeometry` (1 Undo) sem clamping silencioso |
+| mesh.loopCut | comando autoral | `objectIdentifier`, `edgeIdentifier`, `ratio?` (`(0,1)`) | corta anel contínuo de quads; retorna `cutQuadCount` e `stopReason` (`closedLoop`/`boundary`/`nonQuadOrPole`) |
+| mesh.bridge | comando autoral | `objectIdentifier`, `firstEdgeIdentifiers`, `secondEdgeIdentifiers`, `twist?` | conecta dois laços de borda aberta disjuntos em faixa de quads (1 Undo) |
+| snap.get | consulta | — | retorna configuração de snap e plano de trabalho ativos na sessão |
+| snap.configure | comando de sessão | `enabled?`, `modes?`, `gridStep?`, `angleStepDegrees?`, `distanceTolerance?` | configura snap espacial da sessão sem gerar revision nem Undo |
+| snap.findCandidate | consulta | `queryPoint`, `objectIdentifiers?` | resolve candidato de snap (`vertex`/`midpoint`/`edge`/`faceCenter`/`grid`) em world space |
+| workplane.set | comando de sessão | `preset` (`worldXZ`/`worldXY`/`worldYZ`/`custom`), `origin?`, `normal?` | orienta o plano de trabalho ortonormal da sessão sem gerar revision nem Undo |
+
 
 ## Example fixture (illustrative)
 ```json

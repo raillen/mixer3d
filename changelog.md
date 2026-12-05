@@ -332,4 +332,38 @@
 - App Vite conferida em `http://localhost:5173/`: criar cubo e renderizar sem erro de console.
 - NOT RUN: revisão independente (mesmo desvio de modelo da v0.2/v0.4; v0.4 permanece `implemented`, não `verified`); GPU real, leitor de tela, Firefox/WebKit. Earcut/triangulação robusta, operadores `mesh.*` e patch incremental ficam para MIX-020.
 
+## 2026-12-05 — operadores topológicos, triangulação planar e Geometry Doctor (MIX-020) — implemented
+### Added
+- `src/engine/geometry/triangulate-polygon.ts`: triangulação planar determinística por ear-clipping (`triangulatePolygonFace`, `projectLoopTo2d`, `has2dSelfIntersection`, `maxLoopPlanarityDeviation`), mantendo `[0,1,2, 0,2,3]` em quads convexos e rejeitando faces de área nula ou contorno autointersectante.
+- `src/engine/geometry/editable-mesh/`: `assemble-editable-mesh.ts`, `extrude-faces.ts`, `inset-faces.ts`, `merge-vertices.ts`, `delete-elements.ts` e `diagnose-editable-mesh.ts` (Geometry Doctor com severidades `error`/`warning`/`info` e `remediationCommandIdentifier`), todos validando invariantes via `validateEditableMesh` e retornando `ElementRemap`.
+- `src/application/`: query `mesh.getTopology`, comandos `mesh.extrudeFaces`, `mesh.insetFaces`, `mesh.mergeVertices`, `mesh.deleteElements` e `mesh.splitFace` (total de **29 descriptors** em `docs/10-contracts/foundation-commands.json`: 20 commands, 9 queries) e integração com `CommandDispatcher` (`geometryChanged`, 1 Undo por operação).
+- `src/interface/mesh-panel.svelte`: painel acessível para conversão em malha editável, inspeção de topologia e execução dos operadores `mesh.*` exclusivamente via `EditorController` -> `CommandDispatcher`.
+- Testes MIX-020: `tests/unit/triangulate-polygon.test.ts` (7), `tests/unit/editable-mesh-operators.test.ts` (10), `tests/unit/render-scene-sync.test.ts` (13), `tests/integration/mesh-operators.test.ts` (2 cenários completos incl. roundtrip `.mixer3d` v2) e `tests/integration/mesh-parity.test.ts` (paridade dispatcher ≡ MCP SDK ≡ CLI).
+### Changed
+- `mesh-evaluation.ts`, `editable-mesh/evaluate-editable-mesh.ts` e `rendering/scene-sync.ts` passam a usar `triangulatePolygonFace` em vez de triangulação em leque, eliminando inversão de triângulos em n-gons côncavos no kernel e na GPU.
+- `geometry.validate` passa a reportar achados localizáveis do Geometry Doctor em malhas editáveis; `diagnostics-panel.svelte` exibe os diagnósticos estruturais na interface.
+- Contagens canônicas de catálogo/discovery atualizadas nos testes de contrato, CLI e MCP para 29 descriptors.
+### Docs
+- Pacote [MIX-020](docs/11-orchestration/tasks/MIX-020.md), [geometry.md](docs/01-engine/geometry.md), [command-catalog.md](docs/02-automation/command-catalog.md), [geometry-viewport.md](docs/10-contracts/geometry-viewport.md), [tasks/README.md](docs/11-orchestration/tasks/README.md), [execution-state.md](docs/11-orchestration/execution-state.md) e [roadmap.md](roadmap.md).
+### Verification
+- `npm run typecheck` (`tsconfig.engine.json`, `svelte-check` 0/0, `tsconfig.node.json`), `npm run lint` (`--max-warnings=0`), `npm run format:check` e `npm run build` (226 módulos Vite): exit 0.
+- `npx vitest run`: **59 arquivos / 737 testes passed** (todos os 16 arquivos / 315 testes de unidade, contrato, CLI, MCP, render e integração/paridade MIX-020 verdes). 4 arquivos falharam exclusivamente por restrições do ambiente container (`bridge-browser.test.ts` sem binário Chromium; `bridge-security.test.ts` timeout `169.254.9.1`; `storage-ports.test.ts:126` e `save-open-commands.test.ts:703` onde `chmod 0o500` não impede escrita por `uid 0` root).
+- BLOCKED / NOT RUN: `npm run test:e2e` Playwright (binário Chromium headless ausente em `/ms-playwright`), revisão independente (`qwen-gmail/qwen4-max` indisponível — v0.4 permanece `implemented`), GPU real e leitor de tela.
 
+## 2026-12-05 — modelagem avançada, snap/workplane e sub-seleção (MIX-021) — implemented
+### Added
+- `src/engine/geometry/editable-mesh/`: operadores `bevel-edges.ts`, `loop-cut.ts` e `bridge-loops.ts` validando invariantes half-edge e retornando `ElementRemap`.
+- `src/engine/geometry/spatial-snap.ts` e `src/editor/sessions/spatial-session.ts`: tipos e avaliação de snap (`grid`, `vertex`, `edgeMidpoint`, `edge`, `faceCenter`, prioridades e tolerância) e plano de trabalho (`world`, `face`, `custom`).
+- `src/application/`: comandos/queries `mesh.bevelEdges`, `mesh.loopCut`, `mesh.bridge`, `snap.get`, `snap.configure`, `snap.findCandidate` e `workplane.set`, ampliando `docs/10-contracts/foundation-commands.json` para **36 descriptors** (25 commands, 11 queries).
+- `src/interface/sub-object-projection.ts`: resolução de picking de sub-objeto (`vertex`/`edge`/`face`), construção de overlays e detecção de edge loops abertos (`findOpenBoundaryEdgeLoops`) para pré-preencher o botão de Bridge.
+- Testes MIX-021: `tests/unit/editor-controller.test.ts` (+4 casos -> 25/25), `tests/integration/mesh-operators.test.ts` (fluxo completo v0.4 incluindo `bevelEdges`, `loopCut`, ponte em U `bridge`, `Geometry Doctor` e `.mixer3d` v2 -> 3/3) e `tests/integration/mesh-parity.test.ts` (paridade três drivers para todos os novos comandos/queries v0.4 -> 3/3).
+### Changed
+- `src/rendering/scene-sync.ts`: renderização derivada do overlay de sub-objetos, visualização de plano de trabalho (`workplane`) e descarte seguro com guarda `instanceof BufferGeometry`.
+- `src/interface/`: `editor-read-model.ts`, `editor-controller.ts`, `application-shell.svelte`, `viewport-panel.svelte`, `mesh-panel.svelte` e `diagnostics-panel.svelte` atualizados com modo de sub-seleção, controles de bevel/loop-cut/bridge, configuração de snap/workplane e botões de enquadramento (`view.frame`) e remediação explícita em 1 Undo para achados do Geometry Doctor.
+- Contagens de catálogo/discovery nos testes de contrato, CLI e MCP atualizadas para 36 descriptors.
+### Docs
+- Pacote [MIX-021](docs/11-orchestration/tasks/MIX-021.md), [geometry.md](docs/01-engine/geometry.md), [command-catalog.md](docs/02-automation/command-catalog.md), [feedback-spatial.md](docs/03-experience/feedback-spatial.md), [geometry-viewport.md](docs/10-contracts/geometry-viewport.md), [tasks/README.md](docs/11-orchestration/tasks/README.md), [execution-state.md](docs/11-orchestration/execution-state.md) e [roadmap.md](roadmap.md).
+### Verification
+- `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm run format:check` e `npm run build`: exit 0.
+- `npx vitest run`: **61 arquivos / 775 testes passed** (`2 skipped`). 4 falhas pré-existentes estritamente de ambiente container (`bridge-browser.test.ts` sem binário Chromium; `bridge-security.test.ts` timeout `169.254.x`; `storage-ports.test.ts:126` e `save-open-commands.test.ts:703` com `uid 0` ignorando `chmod 0o500`).
+- BLOCKED / NOT RUN: `npm run test:e2e` Playwright (binário Chromium headless ausente no container), revisão independente (`qwen-gmail/qwen4-max` indisponível — v0.4 permanece `implemented`), GPU real e leitor de tela.

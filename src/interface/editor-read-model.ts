@@ -23,6 +23,65 @@ export interface TopologyView {
   readonly triangleCount: number;
 }
 
+export interface MeshTopologyVertexView {
+  readonly identifier: string | null;
+  readonly index: number;
+  readonly position: readonly [number, number, number];
+}
+
+export interface MeshTopologyEdgeView {
+  readonly identifier: string | null;
+  readonly index: number;
+  readonly vertexIndices: readonly [number, number];
+  readonly vertexIdentifiers: readonly [string | null, string | null];
+  readonly isBoundary: boolean;
+}
+
+export interface MeshTopologyFaceView {
+  readonly identifier: string | null;
+  readonly index: number;
+  readonly vertexIndices: readonly number[];
+  readonly vertexIdentifiers: readonly (string | null)[];
+  readonly normal: readonly [number, number, number];
+  readonly isBoundaryAdjacent: boolean;
+}
+
+export interface MeshTopologyView {
+  readonly objectIdentifier: string;
+  readonly geometryIdentifier: string;
+  readonly sourceKind: "primitive" | "editableMesh";
+  readonly topology: TopologyView;
+  readonly boundaryLoopCount: number;
+  readonly vertices: readonly MeshTopologyVertexView[];
+  readonly edges: readonly MeshTopologyEdgeView[];
+  readonly faces: readonly MeshTopologyFaceView[];
+}
+
+export type SnapModeView = "vertex" | "midpoint" | "edge" | "faceCenter" | "grid";
+export type AnglePresetDegreesView = 5 | 15 | 30 | 45 | 90;
+export type WorkplanePresetView = "worldXZ" | "worldXY" | "worldYZ" | "custom";
+
+export interface SnapView {
+  readonly enabled: boolean;
+  readonly modes: readonly SnapModeView[];
+  readonly gridStep: number;
+  readonly angleStepDegrees: AnglePresetDegreesView;
+  readonly distanceTolerance: number;
+}
+
+export interface WorkplaneView {
+  readonly preset: WorkplanePresetView;
+  readonly origin: readonly [number, number, number];
+  readonly right: readonly [number, number, number];
+  readonly up: readonly [number, number, number];
+  readonly normal: readonly [number, number, number];
+}
+
+export interface SpatialView {
+  readonly snap: SnapView;
+  readonly workplane: WorkplaneView;
+}
+
 export interface InspectedObject extends RenderObjectModel {
   readonly geometryIdentifier: string;
   readonly locked: boolean;
@@ -203,6 +262,213 @@ export function parseMeasurement(output: JsonObject): MeasurementView | null {
   return distance === null || delta === null
     ? null
     : { units, localSize, worldSize, separation: { distance, delta } };
+}
+
+export function parseMeshTopology(output: JsonObject): MeshTopologyView | null {
+  const objectIdentifier = readText(output.objectIdentifier);
+  const geometryIdentifier = readText(output.geometryIdentifier);
+  const sourceKind = output.sourceKind;
+  const boundaryLoopCount = readNumber(output.boundaryLoopCount);
+  const rawTopology = output.topology;
+  const rawVertices = output.vertices;
+  const rawEdges = output.edges;
+  const rawFaces = output.faces;
+  if (
+    objectIdentifier === null ||
+    geometryIdentifier === null ||
+    (sourceKind !== "primitive" && sourceKind !== "editableMesh") ||
+    boundaryLoopCount === null ||
+    !isRecordValue(rawTopology) ||
+    !isJsonArray(rawVertices) ||
+    !isJsonArray(rawEdges) ||
+    !isJsonArray(rawFaces)
+  ) {
+    return null;
+  }
+  const vertexCount = readNumber(rawTopology.vertexCount);
+  const edgeCount = readNumber(rawTopology.edgeCount);
+  const faceCount = readNumber(rawTopology.faceCount);
+  const triangleCount = readNumber(rawTopology.triangleCount);
+  if (vertexCount === null || edgeCount === null || faceCount === null || triangleCount === null) {
+    return null;
+  }
+
+  const vertices: MeshTopologyVertexView[] = [];
+  for (const item of rawVertices) {
+    if (!isRecordValue(item)) {
+      return null;
+    }
+    const identifier = item.identifier === null ? null : readText(item.identifier);
+    const index = readNumber(item.index);
+    const position = readVector3(item.position);
+    if ((item.identifier !== null && identifier === null) || index === null || position === null) {
+      return null;
+    }
+    vertices.push({ identifier, index, position });
+  }
+
+  const edges: MeshTopologyEdgeView[] = [];
+  for (const item of rawEdges) {
+    if (!isRecordValue(item)) {
+      return null;
+    }
+    const identifier = item.identifier === null ? null : readText(item.identifier);
+    const index = readNumber(item.index);
+    const isBoundary = readBoolean(item.isBoundary);
+    if (
+      (item.identifier !== null && identifier === null) ||
+      index === null ||
+      isBoundary === null ||
+      !isJsonArray(item.vertexIndices) ||
+      item.vertexIndices.length !== 2 ||
+      !isJsonArray(item.vertexIdentifiers) ||
+      item.vertexIdentifiers.length !== 2
+    ) {
+      return null;
+    }
+    const indexA = readNumber(item.vertexIndices[0]);
+    const indexB = readNumber(item.vertexIndices[1]);
+    if (indexA === null || indexB === null) {
+      return null;
+    }
+    const rawIdA = item.vertexIdentifiers[0];
+    const rawIdB = item.vertexIdentifiers[1];
+    const idA = rawIdA === null ? null : readText(rawIdA);
+    const idB = rawIdB === null ? null : readText(rawIdB);
+    if ((rawIdA !== null && idA === null) || (rawIdB !== null && idB === null)) {
+      return null;
+    }
+    edges.push({
+      identifier,
+      index,
+      vertexIndices: [indexA, indexB],
+      vertexIdentifiers: [idA, idB],
+      isBoundary,
+    });
+  }
+
+  const faces: MeshTopologyFaceView[] = [];
+  for (const item of rawFaces) {
+    if (!isRecordValue(item)) {
+      return null;
+    }
+    const identifier = item.identifier === null ? null : readText(item.identifier);
+    const index = readNumber(item.index);
+    const normal = readVector3(item.normal);
+    const isBoundaryAdjacent = readBoolean(item.isBoundaryAdjacent);
+    if (
+      (item.identifier !== null && identifier === null) ||
+      index === null ||
+      normal === null ||
+      isBoundaryAdjacent === null ||
+      !isJsonArray(item.vertexIndices) ||
+      !isJsonArray(item.vertexIdentifiers)
+    ) {
+      return null;
+    }
+    const vertexIndices: number[] = [];
+    for (const rawIndex of item.vertexIndices) {
+      const parsedIndex = readNumber(rawIndex);
+      if (parsedIndex === null) {
+        return null;
+      }
+      vertexIndices.push(parsedIndex);
+    }
+    const vertexIdentifiers: (string | null)[] = [];
+    for (const rawVertexId of item.vertexIdentifiers) {
+      if (rawVertexId === null) {
+        vertexIdentifiers.push(null);
+      } else {
+        const parsedId = readText(rawVertexId);
+        if (parsedId === null) {
+          return null;
+        }
+        vertexIdentifiers.push(parsedId);
+      }
+    }
+    faces.push({
+      identifier,
+      index,
+      vertexIndices,
+      vertexIdentifiers,
+      normal,
+      isBoundaryAdjacent,
+    });
+  }
+
+  return {
+    objectIdentifier,
+    geometryIdentifier,
+    sourceKind,
+    topology: { vertexCount, edgeCount, faceCount, triangleCount },
+    boundaryLoopCount,
+    vertices,
+    edges,
+    faces,
+  };
+}
+
+export function parseSpatialState(output: JsonObject): SpatialView | null {
+  const rawSnap = output.snap;
+  const rawWorkplane = output.workplane;
+  if (!isRecordValue(rawSnap) || !isRecordValue(rawWorkplane)) {
+    return null;
+  }
+  const enabled = readBoolean(rawSnap.enabled);
+  const gridStep = readNumber(rawSnap.gridStep);
+  const angleStep = rawSnap.angleStepDegrees;
+  const distanceTolerance = readNumber(rawSnap.distanceTolerance);
+  const rawModes = rawSnap.modes;
+  if (
+    enabled === null ||
+    gridStep === null ||
+    (angleStep !== 5 &&
+      angleStep !== 15 &&
+      angleStep !== 30 &&
+      angleStep !== 45 &&
+      angleStep !== 90) ||
+    distanceTolerance === null ||
+    !isJsonArray(rawModes)
+  ) {
+    return null;
+  }
+  const modes: SnapModeView[] = [];
+  for (const mode of rawModes) {
+    if (
+      mode !== "vertex" &&
+      mode !== "midpoint" &&
+      mode !== "edge" &&
+      mode !== "faceCenter" &&
+      mode !== "grid"
+    ) {
+      return null;
+    }
+    modes.push(mode);
+  }
+  const preset = rawWorkplane.preset;
+  const origin = readVector3(rawWorkplane.origin);
+  const right = readVector3(rawWorkplane.right);
+  const up = readVector3(rawWorkplane.up);
+  const normal = readVector3(rawWorkplane.normal);
+  if (
+    (preset !== "worldXZ" && preset !== "worldXY" && preset !== "worldYZ" && preset !== "custom") ||
+    origin === null ||
+    right === null ||
+    up === null ||
+    normal === null
+  ) {
+    return null;
+  }
+  return {
+    snap: {
+      enabled,
+      modes,
+      gridStep,
+      angleStepDegrees: angleStep,
+      distanceTolerance,
+    },
+    workplane: { preset, origin, right, up, normal },
+  };
 }
 
 export function parseHistory(output: JsonObject): HistoryView | null {

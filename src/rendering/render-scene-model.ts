@@ -21,6 +21,22 @@ export interface RenderObjectModel {
   readonly visible: boolean;
 }
 
+export interface SubObjectOverlayModel {
+  readonly objectIdentifier: string;
+  readonly selectedFacePolygons?: readonly (readonly (readonly [number, number, number])[])[];
+  readonly selectedEdgeSegments?: readonly (readonly [
+    readonly [number, number, number],
+    readonly [number, number, number],
+  ])[];
+  readonly selectedVertexPoints?: readonly (readonly [number, number, number])[];
+}
+
+export interface WorkplaneRenderModel {
+  readonly origin: readonly [number, number, number];
+  readonly right: readonly [number, number, number];
+  readonly normal: readonly [number, number, number];
+}
+
 export interface RenderSceneModel {
   /** Chave de conteúdo do cache: documentIdentifier + revision (open pode carregar revision igual com conteúdo diferente). */
   readonly documentIdentifier: string | null;
@@ -29,4 +45,6 @@ export interface RenderSceneModel {
   readonly selectedIdentifiers: readonly string[];
   readonly activeIdentifier?: string | null;
   readonly shading?: "solid" | "clay" | "wireframe";
+  readonly subObjectOverlay?: SubObjectOverlayModel | null;
+  readonly workplane?: WorkplaneRenderModel | null;
 }

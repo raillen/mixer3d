@@ -300,4 +300,79 @@ describe("scene sync (renderer derivado do núcleo)", () => {
       expect(resource).toBeDefined();
     }
   });
+
+  it("triangula n-gon côncavo no Three.js sem inverter triângulos (ear-clipping)", () => {
+    const concaveObject: RenderObjectModel = {
+      identifier: "concave-001",
+      name: "Concave",
+      geometry: {
+        vertices: [
+          [0, 0, 0],
+          [2, 0, 0],
+          [2, 1, 0],
+          [1, 1, 0],
+          [1, 2, 0],
+          [0, 2, 0],
+        ],
+        faces: [{ vertexIndices: [0, 1, 2, 3, 4, 5], normal: [0, 0, 1] }],
+      },
+      transform: IDENTITY,
+      visible: true,
+    };
+    const sync = createSceneSync();
+    sync.sync(makeModel([concaveObject], 1));
+    const geometry = findMesh(sync.scene, "concave-001").geometry;
+    const positions = geometry.getAttribute("position");
+    expect(positions.count).toBe(12); // 4 triângulos * 3 vértices
+    for (let i = 0; i < positions.count; i += 3) {
+      const a = new Vector3(positions.getX(i), positions.getY(i), positions.getZ(i));
+      const b = new Vector3(positions.getX(i + 1), positions.getY(i + 1), positions.getZ(i + 1));
+      const c = new Vector3(positions.getX(i + 2), positions.getY(i + 2), positions.getZ(i + 2));
+      const cross = b.clone().sub(a).cross(c.clone().sub(a));
+      expect(cross.z).toBeGreaterThan(0);
+    }
+    sync.dispose();
+  });
+
+  it("renderiza subObjectOverlay e orienta reference-grid pelo workplane com disposal real", () => {
+    const obj = makeObject("object-001");
+    const sync = createSceneSync();
+    sync.sync({
+      documentIdentifier: "document-001",
+      revision: 1,
+      objects: [obj],
+      selectedIdentifiers: ["object-001"],
+      activeIdentifier: "object-001",
+      workplane: {
+        origin: [0, 2, 0],
+        right: [1, 0, 0],
+        normal: [0, 0, 1],
+      },
+      subObjectOverlay: {
+        objectIdentifier: "object-001",
+        selectedFacePolygons: [
+          [
+            [-0.5, -0.5, 0.5],
+            [0.5, -0.5, 0.5],
+            [0.5, 0.5, 0.5],
+            [-0.5, 0.5, 0.5],
+          ],
+        ],
+        selectedEdgeSegments: [
+          [
+            [-0.5, -0.5, 0.5],
+            [0.5, -0.5, 0.5],
+          ],
+        ],
+        selectedVertexPoints: [[-0.5, -0.5, 0.5]],
+      },
+    });
+    const grid = sync.scene.getObjectByName("reference-grid");
+    expect(grid?.position.toArray()).toEqual([0, 2, 0]);
+    const overlay = sync.scene.getObjectByName("sub-object-overlay");
+    expect(overlay?.visible).toBe(true);
+    expect(overlay?.children).toHaveLength(3);
+    sync.dispose();
+    expect(sync.scene.children).toHaveLength(0);
+  });
 });

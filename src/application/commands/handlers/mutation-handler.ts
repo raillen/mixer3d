@@ -2,6 +2,7 @@ import type { JsonObject } from "../command-descriptor.ts";
 import type { CommandDiagnostic, DiagnosticCode } from "../command-validation.ts";
 import type { DocumentData, DocumentSnapshot } from "../../../engine/document/document-data.ts";
 import type { EditorSessionData } from "../../../editor/sessions/editor-session.ts";
+import type { SpatialSessionState } from "../../../editor/sessions/spatial-session.ts";
 import type { PreviewRegistry } from "../../../editor/sessions/transform-preview.ts";
 import type {
   AuthoringPatch,
@@ -31,6 +32,7 @@ export interface MutationContext {
   readonly clientIdentifier: string;
   readonly generation: number;
   readonly previews: PreviewRegistry;
+  readonly spatial?: SpatialSessionState;
 }
 
 /**
@@ -99,6 +101,13 @@ export type MutationOutcome =
       readonly success: true;
       readonly kind: "session";
       readonly session: EditorSessionData;
+      readonly output: JsonObject;
+      readonly diagnostics: readonly CommandDiagnostic[];
+    }
+  | {
+      readonly success: true;
+      readonly kind: "spatial";
+      readonly spatial: SpatialSessionState;
       readonly output: JsonObject;
       readonly diagnostics: readonly CommandDiagnostic[];
     }

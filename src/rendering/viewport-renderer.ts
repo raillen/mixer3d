@@ -31,6 +31,14 @@ import type { RenderSceneModel } from "./render-scene-model.ts";
 export interface PickHit {
   readonly identifier: string;
   readonly distance: number;
+  readonly faceIndex?: number;
+  readonly point?: readonly [number, number, number];
+}
+
+export interface ViewportSnapSettings {
+  readonly enabled: boolean;
+  readonly gridStep: number;
+  readonly angleStepDegrees: number;
 }
 
 export interface ViewportEvents {
@@ -44,7 +52,12 @@ export interface ViewportEvents {
 }
 
 export interface ViewportRenderer {
-  sync(model: RenderSceneModel, camera: CameraState, tool: ViewportToolMode): void;
+  sync(
+    model: RenderSceneModel,
+    camera: CameraState,
+    tool: ViewportToolMode,
+    snapSettings?: ViewportSnapSettings,
+  ): void;
   /** Cancela o arrasto do gizmo em curso; devolve false se não havia. */
   cancelTransform(): boolean;
   /** Reaplica os transforms do modelo após commit/cancel de um preview. */
@@ -192,7 +205,12 @@ export function createViewportRenderer(
     const hits: PickHit[] = [];
     for (const hit of raycaster.intersectObjects([...sceneSync.listMeshes()], false)) {
       if (!hits.some((existing) => existing.identifier === hit.object.name)) {
-        hits.push({ identifier: hit.object.name, distance: hit.distance });
+        hits.push({
+          identifier: hit.object.name,
+          distance: hit.distance,
+          ...(typeof hit.faceIndex === "number" ? { faceIndex: hit.faceIndex } : {}),
+          point: [hit.point.x, hit.point.y, hit.point.z],
+        });
       }
     }
     return hits;
@@ -297,11 +315,28 @@ export function createViewportRenderer(
     }
   });
 
+  let activeSnapSettings: ViewportSnapSettings = {
+    enabled: false,
+    gridStep: TRANSLATION_SNAP,
+    angleStepDegrees: 15,
+  };
+  let modifierSnapActive = false;
+
+  const refreshGizmoSnap = (): void => {
+    const useSnap = modifierSnapActive || activeSnapSettings.enabled;
+    const step = activeSnapSettings.gridStep > 0 ? activeSnapSettings.gridStep : TRANSLATION_SNAP;
+    const angleRad =
+      activeSnapSettings.angleStepDegrees > 0
+        ? (activeSnapSettings.angleStepDegrees * Math.PI) / 180
+        : ROTATION_SNAP;
+    gizmo.setTranslationSnap(useSnap ? step : null);
+    gizmo.setRotationSnap(useSnap ? angleRad : null);
+    gizmo.setScaleSnap(useSnap ? SCALE_SNAP : null);
+  };
+
   const setSnapping = (event: KeyboardEvent): void => {
-    const snap = event.ctrlKey || event.metaKey;
-    gizmo.setTranslationSnap(snap ? TRANSLATION_SNAP : null);
-    gizmo.setRotationSnap(snap ? ROTATION_SNAP : null);
-    gizmo.setScaleSnap(snap ? SCALE_SNAP : null);
+    modifierSnapActive = event.ctrlKey || event.metaKey;
+    refreshGizmoSnap();
   };
   const onKeyUp = (event: KeyboardEvent): void => {
     if (event.key.startsWith("Arrow")) {
@@ -338,7 +373,11 @@ export function createViewportRenderer(
     status: "ready",
     detail: `Three.js r${REVISION} em WebGL 2 (render-on-demand).`,
     viewport: {
-      sync(model, nextCamera, tool): void {
+      sync(model, nextCamera, tool, snapSettings): void {
+        if (snapSettings !== undefined) {
+          activeSnapSettings = snapSettings;
+          refreshGizmoSnap();
+        }
         sceneSync.sync(model);
         if (!sameCamera(nextCamera, appliedCamera)) {
           applyCamera(nextCamera);
