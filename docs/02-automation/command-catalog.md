@@ -1,6 +1,6 @@
 # Catálogo inicial de comandos e consultas
 
-Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados, aceite pendente (MIX-017). O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
+Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados (MIX-017, `implemented`; revisão independente NOT RUN). O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
 
 | Domínio | Comandos | Consultas |
 |---|---|---|

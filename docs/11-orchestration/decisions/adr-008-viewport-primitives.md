@@ -1,6 +1,6 @@
 # ADR-008 — Primitivas paramétricas, sessão de view e controles de viewport (v0.2)
 
-- **Status:** proposed. Aguarda revisão independente (not run) e aceite do usuário.
+- **Status:** accepted pelo proprietário (2026-12-04), com revisão independente **NOT RUN** (desvio autorizado; ver MIX-017).
 - **Data:** 2026-12-04
 - **Task:** [MIX-017](../tasks/MIX-017.md)
 - **Baseline:** `f17e0df`
@@ -17,6 +17,7 @@ A v0.2 exige primitivas, viewport navegável, seleção, transform por gizmo, cl
 4. **`object.measure`** informa tamanho local, caixa world alinhada aos eixos e distância entre origens, com `quality` e `method`.
 5. **`OrbitControls` e `TransformControls`** do Three.js 0.187 (já instalado) para navegação e gizmo. O renderer só emite intenções; o controller despacha `tool.begin/update/commit/cancel`, um update por frame no máximo.
 6. **Atalhos de uma tecla só com o canvas focado** (WCAG 2.1.4); todos têm botão equivalente.
+7. **Clique repetido no mesmo ponto (≤ 4 px) cicla entre os objetos sobrepostos**, começando pelo mais próximo na ordem de profundidade. Shift/Ctrl mantém o significado de adicionar/remover e não cicla. O renderer só informa se o clique repetiu; a escolha é função pura em `pick-policy.ts`.
 
 ## Alternativas rejeitadas
 

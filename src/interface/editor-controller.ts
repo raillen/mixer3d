@@ -405,7 +405,8 @@ export function createEditorController(deps: EditorControllerDependencies): Edit
       const picked = choosePick({
         hits,
         activeIdentifier: state.selection.activeObjectIdentifier,
-        repeated: modifiers.repeated,
+        // Shift/Ctrl adiciona em vez de ciclar: o gesto já tem outro significado.
+        repeated: modifiers.repeated && !modifiers.additive,
       });
       if (picked === null) {
         if (!modifiers.additive && state.selection.objectIdentifiers.length > 0) {

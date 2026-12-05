@@ -398,6 +398,20 @@ describe("editor controller — viewport v0.2", () => {
     expect(controller.getState().measurement).toBeNull();
   });
 
+  it("clique repetido cicla entre sobrepostos; Shift adiciona sem ciclar", () => {
+    const controller = withTwoCubes();
+    const [first, second] = controller.getState().objects.map((object) => object.identifier);
+    if (first === undefined || second === undefined) {
+      throw new Error("fixture sem dois objetos");
+    }
+    const stacked = [{ identifier: first }, { identifier: second }];
+    controller.pickAt(stacked, { additive: false, repeated: false });
+    controller.pickAt(stacked, { additive: false, repeated: true });
+    expect(controller.getState().selection.objectIdentifiers).toEqual([second]);
+    controller.pickAt(stacked, { additive: true, repeated: true });
+    expect(controller.getState().selection.objectIdentifiers).toEqual([second, first]);
+  });
+
   it("arrasto: preview não altera o documento; fim aplica um único Undo; cancelar descarta", () => {
     const controller = withTwoCubes();
     const identifier = controller.getState().objects[0]?.identifier ?? "";

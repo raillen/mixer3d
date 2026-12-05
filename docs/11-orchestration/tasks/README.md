@@ -27,4 +27,4 @@ Não executar a tabela inteira como prompt. Use um pacote por agente, após libe
 
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
-| [MIX-017](MIX-017.md) | Viewport, primitivas, seleção, transform, clay, medidas | v0.1 | in-progress |
+| [MIX-017](MIX-017.md) | Viewport, primitivas, seleção, transform, clay, medidas | v0.1 | implemented (review NOT RUN) |

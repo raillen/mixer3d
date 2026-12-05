@@ -279,15 +279,21 @@
 - GPU real (perf SwiftShader software-only); NVDA/Orca; FSA picker real; Lighthouse/CWV; WCAG certification; Firefox/WebKit; IDE MCP real; leak/load corpus; HTTPS público→localhost; headed modal wrap; **CI workflow publication BLOCKED** (token sem scope workflow); **licença de projeto PENDENTE** (decisão humana). Publicação/tag/deploy human-authorized não realizados (0 tags, private:true).
 - Próximo: v0.2 (viewport/primitivas/selection/transform/clay/medidas), novos packets a partir de MIX-017; não pull-forward half-edge kernel (v0.4)/bridge productionization/SDK upgrade.
 
-## Unreleased — v0.2 (MIX-017, 2026-12-04)
+## 2026-12-04 — v0.2 viewport, primitivas e medidas (MIX-017) — implemented
 ### Added
 - Primitivas plane, sphere, cylinder, cone, torus e capsule em `object.createPrimitive`.
 - Comandos `view.set`, `view.frame`; consultas `view.get`, `object.measure`.
 - Viewport: órbita, pan, zoom, vistas, ortográfica, picking, hover, seleção múltipla, gizmos, solid/clay/wireframe, painel de medidas.
+- Clique repetido no mesmo ponto (≤ 4 px) cicla entre objetos sobrepostos; Shift/Ctrl adiciona sem ciclar (`tests/unit/pick-policy.test.ts`).
 ### Changed
 - `recipe` do documento v1 vira união por `kind` (ADR-008). `object.inspect` devolve topologia de qualquer primitiva.
 - O viewport não reenquadra sozinho após cada revisão; usar Enquadrar, F ou Home.
 - Ordem do roadmap: v0.2 → v0.4 → v0.3.
 ### Docs
 - ADR-008, pacote MIX-017, catálogo, geometria, interface. Petunia3D usado só como referência de comportamento.
+
+### Verification
+- `npm run check` exit 0 — **57 arquivos/690 testes**; `npm run test:e2e` **13 passed** (Chromium headless 1255 + SwiftShader); paridade dispatcher/MCP/CLI coberta por `tests/integration/viewport-parity.test.ts`; axe 0 violações na suíte existente.
+- Uma execução da suíte falhou em teste de save/open pré-existente (flake ZIP, `versao-1`), passando nas duas seguintes — registrado como intermitente, não reproduzido.
+- NOT RUN: revisão independente (desvio autorizado — v0.2 é `implemented`, não `verified`); GPU real; leitor de tela NVDA/Orca; Firefox/WebKit; toque; benchmark de perf da v0.2.
 

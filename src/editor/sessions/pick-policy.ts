@@ -10,9 +10,22 @@ export interface PickRequest {
   readonly repeated: boolean;
 }
 
-/** Devolve o identificador a selecionar, ou null quando o clique foi no vazio. */
+/**
+ * Devolve o identificador a selecionar, ou null quando o clique foi no vazio.
+ * Clique repetido no mesmo ponto avança para o próximo objeto sobreposto e
+ * fecha o ciclo, a única forma de alcançar um objeto atrás de outro no viewport.
+ */
 export function choosePick(request: PickRequest): string | null {
-  // TODO(human): ciclo de seleção em cliques repetidos (MIX-017; remover quando
-  // o ciclo entre objetos sobrepostos estiver implementado e testado).
-  return request.hits[0]?.identifier ?? null;
+  const first = request.hits[0];
+  if (first === undefined) {
+    return null;
+  }
+  if (!request.repeated || request.activeIdentifier === null) {
+    return first.identifier;
+  }
+  const activeIndex = request.hits.findIndex((hit) => hit.identifier === request.activeIdentifier);
+  if (activeIndex === -1) {
+    return first.identifier;
+  }
+  return request.hits[(activeIndex + 1) % request.hits.length]?.identifier ?? first.identifier;
 }

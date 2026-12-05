@@ -106,15 +106,16 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. **v0.1 VERIFIED-WITH-CAVEATS.** Prosseguir v0.2 (roadmap P0: viewport orbit/pan/zoom+picking+gizmos, primitivas, selection UI, transform gizmos, clay, medidas). **BLOQUEADO na preparação (`architect-v02` falhou):** `qwen-gmail/qwen4-max` indisponível pela configuração atual do DSH (`nine-router/gemini-only` único permitido). Aguardando decisão do usuário: reabilitar `qwen-gmail/qwen4-max` OU autorizar explicitamente uso de `nine-router/gemini-only` (`xhigh` Architect/Reviewer/Verifier, `high` Implementer) para seguir para MIX-017+. Estender paridade três drivers por novo comando; a11y drag alternatives; render-on-demand preservado; context-loss repo regression test.
+1. **v0.2 implemented (2026-12-04, MIX-017).** Próximo: decompor a v0.4 (malha editável/half-edge, feedback, smart snap, Geometry Doctor) em packet novo a partir do [ADR-002](decisions/adr-002-half-edge-representation.md), sem pull-forward do kernel antes de resolver copy-on-edit → in-place. Revisão independente de v0.2 permanece NOT RUN (desvio autorizado; não marcar `verified`).
 2. Não pull-forward: half-edge kernel/operators (ADR-002 v0.4; copy-on-edit→in-place primeiro); bridge productionization (task própria, ADR-007 follow-ups); SDK upgrade (re-verificar Server deprecated + gate próprio + paridade).
 3. Human-needed blocks registrados (não bloqueiam o goal nem o aceite interno): licença de projeto; CI workflow publication (gh auth refresh -s workflow); GPU real; NVDA/Orca; FSA picker real; Lighthouse/WCAG; Firefox/WebKit; IDE real; leak/load corpus.
 4. Honrar debt triggers: snapshot-once antes de validação consumir objetos vivos; lone-surrogate antes de TextEncoder crudo; in-flight dedup coalescing se transportes concorrentes; bridge F01/F02 na productionization.
 5. Atualizar roadmap/changelog/índices a cada integração; manter checkpoint.
 
 ## Retomada — 2026-12-04
-- **Desvio de modelo:** `qwen-gmail/qwen4-max` não está disponível. O proprietário mandou prosseguir; a v0.2 é implementada por Claude Sonnet 5.5 em sessão única, **sem revisão independente**. Nenhuma versão passa a verified sem ela. O bloqueio de modelo acima deixa de impedir a implementação.
-- **Git:** as branches `task/*` e os worktrees listados acima foram removidos após conferência de integração; resta `main` em `f17e0df`. Trabalho v0.2 não commitado.
-- **Ordem:** v0.2 → v0.4 → v0.3.
-- **Próxima ação:** política de clique repetido (`src/editor/sessions/pick-policy.ts`), fechar [MIX-017](tasks/MIX-017.md), decompor v0.4.
+- **Desvio de modelo:** `qwen-gmail/qwen4-max` não está disponível. O proprietário mandou prosseguir; a v0.2 foi implementada e aceita pelo proprietário em sessão única, **sem revisão independente**. Nenhuma versão passa a verified sem ela.
+- **Git:** as branches `task/*` e os worktrees listados acima foram removidos após conferência de integração; resta `main` (base `f17e0df`, v0.2 commitada em 2026-12-04).
+- **Ordem:** v0.4 → v0.3 (v0.2 fechada como `implemented`).
+- **Estado:** MIX-017 fechada — `npm run check` exit 0 (57 arquivos/690 testes), `npm run test:e2e` 13 passed, uma falha intermitente pré-existente de save/open observada uma vez e não reproduzida. Política de clique repetido em `src/editor/sessions/pick-policy.ts` (ciclo entre sobrepostos; Shift/Ctrl não cicla).
+- **Próxima ação:** decompor a v0.4 (malha editável/half-edge, feedback, smart snap, Geometry Doctor; primeiro bump de schema) em packet novo a partir do ADR-002, sem pull-forward do kernel antes de resolver copy-on-edit → in-place.
 
