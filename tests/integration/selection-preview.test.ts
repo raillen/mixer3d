@@ -673,7 +673,7 @@ describe("history.get (read-only)", () => {
 });
 
 describe("availability real e schemas (MIX-006)", () => {
-  it("20 handlers disponíveis (8 queries + 12 commands); save/open planned sem handler", () => {
+  it("21 handlers disponíveis (8 queries + 13 commands); save/open planned sem handler", () => {
     const registry = createFoundationSelectionPreviewRegistry();
     const available = registry.listAvailable();
     expect(available.map((entry) => entry.descriptor.identifier)).toEqual([
@@ -681,6 +681,7 @@ describe("availability real e schemas (MIX-006)", () => {
       "history.get",
       "history.redo",
       "history.undo",
+      "object.convertToEditableMesh",
       "object.createPrimitive",
       "object.inspect",
       "object.list",
@@ -906,7 +907,10 @@ describe("ownership writer-owned (D-M6-1)", () => {
     expect(restored?.identifier).toBe(objectIdentifier);
     expect(restored?.transform.translation).toEqual([2, 0, 0]);
     const restoredGeometry = harness.dispatcher.readState().document?.document.geometries[0];
-    expect(restoredGeometry?.identifier).toBe(geometryIdentifier);
-    expect(restoredGeometry?.recipe).toEqual({ kind: "cube", dimensions: [1, 1, 1] });
+    expect(restoredGeometry).toMatchObject({
+      identifier: geometryIdentifier,
+      kind: "primitive",
+      recipe: { kind: "cube", dimensions: [1, 1, 1] },
+    });
   });
 });

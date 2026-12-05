@@ -4,7 +4,6 @@ import fixture from "../../docs/10-contracts/fixtures/document-v1.json";
 import { compileSchema } from "../../src/application/commands/schema-validator.ts";
 import type { DocumentData } from "../../src/engine/document/document-data.ts";
 import { validateDocumentData } from "../../src/engine/validation/validate-document-data.ts";
-import { fixtureSnapshot } from "./contract-test-helpers.ts";
 
 const documentCheck = compileSchema(documentSchema);
 
@@ -23,7 +22,13 @@ const semanticOnlyCases = new Set([
 ]);
 
 function cubeDocument(): DocumentData {
-  return fixtureSnapshot("cube", 1).document;
+  const testCase = fixture.validCases.find((candidate) => candidate.identifier === "cube");
+  if (testCase === undefined) {
+    throw new Error('caso "cube" ausente no fixture document-v1.');
+  }
+  // Entrada v1 crua (não normalizada): o schema v1 é a autoridade estrutural aqui.
+  // O JSON importado é widening; o cast duplo preserva a entrada crua para o schema.
+  return testCase.document as unknown as DocumentData;
 }
 
 describe("paridade document-v1: cfworker vs validateDocumentData (D-M4-6)", () => {

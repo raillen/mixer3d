@@ -313,4 +313,23 @@
 - `npx eslint` e Prettier limpos nos módulos e testes tocados.
 - NOT RUN: revisão independente (mesmo desvio de modelo da v0.2); documento v2, operadores de UI e renderer de malha editável ficam para MIX-019+.
 
+## 2026-12-05 — Document v2 com malha editável (MIX-019) — implemented
+### Added
+- `schemaVersion: 2` no Document: leitura de v1/v2 com normalização para 2, `DocumentGeometry` como união `primitive`/`editableMesh` e `EditableMeshGeometry` guardando `EditableMeshWire` (arrays simples, JSON-safe e congeláveis). [ADR-009](docs/11-orchestration/decisions/adr-009-editable-mesh-document.md).
+- `docs/10-contracts/document-v2.schema.json`: schema canônico com a união primitiva/malha e o wire half-edge; o schema v1 continua autoridade estrutural das entradas cruas v1.
+- `engine/geometry/mesh-evaluation.ts` (`assembleGeometry`, normais Newell, arestas únicas, triângulos em leque, bounds) e `editable-mesh/evaluate-editable-mesh.ts`; `evaluateDocumentGeometry` como avaliação única por tipo.
+- `object.convertToEditableMesh`: primitiva → malha no mesmo `geometryIdentifier` via patch `replaceGeometry`, um Undo; já editável é `noChange`; locked/inexistente/geometria ausente rejeitados.
+- Testes: `tests/unit/editable-mesh-document.test.ts` (v1/v2, wire congelado, corrupção, JSON-safe, avaliação, schema v2) e bloco v0.4 em `tests/integration/viewport-commands.test.ts` (conversão, inspeção, undo/redo, noChange, ID inexistente).
+### Changed
+- `object.inspect` passa a devolver `geometry` avaliada (vértices e faces com normal), não mais `recipe`; read model da interface e renderer consomem o DTO agnóstico à origem.
+- `object.measure`, `geometry.validate` e `view.frame` avaliam primitiva ou malha pelo mesmo caminho; `freezeDocumentData` congela o wire em profundidade.
+- Fixture `document-v1.json`: canonical dos casos válidos passou a `schemaVersion: 2`; o caso de versão futura passou a 3.
+- Catálogo: 23 descriptors (18 v0.1 + 4 v0.2 + 1 v0.4).
+### Docs
+- Pacote [MIX-019](docs/11-orchestration/tasks/MIX-019.md), ADR-009, contrato de documento, engine (document/geometry), catálogo, índices, roadmap e execution-state.
+### Verification
+- `npx vitest run` — **59 arquivos/702 testes passed**; `npm run typecheck` e `npm run build` exit 0; `npm run check` exit 0.
+- App Vite conferida em `http://localhost:5173/`: criar cubo e renderizar sem erro de console.
+- NOT RUN: revisão independente (mesmo desvio de modelo da v0.2/v0.4; v0.4 permanece `implemented`, não `verified`); GPU real, leitor de tela, Firefox/WebKit. Earcut/triangulação robusta, operadores `mesh.*` e patch incremental ficam para MIX-020.
+
 

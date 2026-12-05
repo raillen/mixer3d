@@ -106,7 +106,7 @@ describe("codec decode: staging puro e tolerância de ordem/compressão", () => 
     }
     await storage.write("resource-1", good.value.bytes);
 
-    const futureDocument = encoder.encode(JSON.stringify({ ...document, schemaVersion: 2 }));
+    const futureDocument = encoder.encode(JSON.stringify({ ...document, schemaVersion: 3 }));
     const futureArchive = zipSync({
       "manifest.json": manifestBytesFor(futureDocument, 1),
       "document.json": futureDocument,

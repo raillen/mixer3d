@@ -111,7 +111,8 @@ describe("editor controller — ações via dispatcher", () => {
     expect(state.objects.length).toBe(1);
     const object = state.objects[0];
     expect(object?.name).toBe("Cubo");
-    expect(object?.recipe).toEqual({ kind: "cube", dimensions: [1, 1, 1] });
+    expect(object?.geometry.vertices).toHaveLength(8);
+    expect(object?.geometry.faces).toHaveLength(6);
     expect(object?.worldBounds).toEqual({ minimum: [-0.5, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] });
     expect(object?.topology).toEqual({
       vertexCount: 8,

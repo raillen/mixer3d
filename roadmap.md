@@ -7,7 +7,7 @@ Baseline de 2026-12-02. v0.1 está verified-with-caveats. **Ordem de execução 
 | v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | **verified-with-caveats** |
 | v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | **implemented** |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
-| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | **in-progress** (kernel MIX-018) |
+| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | **in-progress** (kernel MIX-018 + documento MIX-019) |
 | v0.5 P1 | Shape-first, trace, revolve/sweep, profiles | traçar espada/copo; perfil inválido reportado | planned |
 | v0.6 P1 | UV + material PBR, xAtlas, UV Health | checker e unwrap, selection sync, GLB | planned |
 | v0.7 P1 | Paint 2D/3D, layers, projection ortho | caixa de madeira texturizada, stroke undo, export | planned |
@@ -179,4 +179,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Evidência local: `npm run typecheck` exit 0; 27 testes verdes em `editable-mesh` + spike/benchmark; ESLint/Prettier limpos. [MIX-018](docs/11-orchestration/tasks/MIX-018.md) `implemented`.
 - Pendente/NOT RUN: revisão independente; documento `schemaVersion: 2`, `mesh.extrudeFaces/insetFaces/mergeVertices`, seleção de sub-objeto e Geometry Doctor (MIX-019+).
 - Próximo: MIX-019 — `EditableMesh` no documento v2 (migração v1→v2, storage aceita v1/v2 e salva v2, validação das invariantes, triangulação para o renderer).
+
+## v0.4 — Document v2 com malha editável — 2026-12-05 (MIX-019)
+- Entregue: `schemaVersion: 2` com leitura v1/v2 e gravação 2; união `primitive`/`editableMesh`; malha em `EditableMeshWire` (arrays simples congeláveis) revalidada na fronteira; `evaluateDocumentGeometry` como avaliação única; `object.inspect` devolve geometria avaliada; `object.convertToEditableMesh` no mesmo `geometryIdentifier` com patch `replaceGeometry` e um Undo; renderer consome DTO agnóstico à origem. [ADR-009](docs/11-orchestration/decisions/adr-009-editable-mesh-document.md) accepted pelo proprietário.
+- Evidência local: `npx vitest run` **59 arquivos/702 testes**; `npm run typecheck` e `npm run build` exit 0; `npm run check` exit 0; app Vite conferida (cubo cria/renderiza sem erro de console). [MIX-019](docs/11-orchestration/tasks/MIX-019.md) `implemented`.
+- Pendente/NOT RUN: revisão independente (v0.4 não é `verified`); operadores `mesh.*`/remap (MIX-020), Earcut, seleção de sub-objeto, Geometry Doctor, GPU real/leitor de tela.
+- Próximo: MIX-020 — operadores `mesh.*` com preview/Undo e triangulação robusta.
 

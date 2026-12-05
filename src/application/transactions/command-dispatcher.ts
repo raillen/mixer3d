@@ -1145,6 +1145,14 @@ function patchAffected(patch: DocumentPatch): PatchAffected {
       categories: ["resourceChanged"],
     };
   }
+  if (patch.kind === "replaceGeometry") {
+    return {
+      identifiers: [patch.geometryIdentifier],
+      objectIdentifiers: [],
+      geometryIdentifiers: [patch.geometryIdentifier],
+      categories: ["resourceChanged"],
+    };
+  }
   return {
     identifiers: [patch.objectIdentifier],
     objectIdentifiers: [patch.objectIdentifier],

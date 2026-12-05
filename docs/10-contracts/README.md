@@ -8,7 +8,8 @@ Status: contratos da v0.1 implementados e aceitos (MIX-001–013; F-01..F-23); s
 | [Fronteiras e composição](module-boundaries.md) | Dependências, ownership, layout, pontos de entrada |
 | [API matemática foundation](foundation-mathematics-api.md) | Contrato executável implementado e aceito (MIX-002, F-03) |
 | [Documento e matemática](document-and-mathematics.md) | Identidades, revisões, unidades, tipos de estado |
-| [Schema do documento](document-v1.schema.json) | Dados autorais v1, subset foundation |
+| [Schema do documento v1](document-v1.schema.json) | Entrada autoral v1 (subset foundation), autoridade estrutural de arquivos v1 |
+| [Schema do documento v2](document-v2.schema.json) | Forma canônica atual: primitiva + malha editável; leitura aceita v1/v2 |
 | [Semântica executável](foundation-semantics.md) | Lifecycle, dirty, dedup, tokens, edge cases |
 | [Golden fixtures](fixtures/README.md) | Corpus de referência matemática, documentos e replay |
 | [Dispatcher e transações](dispatcher-and-transactions.md) | Execução, patch, histórico, eventos e erros |

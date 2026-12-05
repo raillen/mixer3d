@@ -302,7 +302,7 @@ describe("golden fixture document-v1", () => {
 
   it("distingue versão futura de schemaVersion estruturalmente inválida", () => {
     const base = cubeDocument();
-    expect(validateDocumentData({ ...base, schemaVersion: 2 })).toMatchObject({
+    expect(validateDocumentData({ ...base, schemaVersion: 3 })).toMatchObject({
       success: false,
       code: "UNSUPPORTED_SCHEMA_VERSION",
       fieldPath: "schemaVersion",

@@ -41,8 +41,8 @@ export function expectSingleObject(document: DocumentData): SceneObject {
 
 export function expectSingleGeometry(document: DocumentData): PrimitiveGeometry {
   const geometry = document.geometries[0];
-  if (geometry === undefined) {
-    throw new Error("Documento de teste deve ter ao menos uma geometria.");
+  if (geometry?.kind !== "primitive") {
+    throw new Error("Documento de teste deve ter ao menos uma geometria primitiva.");
   }
   return geometry;
 }

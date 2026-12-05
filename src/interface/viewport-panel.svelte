@@ -46,13 +46,7 @@
       {
         documentIdentifier: uiState.document?.documentIdentifier ?? null,
         revision: uiState.revision ?? 0,
-        objects: uiState.objects.map((object) => ({
-          identifier: object.identifier,
-          name: object.name,
-          recipe: object.recipe,
-          transform: object.transform,
-          visible: object.visible,
-        })),
+        objects: uiState.objects,
         selectedIdentifiers: uiState.selection.objectIdentifiers,
         activeIdentifier:
           activeObject !== null && !activeObject.locked ? activeObject.identifier : null,

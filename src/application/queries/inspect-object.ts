@@ -1,5 +1,5 @@
 import { getGeometryById, getObjectById } from "../../engine/document/document-lookup.ts";
-import { evaluatePrimitive } from "../../engine/geometry/primitive.ts";
+import { evaluateDocumentGeometry } from "../../engine/document/evaluate-document-geometry.ts";
 import { calculateWorldBounds } from "../../engine/geometry/world-bounds.ts";
 import { projectBounds, projectSceneObject } from "./object-projection.ts";
 import {
@@ -9,7 +9,7 @@ import {
   type QueryHandler,
 } from "./query-handler.ts";
 
-/** Objeto + receita + topologia + bounds avaliados; ID inexistente → NOT_FOUND. */
+/** Objeto + geometria avaliada + topologia + bounds; ID inexistente → NOT_FOUND. */
 export const inspectObject: QueryHandler = (context, input) => {
   const identifier = readRequiredObjectIdentifier(input);
   if (!identifier.success) {
@@ -39,7 +39,7 @@ export const inspectObject: QueryHandler = (context, input) => {
       "/objectIdentifier",
     );
   }
-  const evaluated = evaluatePrimitive(geometry.recipe);
+  const evaluated = evaluateDocumentGeometry(geometry);
   if (!evaluated.success) {
     return queryFailure("INVALID_INPUT", evaluated.message, "/objectIdentifier");
   }
@@ -51,7 +51,13 @@ export const inspectObject: QueryHandler = (context, input) => {
     success: true,
     output: {
       object: projectSceneObject(object),
-      recipe: { ...geometry.recipe },
+      geometry: {
+        vertices: evaluated.value.vertices.map((vertex) => [...vertex]),
+        faces: evaluated.value.faces.map((face) => ({
+          vertexIndices: [...face.vertexIndices],
+          normal: [...face.normal] as [number, number, number],
+        })),
+      },
       topology: evaluated.value.topology,
       localBounds: projectBounds(evaluated.value.localBounds),
       worldBounds: projectBounds(worldBounds.value),

@@ -1,4 +1,4 @@
-import type { DocumentData, PrimitiveGeometry, SceneObject } from "./document-data.ts";
+import type { DocumentData, DocumentGeometry, SceneObject } from "./document-data.ts";
 
 /**
  * Lookup por ID estável. Devolve a referência armazenada (ou null); documentos
@@ -12,6 +12,6 @@ export function getObjectById(document: DocumentData, identifier: string): Scene
 export function getGeometryById(
   document: DocumentData,
   identifier: string,
-): PrimitiveGeometry | null {
+): DocumentGeometry | null {
   return document.geometries.find((geometry) => geometry.identifier === identifier) ?? null;
 }

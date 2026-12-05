@@ -1,6 +1,6 @@
 # Catálogo inicial de comandos e consultas
 
-Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados (MIX-017, `implemented`; revisão independente NOT RUN). O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
+Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descriptors v0.2 implementados (MIX-017) e 1 descriptor v0.4 (MIX-019), todos `implemented` com revisão independente NOT RUN. O catálogo runtime É `docs/10-contracts/foundation-commands.json` (autoridade única, ADR-003 G2); discovery CLI/MCP ≡ catálogo (ids exatamente iguais, verificado). Domínios futuros (v0.2+) permanecem planejados. Uma linha pode agrupar várias ações, cada identificador tem schema próprio. Inputs com IDs estáveis e revision quando aplicável; resultados com status, affected IDs, diagnostics, undo info.
 
 | Domínio | Comandos | Consultas |
 |---|---|---|
@@ -42,6 +42,21 @@ Estado: 18 descriptors v0.1 implementados e aceitos (MIX-004–009); 4 descripto
 ```
 
 Os nomes `view.*` substituem a linha `camera.*` da tabela acima para o que já existe ([ADR-008](../11-orchestration/decisions/adr-008-viewport-primitives.md)).
+
+## Implementado na v0.4 (23 descriptors no total)
+
+| Identificador | Tipo | Entrada | Efeito |
+|---|---|---|---|
+| object.convertToEditableMesh | comando autoral | `objectIdentifier` | primitiva → malha half-edge no mesmo `geometryIdentifier`; um Undo; já editável é `noChange`; locked/inexistente rejeitados |
+| object.inspect | consulta (atualizada) | `objectIdentifier` | devolve `geometry` avaliada (vértices e faces com normal), topologia e bounds; `recipe` não é mais exposto |
+
+```json
+{"commandIdentifier":"object.convertToEditableMesh","schemaVersion":1,"requestIdentifier":"r2","documentIdentifier":"…","expectedRevision":3,"arguments":{"objectIdentifier":"object-001"}}
+```
+
+Output mínimo: `{objectIdentifier, geometryIdentifier}`; na conversão acrescenta
+`vertexCount`/`faceCount`. Decisão e limites em
+[ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
 
 ## Example fixture (illustrative)
 ```json

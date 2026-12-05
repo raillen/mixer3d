@@ -1,6 +1,6 @@
 import type { DocumentData, SceneObject } from "../../engine/document/document-data.ts";
 import { getGeometryById, getObjectById } from "../../engine/document/document-lookup.ts";
-import { evaluatePrimitive } from "../../engine/geometry/primitive.ts";
+import { evaluateDocumentGeometry } from "../../engine/document/evaluate-document-geometry.ts";
 import { calculateWorldBounds } from "../../engine/geometry/world-bounds.ts";
 import type { Bounds3 } from "../../engine/mathematics/bounds.ts";
 import { success, invalid, type MathematicsResult } from "../../engine/mathematics/result.ts";
@@ -71,7 +71,7 @@ function measureBounds(
   if (geometry === null) {
     return invalid("objectIdentifier", "geometria do objeto não existe.");
   }
-  const evaluated = evaluatePrimitive(geometry.recipe);
+  const evaluated = evaluateDocumentGeometry(geometry);
   if (!evaluated.success) {
     return evaluated;
   }

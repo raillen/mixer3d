@@ -18,6 +18,7 @@ import {
 import type { AsyncMutationHandler, MutationHandler } from "./handlers/mutation-handler.ts";
 import { createProject } from "./handlers/create-project.ts";
 import { createPrimitive } from "./handlers/create-primitive.ts";
+import { convertToEditableMesh } from "./handlers/convert-to-editable-mesh.ts";
 import { transformObject } from "./handlers/transform-object.ts";
 import { undoHistory, redoHistory } from "./handlers/history-undo-redo.ts";
 import { setSelection } from "./handlers/set-selection.ts";
@@ -174,6 +175,7 @@ const FOUNDATION_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
   "project.create": plannedBinding("none"),
   "object.createPrimitive": plannedBinding("authoring"),
   "object.transform": plannedBinding("authoring"),
+  "object.convertToEditableMesh": plannedBinding("authoring"),
   "selection.set": plannedBinding("none"),
   "history.undo": plannedBinding("none"),
   "history.redo": plannedBinding("none"),
@@ -253,6 +255,12 @@ const SELECTION_PREVIEW_BINDINGS: Readonly<Record<string, HandlerBinding>> = {
   "view.set": { availability: "available", undoPolicy: "none", handler: setView },
   "view.frame": { availability: "available", undoPolicy: "none", handler: frameView },
   "object.measure": { availability: "available", undoPolicy: "none", handler: measureObject },
+  // v0.4 (MIX-019): primitiva → malha editável (replaceGeometry, um Undo).
+  "object.convertToEditableMesh": {
+    availability: "available",
+    undoPolicy: "authoring",
+    handler: convertToEditableMesh,
+  },
 };
 
 /**

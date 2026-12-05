@@ -73,8 +73,31 @@ Cube centrado na origem local, extremos ±dimensions/2; 8 vértices geométricos
 ## Extensão v0.2
 `recipe` é união por `kind` (ver [ADR-008](../11-orchestration/decisions/adr-008-viewport-primitives.md) e [geometria](../01-engine/geometry.md)). A sessão ganhou `view` (câmera, shading, ferramenta), não persistida.
 
+## Documento v2 — malha editável (v0.4, MIX-019)
+Schema canônico em [document-v2.schema.json](document-v2.schema.json); decisão em [ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
+```ts
+interface EditableMeshGeometry {
+    readonly identifier: string;
+    readonly kind: "editableMesh";
+    readonly mesh: EditableMeshWire; // arrays simples, JSON-safe e congeláveis
+}
+
+type DocumentGeometry = PrimitiveGeometry | EditableMeshGeometry;
+
+interface DocumentData {
+    readonly schemaVersion: 1 | 2; // leitura; a saída normaliza para 2
+    readonly geometries: readonly DocumentGeometry[];
+}
+```
+- **Leitura e gravação:** v1 e v2 são aceitas; `validateDocumentData` normaliza para 2 em memória e `createEmptyDocument` grava 2. v1 → v2 é identidade. `schemaVersion` numérico > 2 é `UNSUPPORTED_SCHEMA_VERSION`.
+- **Wire, não TypedArray:** o Document guarda `EditableMeshWire` (`schemaVersion: 1` próprio) com `number[]`/`string[]`; `Object.freeze` é aplicado em profundidade. `readEditableMeshWire` reconstrói os TypedArrays e roda `validateEditableMesh` na fronteira; malha corrompida é `INVALID_DOCUMENT` em `geometries[i].mesh`, sem reparo.
+- **Uma avaliação:** `evaluateDocumentGeometry` ramifica por `kind` e devolve `EvaluatedGeometry` (vértices, faces com normal Newell, arestas únicas, triângulos em leque e bounds). Queries e renderer não conhecem receitas nem a origem.
+- **Conversão:** `object.convertToEditableMesh` troca a primitiva por `editableMesh` no mesmo `geometryIdentifier` via patch `replaceGeometry`; um Undo. Já editável é `noChange` (sem revision/Undo).
+- **Limite conhecido:** triangulação em leque; n-gon côncavo pode gerar triângulo invertido até os operadores `mesh.*` adotarem Earcut.
+- **Inspeção:** `object.inspect` devolve `geometry` avaliada (vértices e faces com normal), não mais `recipe`.
+
 ## Sessão e preferências
 EditorSession: sessionIdentifier, activeDocumentIdentifier nullable, activeWorkspace, orderedSelection (element IDs e tipo), activeElement nullable, camera state, workplane, pivot, activeTool, preview token, playhead; dados de sessão não gravados em Undo autoral. v0.1 subset: selected object identifiers, active object, câmera mínima da UI opcional; não prometer schema de todos os campos futuros. Seleção não avança documentRevision; sessionRevision separado se necessário. Remover seleção inválida após Undo/close/open e emitir ChangeSet de sessão; não restaurar seleção de IDs inexistentes. Preferences (theme, locale, scale, keymap, reducedMotion, assistance, quality) persistidas separadas do documento. Runtime metadata: revision, lastSavedContentDigest, jobs, permission grants, history, resource handles; não serializar tokens ou permissões. Derived: render geometry, triangulation, BVH, bounds, thumbnails, evaluated pose, diagnostic cache; reconstruíveis e descartáveis.
 
 ## Extensão de recursos
-A união GeometrySource crescerá com planarProfile, parametricRecipe, editableMesh e modifier stack. Material, TextureResource, ReferenceSet/View, PaintDocument, Skeleton, Clip e annotation têm store tipado e IDs estáveis. Não incluir campos não usados na versão 1 do arquivo: versionar schema quando introduzir. Referência entre recursos valida tipo e existência; topology mutation retorna ElementRemap para dependências; renderer nunca persiste BufferGeometry.
+A união GeometrySource crescerá com planarProfile, parametricRecipe, modifier stack e outras fontes; `editableMesh` já existe na v2 (ADR-009). Material, TextureResource, ReferenceSet/View, PaintDocument, Skeleton, Clip e annotation têm store tipado e IDs estáveis. Não incluir campos não usados na versão corrente do arquivo: versionar schema quando introduzir. Referência entre recursos valida tipo e existência; topology mutation retorna ElementRemap para dependências; renderer nunca persiste BufferGeometry.

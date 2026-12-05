@@ -1,10 +1,17 @@
 import {
   DOCUMENT_ARRAY_MAX_ITEMS,
+  DOCUMENT_SCHEMA_VERSION,
   DOCUMENT_TEXT_MAX_LENGTH,
   type DocumentData,
+  type DocumentGeometry,
+  type EditableMeshGeometry,
   type PrimitiveGeometry,
   type SceneObject,
 } from "../document/document-data.ts";
+import {
+  readEditableMeshWire,
+  toEditableMeshWire,
+} from "../geometry/editable-mesh/serialize-editable-mesh.ts";
 import { readPrimitiveRecipe } from "../geometry/primitive.ts";
 import { QUATERNION_UNIT_TOLERANCE } from "../mathematics/quaternion.ts";
 import { validateObjectTransform, type ObjectTransform } from "../mathematics/transform.ts";
@@ -34,6 +41,25 @@ const SCENE_OBJECT_KEYS: readonly string[] = [
   "locked",
 ];
 const PRIMITIVE_GEOMETRY_KEYS: readonly string[] = ["identifier", "kind", "recipe"];
+const EDITABLE_MESH_GEOMETRY_KEYS: readonly string[] = ["identifier", "kind", "mesh"];
+const EDITABLE_MESH_WIRE_KEYS: readonly string[] = [
+  "schemaVersion",
+  "vertexPositions",
+  "vertexIds",
+  "vertexHalfEdge",
+  "halfEdgeIds",
+  "halfEdgeOrigin",
+  "halfEdgeTwin",
+  "halfEdgeNext",
+  "halfEdgePrevious",
+  "halfEdgeFace",
+  "halfEdgeEdge",
+  "edgeIds",
+  "faceIds",
+  "faceHalfEdge",
+  "cornerUv",
+  "cornerMaterial",
+];
 const TRANSFORM_KEYS: readonly string[] = ["translation", "rotation", "scale"];
 
 /** `identifier` e `name` compartilham minLength 1 / maxLength 128 no schema v1. */
@@ -41,18 +67,24 @@ export function isSchemaText(value: unknown): value is string {
   return typeof value === "string" && value.length >= 1 && value.length <= DOCUMENT_TEXT_MAX_LENGTH;
 }
 
-/** Versão futura é distinguível de estrutura inválida; ausência/lixo é INVALID_DOCUMENT. */
+/**
+ * v1 e v2 são lidas; a v2 só acrescenta geometria `editableMesh`. Versão futura
+ * é distinguível de estrutura inválida; ausência/lixo é INVALID_DOCUMENT.
+ */
 export function checkSchemaVersion(value: unknown): DocumentValidationFailure | null {
-  if (typeof value === "number" && value > 1) {
+  if (typeof value === "number" && value > DOCUMENT_SCHEMA_VERSION) {
     return {
       success: false,
       code: "UNSUPPORTED_SCHEMA_VERSION",
       fieldPath: "schemaVersion",
-      message: `schemaVersion ${value} não suportada; este kernel lê apenas a versão 1.`,
+      message: `schemaVersion ${value} não suportada; este kernel lê apenas até a versão ${DOCUMENT_SCHEMA_VERSION}.`,
     };
   }
-  if (value !== 1) {
-    return invalidDocument("schemaVersion", "schemaVersion deve ser o inteiro 1.");
+  if (value !== 1 && value !== DOCUMENT_SCHEMA_VERSION) {
+    return invalidDocument(
+      "schemaVersion",
+      `schemaVersion deve ser o inteiro 1 ou ${DOCUMENT_SCHEMA_VERSION}.`,
+    );
   }
   return null;
 }
@@ -84,7 +116,7 @@ export function readDocumentStructure(
   if (!objects.success) {
     return objects;
   }
-  const geometries = readResourceArray(input.geometries, "geometries", readPrimitiveGeometry);
+  const geometries = readResourceArray(input.geometries, "geometries", readDocumentGeometry);
   if (!geometries.success) {
     return geometries;
   }
@@ -92,7 +124,7 @@ export function readDocumentStructure(
   return {
     success: true,
     value: {
-      schemaVersion: 1,
+      schemaVersion: DOCUMENT_SCHEMA_VERSION,
       identifier: identifier.value,
       name: name.value,
       units: input.units,
@@ -206,6 +238,25 @@ function readTransform(value: unknown, fieldPath: string): DocumentReadResult<Ob
   };
 }
 
+function readDocumentGeometry(
+  value: unknown,
+  fieldPath: string,
+): DocumentReadResult<DocumentGeometry> {
+  if (!isRecord(value)) {
+    return invalidDocument(fieldPath, "geometry deve ser um objeto.");
+  }
+  if (value.kind === "primitive") {
+    return readPrimitiveGeometry(value, fieldPath);
+  }
+  if (value.kind === "editableMesh") {
+    return readEditableMeshGeometry(value, fieldPath);
+  }
+  return invalidDocument(
+    joinPath(fieldPath, "kind"),
+    'kind deve ser "primitive" ou "editableMesh".',
+  );
+}
+
 function readPrimitiveGeometry(
   value: unknown,
   fieldPath: string,
@@ -232,6 +283,50 @@ function readPrimitiveGeometry(
   return {
     success: true,
     value: { identifier: identifier.value, kind: "primitive", recipe: recipe.value },
+  };
+}
+
+function readEditableMeshGeometry(
+  value: unknown,
+  fieldPath: string,
+): DocumentReadResult<EditableMeshGeometry> {
+  if (!isRecord(value)) {
+    return invalidDocument(fieldPath, "editableMeshGeometry deve ser um objeto.");
+  }
+  const unexpected = findUnexpectedKey(value, EDITABLE_MESH_GEOMETRY_KEYS, fieldPath);
+  if (unexpected !== null) {
+    return unexpected;
+  }
+  const identifier = readSchemaText(value.identifier, joinPath(fieldPath, "identifier"));
+  if (!identifier.success) {
+    return identifier;
+  }
+  if (value.kind !== "editableMesh") {
+    return invalidDocument(joinPath(fieldPath, "kind"), 'kind deve ser "editableMesh".');
+  }
+  if (!isRecord(value.mesh)) {
+    return invalidDocument(joinPath(fieldPath, "mesh"), "mesh deve ser um objeto.");
+  }
+  const unexpectedMeshKey = findUnexpectedKey(
+    value.mesh,
+    EDITABLE_MESH_WIRE_KEYS,
+    joinPath(fieldPath, "mesh"),
+  );
+  if (unexpectedMeshKey !== null) {
+    return unexpectedMeshKey;
+  }
+  const mesh = readEditableMeshWire(value.mesh);
+  if (!mesh.success) {
+    const meshPath = mesh.fieldPath === "mesh" ? "mesh" : `mesh.${mesh.fieldPath}`;
+    return invalidDocument(joinPath(fieldPath, meshPath), mesh.message);
+  }
+  return {
+    success: true,
+    value: {
+      identifier: identifier.value,
+      kind: "editableMesh",
+      mesh: toEditableMeshWire(mesh.value),
+    },
   };
 }
 

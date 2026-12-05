@@ -1,3 +1,4 @@
+import type { EditableMeshWire } from "../geometry/editable-mesh/serialize-editable-mesh.ts";
 import type { DocumentData } from "./document-data.ts";
 
 /**
@@ -15,13 +16,36 @@ export function freezeDocumentData(document: DocumentData): DocumentData {
     Object.freeze(object);
   }
   for (const geometry of document.geometries) {
-    if (geometry.recipe.kind === "cube") {
-      Object.freeze(geometry.recipe.dimensions);
+    if (geometry.kind === "primitive") {
+      if (geometry.recipe.kind === "cube") {
+        Object.freeze(geometry.recipe.dimensions);
+      }
+      Object.freeze(geometry.recipe);
+    } else {
+      freezeEditableMeshWire(geometry.mesh);
     }
-    Object.freeze(geometry.recipe);
     Object.freeze(geometry);
   }
   Object.freeze(document.objects);
   Object.freeze(document.geometries);
   return Object.freeze(document);
+}
+
+function freezeEditableMeshWire(mesh: EditableMeshWire): void {
+  Object.freeze(mesh.vertexPositions);
+  Object.freeze(mesh.vertexIds);
+  Object.freeze(mesh.vertexHalfEdge);
+  Object.freeze(mesh.halfEdgeIds);
+  Object.freeze(mesh.halfEdgeOrigin);
+  Object.freeze(mesh.halfEdgeTwin);
+  Object.freeze(mesh.halfEdgeNext);
+  Object.freeze(mesh.halfEdgePrevious);
+  Object.freeze(mesh.halfEdgeFace);
+  Object.freeze(mesh.halfEdgeEdge);
+  Object.freeze(mesh.edgeIds);
+  Object.freeze(mesh.faceIds);
+  Object.freeze(mesh.faceHalfEdge);
+  Object.freeze(mesh.cornerUv);
+  Object.freeze(mesh.cornerMaterial);
+  Object.freeze(mesh);
 }

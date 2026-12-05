@@ -7,13 +7,32 @@ import {
 import { validateEditableMesh } from "./navigate-editable-mesh.ts";
 
 /**
- * Roundtrip JSON do registro de malha. A forma de wire é arrays simples mais
- * uma versão de schema; TypedArrays são reconstruídos na leitura. A
- * desserialização valida entrada desconhecida na fronteira e reaproveita a
- * checagem de invariantes — nunca repara dados corrompidos.
+ * Forma de wire JSON-safe do registro de malha: arrays simples (não TypedArray)
+ * para poder congelar no Document e serializar. TypedArrays são reconstruídos
+ * na leitura. A desserialização valida entrada desconhecida na fronteira e
+ * reaproveita a checagem de invariantes — nunca repara dados corrompidos.
  */
-export function serializeEditableMesh(mesh: EditableMesh): string {
-  return JSON.stringify({
+export interface EditableMeshWire {
+  readonly schemaVersion: 1;
+  readonly vertexPositions: readonly number[];
+  readonly vertexIds: readonly string[];
+  readonly vertexHalfEdge: readonly number[];
+  readonly halfEdgeIds: readonly string[];
+  readonly halfEdgeOrigin: readonly number[];
+  readonly halfEdgeTwin: readonly number[];
+  readonly halfEdgeNext: readonly number[];
+  readonly halfEdgePrevious: readonly number[];
+  readonly halfEdgeFace: readonly number[];
+  readonly halfEdgeEdge: readonly number[];
+  readonly edgeIds: readonly string[];
+  readonly faceIds: readonly string[];
+  readonly faceHalfEdge: readonly number[];
+  readonly cornerUv: readonly number[];
+  readonly cornerMaterial: readonly number[];
+}
+
+export function toEditableMeshWire(mesh: EditableMesh): EditableMeshWire {
+  return {
     schemaVersion: 1,
     vertexPositions: Array.from(mesh.vertexPositions),
     vertexIds: mesh.vertexIds,
@@ -30,7 +49,11 @@ export function serializeEditableMesh(mesh: EditableMesh): string {
     faceHalfEdge: Array.from(mesh.faceHalfEdge),
     cornerUv: Array.from(mesh.cornerUv),
     cornerMaterial: Array.from(mesh.cornerMaterial),
-  });
+  };
+}
+
+export function serializeEditableMesh(mesh: EditableMesh): string {
+  return JSON.stringify(toEditableMeshWire(mesh));
 }
 
 export function deserializeEditableMesh(text: string): EditableMeshResult<EditableMesh> {
@@ -44,10 +67,14 @@ export function deserializeEditableMesh(text: string): EditableMeshResult<Editab
       `Not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  return readEditableMeshWire(parsed);
+}
+
+export function readEditableMeshWire(value: unknown): EditableMeshResult<EditableMesh> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return editableMeshFailure("INVALID_INPUT", "json", "Serialized mesh must be a JSON object.");
   }
-  const record: Record<string, unknown> = { ...parsed };
+  const record: Record<string, unknown> = { ...value };
   if (record.schemaVersion !== 1) {
     return editableMeshFailure("INVALID_INPUT", "schemaVersion", "Unsupported schema version.");
   }

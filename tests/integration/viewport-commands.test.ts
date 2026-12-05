@@ -44,7 +44,10 @@ function createHarness(capabilities: readonly string[] = OWNER) {
       arguments: args,
     };
     const needsTarget =
-      commandIdentifier === "object.createPrimitive" || commandIdentifier === "history.undo";
+      commandIdentifier === "object.createPrimitive" ||
+      commandIdentifier === "object.convertToEditableMesh" ||
+      commandIdentifier === "history.undo" ||
+      commandIdentifier === "history.redo";
     if (needsTarget) {
       request.documentIdentifier = target.documentIdentifier;
       request.expectedRevision = revision;
@@ -76,12 +79,10 @@ describe("v0.2: primitivas", () => {
     const { run } = createHarness();
     const objectIdentifier = createSphere(run, 0);
     const inspected = run("object.inspect", { objectIdentifier });
-    expect(inspected.output?.recipe).toEqual({
-      kind: "sphere",
-      radius: 1,
-      segments: 8,
-      rings: 4,
-    });
+    const geometry = inspected.output?.geometry as
+      { vertices: unknown[]; faces: unknown[] } | undefined;
+    expect(geometry?.vertices.length).toBeGreaterThan(0);
+    expect(geometry?.faces.length).toBeGreaterThan(0);
     expect(run("history.undo", {}).status).toBe("applied");
     expect(run("object.list", { offset: 0, limit: 10 }).output?.total).toBe(0);
   });
@@ -151,5 +152,61 @@ describe("v0.2: view e medidas", () => {
     expect(run("object.measure", { objectIdentifier: "nope" }).diagnostics[0]?.code).toBe(
       "NOT_FOUND",
     );
+  });
+});
+
+describe("v0.4: malha editável", () => {
+  it("converte primitiva em malha, inspeciona, desfaz e refaz", () => {
+    const { run } = createHarness();
+    const objectIdentifier = createSphere(run, 0);
+    const before = run("object.inspect", { objectIdentifier });
+    const beforeGeometry = before.output?.geometry;
+
+    const converted = run("object.convertToEditableMesh", { objectIdentifier });
+    expect(converted.status).toBe("applied");
+    expect(converted.output).toMatchObject({
+      objectIdentifier,
+    });
+    expect(typeof converted.output?.geometryIdentifier).toBe("string");
+    expect(converted.output?.vertexCount).toBeGreaterThan(0);
+    expect(converted.output?.faceCount).toBeGreaterThan(0);
+
+    const after = run("object.inspect", { objectIdentifier });
+    expect(after.output?.geometry).toEqual(beforeGeometry);
+    expect(after.output?.topology).toEqual(before.output?.topology);
+
+    expect(run("history.undo", {}).status).toBe("applied");
+    const restored = run("object.inspect", { objectIdentifier });
+    expect(restored.output?.geometry).toEqual(beforeGeometry);
+
+    expect(run("history.redo", {}).status).toBe("applied");
+    const redone = run("object.inspect", { objectIdentifier });
+    expect(redone.output?.geometry).toEqual(beforeGeometry);
+  });
+
+  it("converter novamente é noChange e não cria nova entrada de Undo", () => {
+    const { run } = createHarness();
+    const objectIdentifier = createSphere(run, 0);
+    expect(run("object.convertToEditableMesh", { objectIdentifier }).status).toBe("applied");
+    const convertedRevision = run("project.getSummary", {}).documentRevision;
+    const undoCountAfterConvert = run("history.get", {}).output?.undoCount;
+
+    const repeated = run("object.convertToEditableMesh", { objectIdentifier });
+    expect(repeated.status).toBe("noChange");
+    expect(repeated.output).toMatchObject({ objectIdentifier });
+    expect(repeated.output?.vertexCount).toBeUndefined();
+    expect(run("project.getSummary", {}).documentRevision).toBe(convertedRevision);
+    expect(run("history.get", {}).output?.undoCount).toBe(undoCountAfterConvert);
+  });
+
+  it("ID inexistente é rejeitado sem alterar o documento", () => {
+    const { run } = createHarness();
+    const objectIdentifier = createSphere(run, 0);
+    const before = run("project.getSummary", {}).documentRevision;
+    expect(run("object.convertToEditableMesh", { objectIdentifier: "object-999" }).status).toBe(
+      "rejected",
+    );
+    expect(run("project.getSummary", {}).documentRevision).toBe(before);
+    expect(run("object.inspect", { objectIdentifier }).output?.geometry).toBeDefined();
   });
 });

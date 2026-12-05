@@ -1,15 +1,22 @@
-import type { PrimitiveRecipe } from "../engine/geometry/primitive.ts";
 import type { ObjectTransform } from "../engine/mathematics/transform.ts";
 
 /**
  * DTO de leitura consumido pelo renderer (module-boundaries: rendering lê DTOs,
- * nunca escreve Document). A fonte autoral é o Document do dispatcher; este
- * modelo é uma projeção derivada montada pela interface a partir das queries.
+ * nunca escreve Document). A geometria já vem avaliada pelo núcleo: o renderer
+ * não conhece receitas nem o tipo de origem (primitiva ou malha editável).
  */
+export interface RenderGeometryModel {
+  readonly vertices: readonly (readonly [number, number, number])[];
+  readonly faces: readonly {
+    readonly vertexIndices: readonly number[];
+    readonly normal: readonly [number, number, number];
+  }[];
+}
+
 export interface RenderObjectModel {
   readonly identifier: string;
   readonly name: string;
-  readonly recipe: PrimitiveRecipe;
+  readonly geometry: RenderGeometryModel;
   readonly transform: ObjectTransform;
   readonly visible: boolean;
 }

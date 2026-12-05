@@ -27,7 +27,17 @@ function makeObject(
   recipe: CubeRecipe = { kind: "cube", dimensions: [1, 1, 1] },
   transform: ObjectTransform = IDENTITY,
 ): RenderObjectModel {
-  return { identifier, name: identifier, recipe, transform, visible: true };
+  const evaluated = evaluateCube(recipe);
+  if (!evaluated.success) {
+    throw new Error(`geometria de teste inválida: ${evaluated.message}`);
+  }
+  return {
+    identifier,
+    name: identifier,
+    geometry: { vertices: evaluated.value.vertices, faces: evaluated.value.faces },
+    transform,
+    visible: true,
+  };
 }
 
 function makeModel(
@@ -235,9 +245,23 @@ describe("scene sync (renderer derivado do núcleo)", () => {
     sync.dispose();
   });
 
-  it("receita inválida não cria geometria fake", () => {
+  it("geometria inválida não cria geometria fake", () => {
     const sync = createSceneSync();
-    sync.sync(makeModel([makeObject("object-001", { kind: "cube", dimensions: [0, 1, 1] })], 1));
+    const invalid: RenderObjectModel = {
+      identifier: "object-001",
+      name: "invalid",
+      geometry: {
+        vertices: [
+          [0, 0, 0],
+          [1, 0, 0],
+          [0, 1, 0],
+        ],
+        faces: [{ vertexIndices: [0, 1, 9], normal: [0, 0, 1] }],
+      },
+      transform: IDENTITY,
+      visible: true,
+    };
+    sync.sync(makeModel([invalid], 1));
     expect(sync.scene.children.some((child) => child instanceof Mesh)).toBe(false);
     sync.dispose();
   });

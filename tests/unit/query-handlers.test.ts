@@ -61,8 +61,8 @@ function contextWithRecipeDimensions(dimensions: readonly [number, number, numbe
   const base = cubeContext();
   const geometry = base.document?.document.geometries[0];
   expect(geometry).toBeDefined();
-  if (base.document === null || geometry === undefined) {
-    throw new Error("fixture cube deve ter geometria.");
+  if (base.document === null || geometry?.kind !== "primitive") {
+    throw new Error("fixture cube deve ter geometria primitiva.");
   }
   const document: DocumentData = {
     ...base.document.document,
@@ -170,7 +170,14 @@ describe("object.inspect", () => {
       "object.inspect",
       inspectObject(context, { objectIdentifier: "object-001" }),
     );
-    expect(output.recipe).toEqual({ kind: "cube", dimensions: [1, 1, 1] });
+    const geometry = output.geometry;
+    expect(geometry).toBeTypeOf("object");
+    if (typeof geometry !== "object" || geometry === null || Array.isArray(geometry)) {
+      return;
+    }
+    const record = geometry as Readonly<Record<string, unknown>>;
+    expect(record.vertices).toHaveLength(8);
+    expect(record.faces).toHaveLength(6);
     expect(output.topology).toEqual({
       vertexCount: 8,
       edgeCount: 12,

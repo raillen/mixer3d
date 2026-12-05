@@ -1,24 +1,25 @@
 import type {
   DocumentData,
+  DocumentGeometry,
   ObjectTransform,
-  PrimitiveGeometry,
   SceneObject,
 } from "../../engine/document/document-data.ts";
-import { getObjectById } from "../../engine/document/document-lookup.ts";
+import { getGeometryById, getObjectById } from "../../engine/document/document-lookup.ts";
 import { invalid, success, type MathematicsResult } from "../../engine/mathematics/result.ts";
-import { canonicalByteLength } from "../transactions/canonical-json-string.ts";
+import { canonicalByteLength, canonicalJsonString } from "../transactions/canonical-json-string.ts";
 
 /**
  * Patches discriminados da fundação v0.1 (dispatcher-and-transactions §Patches).
- * `addObjectWithGeometry` guarda objeto+recurso completos; seu inverso remove os IDs.
- * `replaceObjectTransform` guarda before/after. `removeObjectWithGeometry` é o inverso
- * do add (apenas IDs); nunca é armazenado nas stacks — undo o aplica transitoriamente e
- * redo reaplica o patch forward original. Aplicar/inverter são funções puras validadas.
+ * `addObjectWithGeometry` guarda objeto+geometria completos; seu inverso remove os IDs.
+ * `replaceObjectTransform` e `replaceGeometry` guardam before/after. `removeObjectWithGeometry`
+ * é o inverso do add (apenas IDs); nunca é armazenado nas stacks — undo o aplica
+ * transitoriamente e redo reaplica o patch forward original. Aplicar/inverter são funções
+ * puras validadas.
  */
 export interface AddObjectWithGeometryPatch {
   readonly kind: "addObjectWithGeometry";
   readonly object: SceneObject;
-  readonly geometry: PrimitiveGeometry;
+  readonly geometry: DocumentGeometry;
 }
 
 export interface ReplaceObjectTransformPatch {
@@ -28,6 +29,13 @@ export interface ReplaceObjectTransformPatch {
   readonly after: ObjectTransform;
 }
 
+export interface ReplaceGeometryPatch {
+  readonly kind: "replaceGeometry";
+  readonly geometryIdentifier: string;
+  readonly before: DocumentGeometry;
+  readonly after: DocumentGeometry;
+}
+
 export interface RemoveObjectWithGeometryPatch {
   readonly kind: "removeObjectWithGeometry";
   readonly objectIdentifier: string;
@@ -35,7 +43,8 @@ export interface RemoveObjectWithGeometryPatch {
 }
 
 /** Patch autoral armazenado no histórico (forward); remove é apenas inverso transitório. */
-export type AuthoringPatch = AddObjectWithGeometryPatch | ReplaceObjectTransformPatch;
+export type AuthoringPatch =
+  AddObjectWithGeometryPatch | ReplaceObjectTransformPatch | ReplaceGeometryPatch;
 export type DocumentPatch = AuthoringPatch | RemoveObjectWithGeometryPatch;
 
 export interface HistoryEntry {
@@ -169,6 +178,14 @@ export function invertPatch(patch: AuthoringPatch): DocumentPatch {
       geometryIdentifier: patch.geometry.identifier,
     };
   }
+  if (patch.kind === "replaceGeometry") {
+    return {
+      kind: "replaceGeometry",
+      geometryIdentifier: patch.geometryIdentifier,
+      before: patch.after,
+      after: patch.before,
+    };
+  }
   return {
     kind: "replaceObjectTransform",
     objectIdentifier: patch.objectIdentifier,
@@ -191,6 +208,9 @@ export function applyPatch(
   }
   if (patch.kind === "removeObjectWithGeometry") {
     return applyRemove(document, patch);
+  }
+  if (patch.kind === "replaceGeometry") {
+    return applyReplaceGeometry(document, patch);
   }
   return applyReplace(document, patch);
 }
@@ -249,6 +269,25 @@ function applyReplace(
       candidate.identifier === patch.objectIdentifier
         ? { ...candidate, transform: patch.after }
         : candidate,
+    ),
+  });
+}
+
+function applyReplaceGeometry(
+  document: DocumentData,
+  patch: ReplaceGeometryPatch,
+): MathematicsResult<DocumentData> {
+  const geometry = getGeometryById(document, patch.geometryIdentifier);
+  if (geometry === null) {
+    return invalid("patch", "replaceGeometry: geometria não existe.");
+  }
+  if (canonicalJsonString(geometry) !== canonicalJsonString(patch.before)) {
+    return invalid("patch", "replaceGeometry: snapshot before não confere com o estado.");
+  }
+  return success({
+    ...document,
+    geometries: document.geometries.map((candidate) =>
+      candidate.identifier === patch.geometryIdentifier ? patch.after : candidate,
     ),
   });
 }

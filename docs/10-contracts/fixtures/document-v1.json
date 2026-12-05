@@ -12,7 +12,7 @@
         "objects": [],
         "geometries": []
       },
-      "canonicalJson": "{\"geometries\":[],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[],\"schemaVersion\":1,\"units\":\"meters\"}"
+      "canonicalJson": "{\"geometries\":[],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[],\"schemaVersion\":2,\"units\":\"meters\"}"
     },
     {
       "identifier": "cube",
@@ -64,7 +64,7 @@
           }
         ]
       },
-      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[0,0,0]},\"visible\":true}],\"schemaVersion\":1,\"units\":\"meters\"}"
+      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[0,0,0]},\"visible\":true}],\"schemaVersion\":2,\"units\":\"meters\"}"
     },
     {
       "identifier": "translated",
@@ -116,7 +116,7 @@
           }
         ]
       },
-      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[2,0,0]},\"visible\":true}],\"schemaVersion\":1,\"units\":\"meters\"}"
+      "canonicalJson": "{\"geometries\":[{\"identifier\":\"geometry-001\",\"kind\":\"primitive\",\"recipe\":{\"dimensions\":[1,1,1],\"kind\":\"cube\"}}],\"identifier\":\"document-001\",\"name\":\"Foundation cube\",\"objects\":[{\"geometryIdentifier\":\"geometry-001\",\"identifier\":\"object-001\",\"locked\":false,\"name\":\"Cube\",\"parentIdentifier\":null,\"transform\":{\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"translation\":[2,0,0]},\"visible\":true}],\"schemaVersion\":2,\"units\":\"meters\"}"
     }
   ],
   "invalidCases": [
@@ -500,7 +500,7 @@
     {
       "identifier": "future-schema",
       "document": {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "identifier": "document-001",
         "name": "Foundation cube",
         "units": "meters",

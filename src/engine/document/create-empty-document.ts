@@ -1,6 +1,7 @@
 import { invalid, success, type MathematicsResult } from "../mathematics/result.ts";
 import { isSchemaText } from "../validation/document-structure.ts";
 import {
+  DOCUMENT_SCHEMA_VERSION,
   DOCUMENT_TEXT_MAX_LENGTH,
   type DocumentSnapshot,
   type DocumentUnits,
@@ -39,7 +40,7 @@ export function createEmptyDocument(
   }
 
   const document = freezeDocumentData({
-    schemaVersion: 1,
+    schemaVersion: DOCUMENT_SCHEMA_VERSION,
     identifier,
     name: options.name,
     units,

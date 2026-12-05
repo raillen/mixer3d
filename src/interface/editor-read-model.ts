@@ -1,8 +1,7 @@
 import type { JsonObject, JsonValue } from "../application/commands/command-descriptor.ts";
 import type { ViewState } from "../editor/sessions/editor-session.ts";
-import { readPrimitiveRecipe } from "../engine/geometry/primitive.ts";
 import { isCameraState } from "../engine/mathematics/camera.ts";
-import type { RenderObjectModel } from "../rendering/render-scene-model.ts";
+import type { RenderGeometryModel, RenderObjectModel } from "../rendering/render-scene-model.ts";
 
 /**
  * Read models da interface (MIX-010): projeções tipadas dos outputs de query
@@ -97,9 +96,9 @@ export function parseObjectList(
 
 export function parseInspectedObject(output: JsonObject): InspectedObject | null {
   const object = output.object;
-  const recipe = output.recipe;
+  const geometry = output.geometry;
   const topology = output.topology;
-  if (!isRecordValue(object) || !isRecordValue(recipe) || !isRecordValue(topology)) {
+  if (!isRecordValue(object) || !isRecordValue(geometry) || !isRecordValue(topology)) {
     return null;
   }
   const identifier = readText(object.identifier);
@@ -108,7 +107,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
   const visible = readBoolean(object.visible);
   const locked = readBoolean(object.locked);
   const transform = parseTransform(object.transform);
-  const parsedRecipe = readPrimitiveRecipe(recipe);
+  const parsedGeometry = parseRenderGeometry(geometry);
   const localBounds = parseBounds(output.localBounds);
   const worldBounds = parseBounds(output.worldBounds);
   const vertexCount = readNumber(topology.vertexCount);
@@ -122,7 +121,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
     visible === null ||
     locked === null ||
     transform === null ||
-    !parsedRecipe.success ||
+    parsedGeometry === null ||
     localBounds === null ||
     worldBounds === null ||
     vertexCount === null ||
@@ -139,7 +138,7 @@ export function parseInspectedObject(output: JsonObject): InspectedObject | null
     visible,
     locked,
     transform,
-    recipe: parsedRecipe.value,
+    geometry: parsedGeometry,
     topology: { vertexCount, edgeCount, faceCount, triangleCount },
     localBounds,
     worldBounds,
@@ -228,6 +227,44 @@ export function parseTransform(value: JsonValue | undefined): TransformView | nu
     return null;
   }
   return { translation, rotation, scale };
+}
+
+function parseRenderGeometry(value: JsonObject): RenderGeometryModel | null {
+  if (!isJsonArray(value.vertices) || !isJsonArray(value.faces)) {
+    return null;
+  }
+  const vertices: [number, number, number][] = [];
+  for (const vertex of value.vertices) {
+    const parsed = readVector3(vertex);
+    if (parsed === null) {
+      return null;
+    }
+    vertices.push([parsed[0], parsed[1], parsed[2]]);
+  }
+  const faces: { vertexIndices: number[]; normal: [number, number, number] }[] = [];
+  for (const face of value.faces) {
+    if (!isRecordValue(face)) {
+      return null;
+    }
+    const normal = readVector3(face.normal);
+    if (normal === null || !isJsonArray(face.vertexIndices)) {
+      return null;
+    }
+    const vertexIndices: number[] = [];
+    for (const index of face.vertexIndices) {
+      if (
+        typeof index !== "number" ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= vertices.length
+      ) {
+        return null;
+      }
+      vertexIndices.push(index);
+    }
+    faces.push({ vertexIndices, normal: [normal[0], normal[1], normal[2]] });
+  }
+  return { vertices, faces };
 }
 
 function parseBounds(value: JsonValue | undefined): BoundsView | null {

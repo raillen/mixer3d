@@ -33,9 +33,9 @@ function customDescriptor(identifier: string): CommandDescriptor {
 }
 
 describe("registry da fundação (composição explícita)", () => {
-  it("registra os 22 descriptors canônicos e resolve cada um", () => {
+  it("registra os 23 descriptors canônicos e resolve cada um", () => {
     const registry = createFoundationCommandRegistry();
-    expect(descriptors).toHaveLength(22);
+    expect(descriptors).toHaveLength(23);
     for (const descriptor of descriptors) {
       const entry = registry.resolve(descriptor.identifier);
       expect(entry?.descriptor.identifier).toBe(descriptor.identifier);
@@ -65,7 +65,7 @@ describe("registry da fundação (composição explícita)", () => {
     const planned = descriptors.filter(
       (descriptor) => registry.resolve(descriptor.identifier)?.binding.availability === "planned",
     );
-    expect(planned).toHaveLength(17);
+    expect(planned).toHaveLength(18);
     for (const descriptor of planned) {
       const entry = registry.resolve(descriptor.identifier);
       expect(entry?.binding.handler).toBeNull();
@@ -84,7 +84,12 @@ describe("registry da fundação (composição explícita)", () => {
       )
       .map((descriptor) => descriptor.identifier)
       .sort();
-    expect(authoring).toEqual(["object.createPrimitive", "object.transform", "tool.commit"]);
+    expect(authoring).toEqual([
+      "object.convertToEditableMesh",
+      "object.createPrimitive",
+      "object.transform",
+      "tool.commit",
+    ]);
   });
 
   it("nenhuma mutação tem handler disponível (sem fake handlers)", () => {

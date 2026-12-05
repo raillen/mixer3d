@@ -1,6 +1,6 @@
 import type { EditorSessionData, ViewState } from "../../../editor/sessions/editor-session.ts";
 import { getGeometryById } from "../../../engine/document/document-lookup.ts";
-import { evaluatePrimitive } from "../../../engine/geometry/primitive.ts";
+import { evaluateDocumentGeometry } from "../../../engine/document/evaluate-document-geometry.ts";
 import { calculateWorldBounds } from "../../../engine/geometry/world-bounds.ts";
 import type { Bounds3 } from "../../../engine/mathematics/bounds.ts";
 import { frameBounds, isCameraState } from "../../../engine/mathematics/camera.ts";
@@ -73,7 +73,7 @@ export const frameView: MutationHandler = (context, input) => {
   for (const object of targets) {
     const geometry =
       document === null ? null : getGeometryById(document, object.geometryIdentifier);
-    const evaluated = geometry === null ? null : evaluatePrimitive(geometry.recipe);
+    const evaluated = geometry === null ? null : evaluateDocumentGeometry(geometry);
     if (evaluated?.success !== true) {
       continue;
     }

@@ -33,18 +33,18 @@ function createEnvelope(commandIdentifier: string, argumentsValue: unknown = {})
 describe("import attributes de JSON canônico (MIX-004 diferido → MIX-008 resolvido)", () => {
   it('Vite 8/vitest aceitam `with { type: "json" }` no import do catálogo', () => {
     expect(catalog.catalogVersion).toBe(1);
-    expect(catalog.commands).toHaveLength(22);
+    expect(catalog.commands).toHaveLength(23);
   });
 });
 
 describe("entry Node nativo — CLI subprocess (stdout JSON, stderr logs, exit codes)", () => {
-  it("commands list: exit 0, stderr vazio, 22 comandos disponíveis ordenados", () => {
+  it("commands list: exit 0, stderr vazio, 23 comandos disponíveis ordenados", () => {
     const child = runNodeCli(["commands", "list"]);
     expect(child.status).toBe(0);
     expect(child.stderr).toBe("");
     const parsed = JSON.parse(child.stdout) as { commands: { identifier: string }[] };
     const identifiers = parsed.commands.map((command) => command.identifier);
-    expect(identifiers).toHaveLength(22);
+    expect(identifiers).toHaveLength(23);
     expect(identifiers).toEqual([...identifiers].sort());
   });
 
@@ -185,7 +185,7 @@ describe("hook JSON — whitelist e fallthrough (review MIX-008 F01/F02)", () =>
       expect(child.stderr).toBe("");
       expect(child.status).toBe(0);
       expect(child.stdout).toContain('CJS_REQUIRE_OK:{"probe":true}');
-      expect(child.stdout).toContain("WHITELIST_OK:1:22");
+      expect(child.stdout).toContain("WHITELIST_OK:1:23");
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

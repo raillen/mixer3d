@@ -1,5 +1,5 @@
 import { getGeometryById } from "../../engine/document/document-lookup.ts";
-import { evaluatePrimitive } from "../../engine/geometry/primitive.ts";
+import { evaluateDocumentGeometry } from "../../engine/document/evaluate-document-geometry.ts";
 import type { CommandDiagnostic } from "../commands/command-validation.ts";
 import { compareByIdentifier } from "./object-projection.ts";
 import {
@@ -10,7 +10,7 @@ import {
 } from "./query-handler.ts";
 
 /**
- * Valida receitas de geometria por avaliação pura (evaluatePrimitive).
+ * Valida geometrias por avaliação pura (evaluateDocumentGeometry).
  * Geometria inválida é resultado valid:false com diagnóstico warning, nunca reparo
  * nem falha da query; ordem determinística por identifier. Sem documento: vacuamente
  * válido com checkedObjectCount 0 (read model vazio, mesmo critério de object.list).
@@ -48,7 +48,7 @@ export const validateGeometry: QueryHandler = (context, input) => {
       });
       continue;
     }
-    const evaluated = evaluatePrimitive(geometry.recipe);
+    const evaluated = evaluateDocumentGeometry(geometry);
     if (!evaluated.success) {
       valid = false;
       diagnostics.push({

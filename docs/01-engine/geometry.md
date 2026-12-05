@@ -93,3 +93,31 @@ Testes: `tests/unit/editable-mesh.test.ts` (kernel, 15 casos) e o benchmark
 produção. `tests/unit/half-edge-spike.test.ts` cobre apenas a biblioteca
 descartada e os defeitos que motivaram a implementação própria.
 
+## Malha no documento e renderer — v0.4 (MIX-019)
+
+`src/engine/geometry/mesh-evaluation.ts` centraliza a saída comum
+`EvaluatedGeometry`: vértices, faces com normal Newell, arestas únicas,
+triângulos em leque, bounds e contagens. `evaluatePrimitive` (primitivas) e
+`evaluateEditableMesh` (malha half-edge) convergem nessa forma;
+`evaluateDocumentGeometry` é o único ponto que escolhe pelo `kind` da geometria
+autoral.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `editable-mesh/evaluate-editable-mesh.ts` | laços de face → `assembleGeometry`; rejeita face com < 3 corners |
+| `editable-mesh/serialize-editable-mesh.ts` | `EditableMeshWire` (arrays simples), `toEditableMeshWire`, `readEditableMeshWire` |
+| `document/evaluate-document-geometry.ts` | primitiva ou malha → `EvaluatedGeometry`; revalida o wire na leitura |
+
+O Document guarda o wire (JSON-safe e congelável), não TypedArrays; a avaliação
+reconstrói `Float64Array`/`Int32Array` e roda `validateEditableMesh` antes de
+usar. O renderer (`RenderGeometryModel` + `scene-sync`) consome o DTO avaliado e
+não conhece receitas nem a origem da geometria. `object.convertToEditableMesh`
+converte a primitiva no mesmo `geometryIdentifier` com um Undo.
+
+Limite conhecido: a triangulação continua em leque; n-gon côncavo pode gerar
+triângulo invertido. Earcut/projeção planar e patch incremental de malha são
+escopo dos operadores `mesh.*` (MIX-020). Evidência em
+`tests/unit/editable-mesh-document.test.ts` e no bloco v0.4 de
+`tests/integration/viewport-commands.test.ts`; decisão em
+[ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
+

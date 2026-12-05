@@ -1,0 +1,515 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixer3d.local/contracts/document-v2.schema.json",
+  "title": "Mixer3D native authoring document v2 (primitive + editable mesh)",
+  "description": "Forma canônica gravada pelo kernel (schemaVersion 2). A leitura aceita v1 e v2 e normaliza para v2 em memória; entradas cruas v1 continuam descritas por document-v1.schema.json. Invariantes cruzadas da malha (comprimentos por vértice/half-edge, twin/next recíprocos, índices em faixa) são validadas pelo kernel, não expressáveis neste schema.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "identifier": {
+      "$ref": "#/$defs/identifier"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "units": {
+      "enum": [
+        "meters",
+        "generic"
+      ]
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sceneObject"
+      },
+      "maxItems": 10000
+    },
+    "geometries": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/primitiveGeometry"
+          },
+          {
+            "$ref": "#/$defs/editableMeshGeometry"
+          }
+        ]
+      },
+      "maxItems": 10000
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "identifier",
+    "name",
+    "units",
+    "objects",
+    "geometries"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "transform": {
+      "type": "object",
+      "properties": {
+        "translation": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Semantic: unit quaternion within norm tolerance 1e-6."
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "translation",
+        "rotation",
+        "scale"
+      ],
+      "additionalProperties": false
+    },
+    "sceneObject": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "geometryIdentifier": {
+          "$ref": "#/$defs/identifier"
+        },
+        "parentIdentifier": {
+          "type": "null"
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "identifier",
+        "name",
+        "geometryIdentifier",
+        "parentIdentifier",
+        "transform",
+        "visible",
+        "locked"
+      ],
+      "additionalProperties": false
+    },
+    "primitiveGeometry": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "const": "primitive"
+        },
+        "recipe": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "cube"
+                },
+                "dimensions": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "kind",
+                "dimensions"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "plane"
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "depth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                }
+              },
+              "required": [
+                "kind",
+                "width",
+                "depth"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "sphere"
+                },
+                "radius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "segments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                },
+                "rings": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "kind",
+                "radius",
+                "segments",
+                "rings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "cylinder"
+                },
+                "radius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "segments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "kind",
+                "radius",
+                "height",
+                "segments"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "cone"
+                },
+                "radius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "segments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "kind",
+                "radius",
+                "height",
+                "segments"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "torus"
+                },
+                "radius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "tubeRadius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "segments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                },
+                "tubeSegments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "kind",
+                "radius",
+                "tubeRadius",
+                "segments",
+                "tubeSegments"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "capsule"
+                },
+                "radius": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "segments": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 64
+                },
+                "rings": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "kind",
+                "radius",
+                "height",
+                "segments",
+                "rings"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "identifier",
+        "kind",
+        "recipe"
+      ],
+      "additionalProperties": false
+    },
+    "editableMeshGeometry": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "const": "editableMesh"
+        },
+        "mesh": {
+          "$ref": "#/$defs/editableMeshWire"
+        }
+      },
+      "required": [
+        "identifier",
+        "kind",
+        "mesh"
+      ],
+      "additionalProperties": false
+    },
+    "editableMeshWire": {
+      "type": "object",
+      "description": "Wire JSON-safe do kernel half-edge. Arrays simples (não TypedArray) para congelar e serializar; comprimentos e vínculos são verificados pelo kernel.",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "vertexPositions": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "vertexIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "vertexHalfEdge": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "halfEdgeOrigin": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgeTwin": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgeNext": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgePrevious": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgeFace": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "halfEdgeEdge": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "edgeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "faceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "faceHalfEdge": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "cornerUv": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "cornerMaterial": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "vertexPositions",
+        "vertexIds",
+        "vertexHalfEdge",
+        "halfEdgeIds",
+        "halfEdgeOrigin",
+        "halfEdgeTwin",
+        "halfEdgeNext",
+        "halfEdgePrevious",
+        "halfEdgeFace",
+        "halfEdgeEdge",
+        "edgeIds",
+        "faceIds",
+        "faceHalfEdge",
+        "cornerUv",
+        "cornerMaterial"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

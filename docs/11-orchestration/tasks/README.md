@@ -34,3 +34,4 @@ Não executar a tabela inteira como prompt. Use um pacote por agente, após libe
 | ID | Tarefa | Dependências | Prontidão |
 |---|---|---|---|
 | [MIX-018](MIX-018.md) | Kernel half-edge de produção (build, navegação, validação, split, roundtrip) | v0.2, ADR-002 | implemented (review NOT RUN) |
+| [MIX-019](MIX-019.md) | Document v2 com malha editável (wire, validação, avaliação, conversão) | MIX-018, ADR-009 | implemented (review NOT RUN) |

@@ -106,7 +106,7 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - Aviso de chunk >500 kB (Three.js bootstrap) sem meta de performance; CI não publicado; GPU real pendente.
 
 ## Próxima ação executável
-1. **v0.4 em andamento (MIX-018, 2026-12-04).** Kernel half-edge de produção entregue em `src/engine/geometry/editable-mesh/` (build, navegação/validação, split com remap, roundtrip JSON; 27 testes verdes). Próximo: **MIX-019** — `EditableMesh` no documento `schemaVersion: 2` (migração v1→v2, storage aceita v1 e v2 e salva v2, validação das invariantes na fronteira, triangulação para o renderer), com ADR próprio para o bump. Revisão independente de v0.2 e v0.4 permanece NOT RUN (desvio autorizado; não marcar `verified`).
+1. **v0.4 em andamento (MIX-018 + MIX-019, 2026-12-05).** Kernel half-edge de produção e Document v2 com malha editável entregues (`schemaVersion: 2`, wire congelável, validação sem reparo, avaliação única, `object.convertToEditableMesh` com um Undo; ADR-009). Próximo: **MIX-020** — operadores `mesh.*` (extrude/inset/merge/delete) com remap, preview/Undo e triangulação Earcut. Revisão independente de v0.2 e v0.4 permanece NOT RUN (desvio autorizado; não marcar `verified`).
 2. Não pull-forward: half-edge kernel/operators (ADR-002 v0.4; copy-on-edit→in-place primeiro); bridge productionization (task própria, ADR-007 follow-ups); SDK upgrade (re-verificar Server deprecated + gate próprio + paridade).
 3. Human-needed blocks registrados (não bloqueiam o goal nem o aceite interno): licença de projeto; CI workflow publication (gh auth refresh -s workflow); GPU real; NVDA/Orca; FSA picker real; Lighthouse/WCAG; Firefox/WebKit; IDE real; leak/load corpus.
 4. Honrar debt triggers: snapshot-once antes de validação consumir objetos vivos; lone-surrogate antes de TextEncoder crudo; in-flight dedup coalescing se transportes concorrentes; bridge F01/F02 na productionization.
@@ -118,4 +118,10 @@ Atualizado: 2026-12-02 pelo orquestrador lead (DSH 0.2.3-alpha.3). Autoridade de
 - **Ordem:** v0.4 → v0.3 (v0.2 fechada como `implemented`).
 - **Estado:** MIX-017 fechada — `npm run check` exit 0 (57 arquivos/690 testes), `npm run test:e2e` 13 passed, uma falha intermitente pré-existente de save/open observada uma vez e não reproduzida. Política de clique repetido em `src/editor/sessions/pick-policy.ts` (ciclo entre sobrepostos; Shift/Ctrl não cicla). MIX-018 fechada — kernel half-edge em `src/engine/geometry/editable-mesh/`, typecheck exit 0 e 27 testes verdes nos arquivos tocados.
 - **Próxima ação:** MIX-019 — integrar `EditableMesh` ao documento `schemaVersion: 2` (migração v1→v2, storage v1/v2, validação, triangulação para o renderer) com ADR do bump; depois MIX-020 (operadores `mesh.*` e Geometry Doctor).
+
+## Retomada — 2026-12-05
+- **MIX-019 implementada** em `main` (baseline `6db4631`), sem revisão independente. Document v2 aceita v1/v2 e grava 2; `editableMesh` guarda `EditableMeshWire` congelável; validação reusa `validateEditableMesh` sem reparar; `evaluateDocumentGeometry` é a avaliação única; `object.inspect` expõe `geometry`; `object.convertToEditableMesh` usa `replaceGeometry` e um Undo. ADR-009 e packet MIX-019 publicados.
+- **Gate:** `npx vitest run` 59 arquivos/702 testes; `npm run typecheck` e `npm run build` exit 0; `npm run check` exit 0 (registrado no changelog). App Vite conferida em `http://localhost:5173/` (cubo cria e renderiza sem erro de console).
+- **Limites:** triangulação em leque (Earcut em MIX-020), sem operadores de malha/materiais/UV, sem patch incremental de geometria.
+- **Próxima ação:** MIX-020 — operadores `mesh.*` com remap e preview/Undo, triangulação robusta e início do Geometry Doctor. Revisão independente de v0.2/v0.4 continua NOT RUN; nenhuma versão vira `verified` sem ela.
 

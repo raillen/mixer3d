@@ -222,7 +222,10 @@ describe("guards finitos em chamada TS direta (G10)", () => {
           visible: true,
           locked: false,
         },
-        recipe: { kind: "cube", dimensions: [1, 1, 1] },
+        geometry: {
+          vertices: [[-0.5, -0.5, -0.5]],
+          faces: [],
+        },
         topology: { vertexCount: 8, edgeCount: 12, faceCount: 6, triangleCount: 12 },
         localBounds: { minimum: [Number.NaN, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] },
         worldBounds: { minimum: [-0.5, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] },

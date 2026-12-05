@@ -22,7 +22,7 @@ describe("createEmptyDocument", () => {
       }),
     );
     expect(snapshot.revision).toBe(0);
-    expect(snapshot.document).toEqual(findValidCase("empty").document);
+    expect(snapshot.document).toEqual(expectValidDocument(findValidCase("empty").document));
     expect(canonicalJson(snapshot.document)).toBe(findValidCase("empty").canonicalJson);
     expect(validateDocumentData(snapshot.document).success).toBe(true);
   });
@@ -139,8 +139,8 @@ describe("ownership por freeze profundo (D5)", () => {
     const geometry = getGeometryById(document, "geometry-001");
     expect(object).toBe(expectSingleObject(document));
     expect(geometry).toBe(expectSingleGeometry(document));
-    if (object === null || geometry === null) {
-      throw new Error("Lookup do caso cube deve encontrar objeto e geometria.");
+    if (object === null || geometry?.kind !== "primitive") {
+      throw new Error("Lookup do caso cube deve encontrar objeto e geometria primitiva.");
     }
     expect(Reflect.set(object, "name", "invadido")).toBe(false);
     expect(Reflect.set((geometry.recipe as CubeRecipe).dimensions, 0, 42)).toBe(false);

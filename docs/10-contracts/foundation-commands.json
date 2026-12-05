@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "phase": "v0.2",
-  "status": "implemented-v0.2-runtime-catalog",
+  "phase": "v0.4",
+  "status": "implemented-v0.2-v0.4-runtime-catalog",
   "notes": [
     "Registry runtime must be generated from or checked against these descriptors; no second authoritative schema.",
     "JSON Schema structural validation does not replace finite number, quaternion norm, ID, authorization or revision validation.",
@@ -611,7 +611,7 @@
       "kind": "query",
       "scope": "none",
       "title": "Inspect object",
-      "description": "Recipe, topology and evaluated bounds. Missing ID rejected.",
+      "description": "Evaluated geometry (vertices and face normals), topology and bounds. Missing ID rejected.",
       "requiredCapabilities": [
         "document.read"
       ],
@@ -713,218 +713,54 @@
             ],
             "additionalProperties": false
           },
-          "recipe": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "cube"
+          "geometry": {
+            "type": "object",
+            "properties": {
+              "vertices": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
                   },
-                  "dimensions": {
-                    "type": "array",
-                    "items": {
-                      "type": "number",
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000000
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "faces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vertexIndices": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
-                    "minItems": 3,
-                    "maxItems": 3
-                  }
-                },
-                "required": [
-                  "kind",
-                  "dimensions"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "plane"
+                    "normal": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
                   },
-                  "width": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "depth": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  }
-                },
-                "required": [
-                  "kind",
-                  "width",
-                  "depth"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "sphere"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "segments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  },
-                  "rings": {
-                    "type": "integer",
-                    "minimum": 2,
-                    "maximum": 64
-                  }
-                },
-                "required": [
-                  "kind",
-                  "radius",
-                  "segments",
-                  "rings"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "cylinder"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "height": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "segments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  }
-                },
-                "required": [
-                  "kind",
-                  "radius",
-                  "height",
-                  "segments"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "cone"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "height": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "segments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  }
-                },
-                "required": [
-                  "kind",
-                  "radius",
-                  "height",
-                  "segments"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "torus"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "tubeRadius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "segments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  },
-                  "tubeSegments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  }
-                },
-                "required": [
-                  "kind",
-                  "radius",
-                  "tubeRadius",
-                  "segments",
-                  "tubeSegments"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "const": "capsule"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "height": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000
-                  },
-                  "segments": {
-                    "type": "integer",
-                    "minimum": 3,
-                    "maximum": 64
-                  },
-                  "rings": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 64
-                  }
-                },
-                "required": [
-                  "kind",
-                  "radius",
-                  "height",
-                  "segments",
-                  "rings"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "vertexIndices",
+                    "normal"
+                  ],
+                  "additionalProperties": false
+                }
               }
-            ]
+            },
+            "required": [
+              "vertices",
+              "faces"
+            ],
+            "additionalProperties": false
           },
           "topology": {
             "type": "object",
@@ -1013,7 +849,7 @@
         },
         "required": [
           "object",
-          "recipe",
+          "geometry",
           "topology",
           "localBounds",
           "worldBounds"
@@ -1171,6 +1007,64 @@
               1
             ]
           }
+        }
+      ]
+    },
+    {
+      "identifier": "object.convertToEditableMesh",
+      "schemaVersion": 1,
+      "kind": "command",
+      "scope": "document",
+      "title": "Convert to editable mesh",
+      "description": "Converts the object primitive geometry to an editable half-edge mesh in place (same geometry identifier); one undo. Already editable is noChange; locked rejected.",
+      "requiredCapabilities": [
+        "document.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "objectIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "objectIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "geometryIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "vertexCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "objectIdentifier",
+          "geometryIdentifier"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "objectIdentifier": "fixture-object"
         }
       ]
     },

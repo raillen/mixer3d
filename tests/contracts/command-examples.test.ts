@@ -50,10 +50,31 @@ const validOutputs: Readonly<Record<string, JsonObject>> = {
   "object.list": { items: [sceneObjectOutput], total: 1 },
   "object.inspect": {
     object: sceneObjectOutput,
-    recipe: { kind: "cube", dimensions: [1, 1, 1] },
+    geometry: {
+      vertices: [
+        [-0.5, -0.5, -0.5],
+        [0.5, -0.5, -0.5],
+        [0.5, 0.5, -0.5],
+        [-0.5, 0.5, -0.5],
+        [-0.5, -0.5, 0.5],
+        [0.5, -0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [-0.5, 0.5, 0.5],
+      ],
+      faces: [
+        { vertexIndices: [0, 3, 2, 1], normal: [0, 0, -1] },
+        { vertexIndices: [4, 5, 6, 7], normal: [0, 0, 1] },
+      ],
+    },
     topology: { vertexCount: 8, edgeCount: 12, faceCount: 6, triangleCount: 12 },
     localBounds: { minimum: [-0.5, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] },
     worldBounds: { minimum: [-0.5, -0.5, -0.5], maximum: [0.5, 0.5, 0.5] },
+  },
+  "object.convertToEditableMesh": {
+    objectIdentifier: "object-001",
+    geometryIdentifier: "geometry-001",
+    vertexCount: 8,
+    faceCount: 6,
   },
   "object.transform": { objectIdentifier: "object-001", transform: identityTransform },
   "selection.set": { objectIdentifiers: ["object-001"], activeObjectIdentifier: "object-001" },
@@ -97,7 +118,7 @@ const validOutputs: Readonly<Record<string, JsonObject>> = {
   },
 };
 
-describe("exemplos e schemas dos 22 descriptors canônicos", () => {
+describe("exemplos e schemas dos 23 descriptors canônicos", () => {
   it.each(descriptors)("$identifier: examples validam contra o inputSchema", (descriptor) => {
     const compiled = compileDescriptor(descriptor.identifier);
     expect(descriptor.examples.length).toBeGreaterThan(0);
@@ -118,8 +139,8 @@ describe("exemplos e schemas dos 22 descriptors canônicos", () => {
     expect(checkMetaSchema(descriptor.outputSchema)).toEqual([]);
   });
 
-  it("cobre exatamente 14 commands e 8 queries", () => {
-    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(14);
+  it("cobre exatamente 15 commands e 8 queries", () => {
+    expect(descriptors.filter((descriptor) => descriptor.kind === "command")).toHaveLength(15);
     expect(descriptors.filter((descriptor) => descriptor.kind === "query")).toHaveLength(8);
   });
 });

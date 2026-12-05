@@ -16,16 +16,19 @@ import {
   Scene,
 } from "three";
 import type { Material } from "three";
-import { evaluatePrimitive, type PrimitiveRecipe } from "../engine/geometry/primitive.ts";
-import type { RenderObjectModel, RenderSceneModel } from "./render-scene-model.ts";
+import type {
+  RenderGeometryModel,
+  RenderObjectModel,
+  RenderSceneModel,
+} from "./render-scene-model.ts";
 
 /**
  * Sincronização derivada Document→cena Three (MIX-010, v0.2). O renderer NUNCA é
- * fonte autoral: posições/normais/triângulos vêm de evaluatePrimitive (núcleo).
- * Cache por conteúdo (documentIdentifier+revision) e por receita: mudança
- * irrelevante (seleção, shading, hover) troca apenas material/contorno.
- * Selecionado e ativo têm contorno (forma, não só cor); o ativo ganha eixos.
- * Shading é inspeção: nunca altera material autoral.
+ * fonte autoral: a geometria chega avaliada pelo núcleo (object.inspect), já
+ * agnóstica à origem. Cache por conteúdo (documentIdentifier+revision) e por
+ * geometria: mudança irrelevante (seleção, shading, hover) troca apenas
+ * material/contorno. Selecionado e ativo têm contorno (forma, não só cor); o
+ * ativo ganha eixos. Shading é inspeção: nunca altera material autoral.
  */
 export interface SceneSync {
   readonly scene: Scene;
@@ -106,13 +109,16 @@ export function createSceneSync(): SceneSync {
     return material;
   }
 
-  function acquireGeometry(key: string, recipe: PrimitiveRecipe): GeometryCacheEntry | null {
+  function acquireGeometry(
+    key: string,
+    geometryModel: RenderGeometryModel,
+  ): GeometryCacheEntry | null {
     const existing = geometryCache.get(key);
     if (existing !== undefined) {
       existing.references += 1;
       return existing;
     }
-    const geometry = buildGeometry(recipe);
+    const geometry = buildGeometry(geometryModel);
     if (geometry === null) {
       return null;
     }
@@ -155,13 +161,13 @@ export function createSceneSync(): SceneSync {
   }
 
   function syncObject(object: RenderObjectModel): void {
-    const geometryKey = JSON.stringify(object.recipe);
+    const geometryKey = JSON.stringify(object.geometry);
     const transformKey = JSON.stringify(object.transform);
     let entry = meshCache.get(object.identifier);
     if (entry?.geometryKey !== geometryKey) {
-      const cached = acquireGeometry(geometryKey, object.recipe);
+      const cached = acquireGeometry(geometryKey, object.geometry);
       if (cached === null) {
-        // Receita inválida não gera geometria fake; remove mesh obsoleto se houver.
+        // Geometria inválida não gera mesh fake; remove mesh obsoleto se houver.
         if (entry !== undefined) {
           removeMesh(object.identifier, entry);
         }
@@ -278,26 +284,38 @@ export function createSceneSync(): SceneSync {
 
 /**
  * BufferGeometry derivada da geometria AVALIADA do núcleo: cada face em leque,
- * non-indexed, com a normal plana da face (mesma ordem de triangleIndices).
+ * non-indexed, com a normal plana da face. Arestas de contorno vêm do
+ * EdgesGeometry sobre esta malha.
  */
-function buildGeometry(recipe: PrimitiveRecipe): BufferGeometry | null {
-  const evaluated = evaluatePrimitive(recipe);
-  if (!evaluated.success) {
+function buildGeometry(model: RenderGeometryModel): BufferGeometry | null {
+  let triangleCount = 0;
+  for (const face of model.faces) {
+    if (face.vertexIndices.length < 3) {
+      return null;
+    }
+    triangleCount += face.vertexIndices.length - 2;
+  }
+  if (triangleCount === 0) {
     return null;
   }
-  const { vertices, faces, triangleIndices } = evaluated.value;
-  const positions = new Float32Array(triangleIndices.length * 3);
-  const normals = new Float32Array(triangleIndices.length * 3);
-  let corner = 0;
-  for (const face of faces) {
-    const cornerCount = (face.vertexIndices.length - 2) * 3;
-    for (let offset = 0; offset < cornerCount; offset += 1, corner += 1) {
-      const vertex = vertices[triangleIndices[corner] ?? -1];
-      if (vertex === undefined) {
-        return null;
+  const positions = new Float32Array(triangleCount * 9);
+  const normals = new Float32Array(triangleCount * 9);
+  let vertexCursor = 0;
+  for (const face of model.faces) {
+    for (let corner = 2; corner < face.vertexIndices.length; corner += 1) {
+      for (const index of [
+        face.vertexIndices[0],
+        face.vertexIndices[corner - 1],
+        face.vertexIndices[corner],
+      ]) {
+        const vertex = index === undefined ? undefined : model.vertices[index];
+        if (vertex === undefined) {
+          return null;
+        }
+        positions.set(vertex, vertexCursor * 3);
+        normals.set(face.normal, vertexCursor * 3);
+        vertexCursor += 1;
       }
-      positions.set(vertex, corner * 3);
-      normals.set(face.normal, corner * 3);
     }
   }
   const geometry = new BufferGeometry();

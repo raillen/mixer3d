@@ -123,3 +123,25 @@ Comando executado no worktree (Node v26.13.0, npm 11.20.0): `npm run check` — 
 - Apoio: `tests/unit/document-fixture-cases.ts` (acesso ao fixture e unwrap de resultados, padrão de `fixture-tolerance.ts`).
 
 Gate de fronteira preservado: `tests/unit/engine-imports.test.ts` percorre os novos módulos e exige imports relativos `.ts` dentro de `src/engine`; `tsconfig.engine.json` (`types: []`) prova ausência de DOM/Node no engine.
+
+## Documento v2 — malha editável (v0.4, MIX-019)
+
+Contrato: [document-v2.schema.json](../10-contracts/document-v2.schema.json) e [ADR-009](../11-orchestration/decisions/adr-009-editable-mesh-document.md).
+
+| Módulo | API pública | Contrato |
+|---|---|---|
+| `engine/document/document-data.ts` | `DocumentSchemaVersion`, `DOCUMENT_SCHEMA_VERSION`, `EditableMeshGeometry`, `DocumentGeometry` | `DocumentData.schemaVersion: 1 \| 2` (leitura); `geometries` é união `primitive`/`editableMesh` |
+| `engine/document/evaluate-document-geometry.ts` | `evaluateDocumentGeometry` | única ramificação por `kind`; malha de wire é reconstruída e revalidada sob demanda |
+| `engine/geometry/mesh-evaluation.ts` | `EvaluatedFace`, `EvaluatedGeometry`, `assembleGeometry` | normais Newell, arestas únicas, triângulos em leque e bounds para primitivas e malhas |
+| `engine/geometry/editable-mesh/evaluate-editable-mesh.ts` | `evaluateEditableMesh` | laços de face → `assembleGeometry`; face com < 3 corners é erro |
+| `engine/geometry/editable-mesh/serialize-editable-mesh.ts` | `EditableMeshWire`, `toEditableMeshWire`, `readEditableMeshWire` | wire JSON-safe; leitura valida tipos/finitude/inteiros e roda `validateEditableMesh` sem reparar |
+| `engine/validation/document-structure.ts` | `readDocumentStructure`, `checkSchemaVersion` | v1/v2 válidas; saída normalizada para 2; > 2 é `UNSUPPORTED_SCHEMA_VERSION` |
+| `engine/document/freeze-document.ts` | `freezeDocumentData` | freeze profundo do wire (todos os arrays e o record) |
+
+- **Migração:** v1 → v2 é identidade; `createEmptyDocument` grava 2 e `validateDocumentData` normaliza qualquer entrada v1/v2 para 2. O fixture cru continua v1 e o canonical esperado passou a `schemaVersion: 2`.
+- **Ownership:** o Document guarda arrays simples (não TypedArrays) para permitir freeze; a avaliação reconstrói `Float64Array`/`Int32Array` e valida antes de usar.
+- **Erros:** malha corrompida é `INVALID_DOCUMENT` com `fieldPath` em `geometries[i].mesh`; validação nunca repara nem aceita parcialmente.
+- **Consumo:** `object.inspect`, `object.measure`, `geometry.validate` e `view.frame` usam `evaluateDocumentGeometry`; `object.inspect` devolve `geometry` (vértices e faces com normal), substituindo `recipe`. O renderer monta `BufferGeometry` a partir desse DTO.
+- **Conversão:** `object.convertToEditableMesh` (application) mantém o `geometryIdentifier`, aplica patch `replaceGeometry` e gera um Undo; já editável é `noChange`; locked/inexistente/geometria ausente são rejeitados.
+- **Testes:** `tests/unit/editable-mesh-document.test.ts` (v1/v2, wire congelado, corrupção, JSON-safe, avaliação 8/12/6/12, schema v2) e bloco v0.4 de `tests/integration/viewport-commands.test.ts` (conversão, inspeção, undo/redo, noChange, ID inexistente).
+- **Limite:** triangulação em leque; Earcut e patch incremental de malha ficam para os operadores `mesh.*`.

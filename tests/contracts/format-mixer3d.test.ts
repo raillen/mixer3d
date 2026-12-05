@@ -155,7 +155,7 @@ describe("rejeição hostil: checksum, schema futuro, duplicatas, truncado, extr
   });
 
   it("schemaVersion futuro no documento → UNSUPPORTED_SCHEMA_VERSION", () => {
-    const futureDocument = { ...cubeDocument(), schemaVersion: 2 };
+    const futureDocument = { ...cubeDocument(), schemaVersion: 3 };
     const documentBytes = encoder.encode(JSON.stringify(futureDocument));
     const manifestBytes = manifestBytesFor(documentBytes, "document-001", 1);
     expect(failureOf(decodeMixer3d(archiveOf(manifestBytes, documentBytes), hash)).code).toBe(
