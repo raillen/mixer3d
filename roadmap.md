@@ -7,7 +7,7 @@ Baseline de 2026-12-02. v0.1 está verified-with-caveats. **Ordem de execução 
 | v0.1 P0 | Stack, document, dispatcher, schema, history, CLI/MCP stdio, fixture, storage inicial, UI semântica | criar cubo por comando/UI, salvar/reabrir, undo/redo, validar e inspecionar via MCP; segurança local | **verified-with-caveats** |
 | v0.2 P0 | Viewport, primitives, selection, transform, clay, medidas | mesma alteração via UI/CLI/MCP, preview/cancel, keyboard | **implemented** |
 | v0.3 P1 | Reference Studio ortho, calibration, cards, ajuda contextual | importar blueprint, calibrar, reabrir local, comandos e labels | planned |
-| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | planned |
+| v0.4 P1 | Half-edge ops, feedback, smart snap, Geometry Doctor | caixa/espada editável, extrude/inset/merge, erros localizáveis, undo | **in-progress** (kernel MIX-018) |
 | v0.5 P1 | Shape-first, trace, revolve/sweep, profiles | traçar espada/copo; perfil inválido reportado | planned |
 | v0.6 P1 | UV + material PBR, xAtlas, UV Health | checker e unwrap, selection sync, GLB | planned |
 | v0.7 P1 | Paint 2D/3D, layers, projection ortho | caixa de madeira texturizada, stroke undo, export | planned |
@@ -173,4 +173,10 @@ planned = especificado; in-progress = trabalho iniciado; blocked = impedimento e
 - Evidência local (HEAD v0.2): `npm run check` exit 0 — **57 arquivos/690 testes**; `npm run test:e2e` **13 passed** (Chromium headless 1255 + SwiftShader); paridade dispatcher/MCP/CLI em `tests/integration/viewport-parity.test.ts`. Uma execução da suíte falhou em teste de save/open pré-existente (flake ZIP) e passou nas duas seguintes — registrado, não reproduzido.
 - Pendente/NOT RUN: revisão independente (desvio autorizado; **v0.2 não é `verified`**); GPU real, leitor de tela, Firefox/WebKit, toque e benchmark de perf da v0.2.
 - Próximo: v0.4 (malha editável, primeiro bump de schema) e então v0.3.
+
+## v0.4 em andamento — 2026-12-04 (MIX-018)
+- Kernel half-edge de produção em `src/engine/geometry/editable-mesh/`: build a partir de polygon soup, navegação/validação de invariantes, split de face com `ElementRemap` old→many e roundtrip JSON que valida sem reparar. Movido do spike MIX-012; `experiments/half-edge/` guarda só corpus/medições.
+- Evidência local: `npm run typecheck` exit 0; 27 testes verdes em `editable-mesh` + spike/benchmark; ESLint/Prettier limpos. [MIX-018](docs/11-orchestration/tasks/MIX-018.md) `implemented`.
+- Pendente/NOT RUN: revisão independente; documento `schemaVersion: 2`, `mesh.extrudeFaces/insetFaces/mergeVertices`, seleção de sub-objeto e Geometry Doctor (MIX-019+).
+- Próximo: MIX-019 — `EditableMesh` no documento v2 (migração v1→v2, storage aceita v1/v2 e salva v2, validação das invariantes, triangulação para o renderer).
 

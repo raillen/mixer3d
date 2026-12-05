@@ -1,6 +1,6 @@
 import { cpus, totalmem } from "node:os";
 import { performance } from "node:perf_hooks";
-import type { HalfEdgeMesh } from "./half-edge-mesh.ts";
+import type { EditableMesh } from "../../src/engine/geometry/editable-mesh/editable-mesh.ts";
 
 /**
  * Measurement harness for the MIX-012 spike (benchmarking skill: explicit
@@ -92,7 +92,7 @@ export function measureRetainedHeapPerBuild(build: () => unknown, count: number)
 }
 
 /** Exact structural bytes of the own record: buffers + UTF-16 identifiers. */
-export function retainedRecordBytes(mesh: HalfEdgeMesh): number {
+export function retainedRecordBytes(mesh: EditableMesh): number {
   const buffers = [
     mesh.vertexPositions,
     mesh.vertexHalfEdge,

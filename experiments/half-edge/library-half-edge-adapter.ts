@@ -5,8 +5,8 @@ import {
   type Halfedge,
   type Vertex,
 } from "three-mesh-halfedge/build/index.esm.js";
-import { numberAt } from "./dense-array-access.ts";
-import type { PolygonSoup } from "./half-edge-mesh.ts";
+import { numberAt } from "../../src/engine/geometry/editable-mesh/dense-array-access.ts";
+import type { PolygonSoup } from "../../src/engine/geometry/editable-mesh/editable-mesh.ts";
 
 /**
  * Adapter running the SAME polygon-soup corpus against three-mesh-halfedge

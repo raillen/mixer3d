@@ -1,25 +1,16 @@
-import { floatAt, intAt, numberAt, stringAt } from "./dense-array-access.ts";
+import { floatAt, intAt, numberAt, identifierAt } from "./dense-array-access.ts";
 import {
-  halfEdgeFailure,
-  halfEdgeSuccess,
+  editableMeshFailure,
+  editableMeshSuccess,
   type CreateIdentifier,
-  type HalfEdgeMesh,
-  type HalfEdgeResult,
-} from "./half-edge-mesh.ts";
-import { faceHalfEdgeLoop } from "./navigate-half-edge-mesh.ts";
-
-/**
- * Contract-shaped remap entry: one old identifier maps to one or many new
- * identifiers. Untouched elements are not listed; they map to themselves.
- * The spike has no delete operation, so the "none" policy is not exercised.
- */
-export interface ElementRemapEntry {
-  readonly oldIdentifier: string;
-  readonly newIdentifiers: readonly string[];
-}
+  type EditableMesh,
+  type EditableMeshResult,
+  type ElementRemapEntry,
+} from "./editable-mesh.ts";
+import { faceHalfEdgeLoop } from "./navigate-editable-mesh.ts";
 
 export interface SplitFaceResult {
-  readonly mesh: HalfEdgeMesh;
+  readonly mesh: EditableMesh;
   readonly remap: readonly ElementRemapEntry[];
   readonly createdFaceIdentifiers: readonly string[];
   readonly createdHalfEdgeIdentifiers: readonly string[];
@@ -28,26 +19,28 @@ export interface SplitFaceResult {
 }
 
 /**
- * Splits one face between two non-adjacent corners (a diagonal cut), the
- * spike's single edit operation demonstrating split + element remap.
- * Piece A keeps the old face slot and identifier; piece B is appended.
- * Corner attributes of existing corners are preserved; the two new diagonal
- * corners inherit UV/material from the source corner at the same vertex.
- * Buffers touched by the edit are copied and grown; untouched buffers are
- * shared with the input mesh, which is never mutated. Cost is O(mesh size).
- * This copy-on-edit is a spike simplification; a production kernel would
- * patch in place. Limit: diagonal containment inside concave faces is NOT
- * checked; callers must pass a diagonal that lies inside the polygon.
+ * Divide uma face entre dois corners não adjacentes (corte diagonal), o
+ * primeiro operador topológico do kernel e a prova do remap de elementos.
+ * A peça A mantém slot e identificador da face original; a peça B é anexada.
+ * Atributos dos corners existentes são preservados; os dois corners novos da
+ * diagonal herdam UV/material do corner de origem no mesmo vértice.
+ * Buffers tocados são copiados e crescidos; buffers intocados são compartilhados
+ * com a malha de entrada, que nunca é mutada. Custo O(tamanho da malha).
+ *
+ * shortcut: copy-on-edit integral; trocar por patch in-place quando um operador
+ * precisar editar malhas grandes repetidamente (ADR-002).
+ * Limite: contenção da diagonal em faces côncavas NÃO é verificada; o chamador
+ * precisa passar uma diagonal que esteja dentro do polígono.
  */
 export function splitFaceBetweenCorners(
-  mesh: HalfEdgeMesh,
+  mesh: EditableMesh,
   faceSlot: number,
   cornerIndexA: number,
   cornerIndexB: number,
   createIdentifier: CreateIdentifier,
-): HalfEdgeResult<SplitFaceResult> {
+): EditableMeshResult<SplitFaceResult> {
   if (!Number.isInteger(faceSlot) || faceSlot < 0 || faceSlot >= mesh.faceIds.length) {
-    return halfEdgeFailure("INVALID_INPUT", "faceSlot", `Face slot ${faceSlot} out of range.`);
+    return editableMeshFailure("INVALID_INPUT", "faceSlot", `Face slot ${faceSlot} out of range.`);
   }
   const loop = faceHalfEdgeLoop(mesh, faceSlot);
   const invalidCorners = validateSplitCorners(cornerIndexA, cornerIndexB, loop.length);
@@ -103,9 +96,9 @@ export function splitFaceBetweenCorners(
   const diagonalIdentifierA = createIdentifier();
   const diagonalIdentifierB = createIdentifier();
   const newEdgeIdentifier = createIdentifier();
-  const oldFaceIdentifier = stringAt(mesh.faceIds, faceSlot);
+  const oldFaceIdentifier = identifierAt(mesh.faceIds, faceSlot);
 
-  return halfEdgeSuccess({
+  return editableMeshSuccess({
     mesh: {
       ...mesh,
       halfEdgeIds: [...mesh.halfEdgeIds, diagonalIdentifierA, diagonalIdentifierB],
@@ -143,7 +136,7 @@ interface EditedBuffers {
   readonly cornerMaterial: Int32Array;
 }
 
-function growEditedBuffers(mesh: HalfEdgeMesh): EditedBuffers {
+function growEditedBuffers(mesh: EditableMesh): EditedBuffers {
   return {
     origin: grownInt32(mesh.halfEdgeOrigin, 2),
     twin: grownInt32(mesh.halfEdgeTwin, 2),
@@ -201,7 +194,7 @@ function wireDiagonalLoop(buffers: EditedBuffers, anchors: DiagonalAnchors): voi
 /** Fills one diagonal half-edge; attributes inherit from the source corner. */
 function placeDiagonal(
   buffers: EditedBuffers,
-  mesh: HalfEdgeMesh,
+  mesh: EditableMesh,
   diagonalSlot: number,
   originVertex: number,
   faceSlot: number,
@@ -220,15 +213,19 @@ function validateSplitCorners(
   cornerIndexA: number,
   cornerIndexB: number,
   cornerCount: number,
-): HalfEdgeResult<never> | null {
+): EditableMeshResult<never> | null {
   for (const cornerIndex of [cornerIndexA, cornerIndexB]) {
     if (!Number.isInteger(cornerIndex) || cornerIndex < 0 || cornerIndex >= cornerCount) {
-      return halfEdgeFailure("INVALID_INPUT", "cornerIndex", `Corner ${cornerIndex} out of range.`);
+      return editableMeshFailure(
+        "INVALID_INPUT",
+        "cornerIndex",
+        `Corner ${cornerIndex} out of range.`,
+      );
     }
   }
   const distance = Math.abs(cornerIndexA - cornerIndexB);
   if (distance === 0 || distance === 1 || distance === cornerCount - 1) {
-    return halfEdgeFailure(
+    return editableMeshFailure(
       "INVALID_INPUT",
       "cornerIndex",
       "Split corners must be distinct and non-adjacent in the face loop.",

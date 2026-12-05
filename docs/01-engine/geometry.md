@@ -56,3 +56,40 @@ Testes: 53 arquivos e 640 casos em `npm run check` na main integrada (49 MIX-002
 
 Comprimentos em (0, 1e6]. Eixo de revolução +Y, origem no centro. Testes: malha fechada e orientada, volume positivo, característica de Euler (`tests/unit/primitive.test.ts`).
 
+## Malha editável — kernel half-edge (v0.4, MIX-018)
+
+`src/engine/geometry/editable-mesh/`: representação de produção decidida em
+[ADR-002](../11-orchestration/decisions/adr-002-half-edge-representation.md),
+movida do spike MIX-012 sem depender de Three.js/DOM/Node.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `editable-mesh.ts` | tipos do registro (`EditableMesh`), `PolygonSoup`, `ElementRemapEntry`, resultado como dado |
+| `build-editable-mesh.ts` | soup → malha: um half-edge por corner, twin/borda, laços de borda; rejeita non-manifold |
+| `navigate-editable-mesh.ts` | loops de face/borda, destino de half-edge, busca por ID, `validateEditableMesh` |
+| `split-face.ts` | split de face entre corners não adjacentes + remap old→many |
+| `serialize-editable-mesh.ts` | wire JSON (`schemaVersion: 1`) e desserialização que valida sem reparar |
+| `dense-array-access.ts` | leituras guardadas; slot ausente lança em vez de virar default |
+
+Invariantes verificadas por `validateEditableMesh`: comprimentos de arrays
+coerentes, twin simétrico e não degenerado, `next`/`previous` recíprocos, origem
+do twin igual ao destino, índices dentro da faixa, faces com ≥ 3 corners, todo
+half-edge pertence a uma face ou a um laço de borda fechado, IDs únicos e não
+vazios, posições e UV finitos. Validação nunca repara; corrupção é erro.
+
+Convenções: slot de array **não** é identidade (IDs opacos e estáveis vivem nos
+arrays `*Ids`); borda usa `halfEdgeFace = -1`; atributos são por corner
+(`cornerUv`, `cornerMaterial`), não por face/vértice; toda edição devolve um novo
+registro e nunca muta o input.
+
+Limites conhecidos e dívidas, registrados em [MIX-018](../11-orchestration/tasks/MIX-018.md):
+bowtie interior (dois leques fechados compartilhando um vértice) é aceito e a
+navegação por vértice não cruza leques; contenção da diagonal côncava não é
+verificada no split; copy-on-edit integral no split (`shortcut:` no módulo,
+trocar por patch in-place quando um operador editar malha grande repetidamente).
+
+Testes: `tests/unit/editable-mesh.test.ts` (kernel, 15 casos) e o benchmark
+`tests/unit/half-edge-spike-benchmark.test.ts`, que agora mede o kernel de
+produção. `tests/unit/half-edge-spike.test.ts` cobre apenas a biblioteca
+descartada e os defeitos que motivaram a implementação própria.
+

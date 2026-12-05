@@ -1,6 +1,6 @@
 # Contratos de geometria, viewport e feedback (v0.2–v0.5)
 
-Fundação cube definida em document-and-mathematics.md. Spike half-edge concluído (ADR-002 accepted, MIX-012): direção própria de representação, kernel half-edge diferido para v0.4; contratos abaixo não congelam estrutura física prematuramente.
+Fundação cube definida em document-and-mathematics.md. Spike half-edge concluído (ADR-002 accepted, MIX-012) e kernel de produção entregue em MIX-018 em `src/engine/geometry/editable-mesh/`; os contratos abaixo são a autoridade das invariantes e não congelam estrutura física além do que o kernel já valida.
 
 ## GeometrySource e edição
 GeometrySource union primitive/planarProfile/parametricRecipe/editableMesh; modifier stack ordenado e avaliação separada. EditableMesh: posições, vertex IDs, edges, half-edges com origin/twin/next/previous/face, face loops, corners com UV/normal/material, revisions; arrays densos e remap ID↔slot. Invariantes twin simétrico, loop fecha, índices válidos, finitude, pelo menos 3 corners por face, boundary permitido; manifold exigido por operador específico. Face ID estável independente de triangulação. TopologyResult: changedGeometry, created/deleted IDs, ElementRemap (old→one/many/none, policy), diagnostics, affectedDependents. Não reaproveitar ID deletado. Renderer recebe posições/indices/normals/UV + triangleToFace/cornerToVertex; triangulação de n-gon côncavo com plano e Earcut, validar nonplanar/self intersection/holes. Normais flat/smooth e sharp edge preservadas. Editable mesh e RenderGeometry não são mesma estrutura.

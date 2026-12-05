@@ -1,4 +1,7 @@
-import type { CreateIdentifier, PolygonSoup } from "./half-edge-mesh.ts";
+import type {
+  CreateIdentifier,
+  PolygonSoup,
+} from "../../src/engine/geometry/editable-mesh/editable-mesh.ts";
 
 /**
  * Deterministic corpus for the MIX-012 spike. The cube comes from the golden

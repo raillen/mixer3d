@@ -1,4 +1,4 @@
-import { buildHalfEdgeMesh } from "./build-half-edge-mesh.ts";
+import { buildEditableMesh } from "../../src/engine/geometry/editable-mesh/build-editable-mesh.ts";
 import { createDeterministicIdentifierSource, quadGridSoup } from "./corpus.ts";
 import { buildLibraryFromSoup } from "./library-half-edge-adapter.ts";
 import { environmentReport, retainedRecordBytes } from "./measure-corpus.ts";
@@ -41,7 +41,7 @@ function main(): void {
   for (let series = 0; series < SERIES_COUNT; series += 1) {
     ownSeries.push(
       measureRetainedWithGc(() => {
-        const result = buildHalfEdgeMesh(soup, createDeterministicIdentifierSource());
+        const result = buildEditableMesh(soup, createDeterministicIdentifierSource());
         if (!result.success) {
           throw new Error(result.message);
         }
@@ -50,7 +50,7 @@ function main(): void {
     );
     librarySeries.push(measureRetainedWithGc(() => buildLibraryFromSoup(soup)));
   }
-  const ownMeshResult = buildHalfEdgeMesh(soup, createDeterministicIdentifierSource());
+  const ownMeshResult = buildEditableMesh(soup, createDeterministicIdentifierSource());
   if (!ownMeshResult.success) {
     throw new Error(ownMeshResult.message);
   }

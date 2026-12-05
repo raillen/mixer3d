@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../docs/10-contracts/fixtures/cube-mathematics.json";
-import { buildHalfEdgeMesh } from "../../experiments/half-edge/build-half-edge-mesh.ts";
+import { buildEditableMesh } from "../../src/engine/geometry/editable-mesh/build-editable-mesh.ts";
 import {
   concaveNGonSoup,
   createDeterministicIdentifierSource,
@@ -10,9 +10,9 @@ import {
 } from "../../experiments/half-edge/corpus.ts";
 import type {
   CreateIdentifier,
-  HalfEdgeMesh,
+  EditableMesh,
   PolygonSoup,
-} from "../../experiments/half-edge/half-edge-mesh.ts";
+} from "../../src/engine/geometry/editable-mesh/editable-mesh.ts";
 import {
   buildLibraryFromSoup,
   libraryFaceLoop,
@@ -24,12 +24,12 @@ import {
   retainedRecordBytes,
   type TimingSummary,
 } from "../../experiments/half-edge/measure-corpus.ts";
-import { faceHalfEdgeLoop } from "../../experiments/half-edge/navigate-half-edge-mesh.ts";
+import { faceHalfEdgeLoop } from "../../src/engine/geometry/editable-mesh/navigate-editable-mesh.ts";
 import {
-  deserializeHalfEdgeMesh,
-  serializeHalfEdgeMesh,
-} from "../../experiments/half-edge/serialize-half-edge-mesh.ts";
-import { splitFaceBetweenCorners } from "../../experiments/half-edge/split-face.ts";
+  deserializeEditableMesh,
+  serializeEditableMesh,
+} from "../../src/engine/geometry/editable-mesh/serialize-editable-mesh.ts";
+import { splitFaceBetweenCorners } from "../../src/engine/geometry/editable-mesh/split-face.ts";
 
 /**
  * MIX-012 measurement run. Timings are evidence, not gates: assertions cover
@@ -55,8 +55,8 @@ interface CorpusMeasurement {
   readonly librarySerialization: string;
 }
 
-function buildOwn(soup: PolygonSoup, source: CreateIdentifier): HalfEdgeMesh {
-  const result = buildHalfEdgeMesh(soup, source);
+function buildOwn(soup: PolygonSoup, source: CreateIdentifier): EditableMesh {
+  const result = buildEditableMesh(soup, source);
   if (!result.success) {
     throw new Error(`${result.code}: ${result.message}`);
   }
@@ -134,7 +134,7 @@ function measureCorpus(name: string, soup: PolygonSoup): CorpusMeasurement {
   });
 
   const ownSerializationRoundtrip = measureOperation(() => {
-    const restored = deserializeHalfEdgeMesh(serializeHalfEdgeMesh(ownMesh));
+    const restored = deserializeEditableMesh(serializeEditableMesh(ownMesh));
     if (!restored.success) {
       throw new Error(`${restored.code}: ${restored.message}`);
     }

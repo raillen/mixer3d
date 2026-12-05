@@ -1,30 +1,32 @@
 import { intAt, numberAt } from "./dense-array-access.ts";
 import {
-  halfEdgeFailure,
-  halfEdgeSuccess,
+  editableMeshFailure,
+  editableMeshSuccess,
   type CreateIdentifier,
-  type HalfEdgeMesh,
-  type HalfEdgeResult,
+  type EditableMesh,
+  type EditableMeshResult,
   type PolygonSoup,
-} from "./half-edge-mesh.ts";
+} from "./editable-mesh.ts";
 
 /**
- * Builds a half-edge mesh from a polygon soup with shared vertex indices.
- * N-gons are first-class: one half-edge per face corner, no triangulation.
- * Rejections (validation never repairs):
- * - INVALID_INPUT: non-finite coordinates, bad indices, faces with <3 corners,
- *   repeated vertex inside a face, mismatched corner attributes.
- * - NON_MANIFOLD_EDGE: more than two faces incident to one undirected edge
- *   (also catches duplicate faces).
- * - NON_MANIFOLD_VERTEX: two boundary loops touching one vertex (border bowtie).
- * Known limit: an interior vertex bowtie (two closed fans sharing only a
- * vertex) is accepted; vertexHalfEdge picks one fan and vertex navigation
- * does not cross fans. Production operators must reject or handle it.
+ * Constrói a malha half-edge a partir de um polygon soup com vértices
+ * compartilhados. N-gons são cidadãos de primeira classe: um half-edge por
+ * corner de face, sem triangulação. Validação nunca repara:
+ * - INVALID_INPUT: coordenada não finita, índice inválido, face com menos de 3
+ *   corners, vértice repetido na face, atributos de corner desalinhados.
+ * - NON_MANIFOLD_EDGE: mais de duas faces na mesma aresta não orientada (também
+ *   pega faces duplicadas).
+ * - NON_MANIFOLD_VERTEX: dois laços de borda tocando o mesmo vértice (bowtie de
+ *   borda).
+ * Limite conhecido: bowtie interior (duas leques fechados compartilhando apenas
+ * um vértice) é aceito; `vertexHalfEdge` escolhe um leque e a navegação por
+ * vértice não cruza leques. Operadores que dependem disso devem rejeitar ou
+ * tratar o caso explicitamente.
  */
-export function buildHalfEdgeMesh(
+export function buildEditableMesh(
   soup: PolygonSoup,
   createIdentifier: CreateIdentifier,
-): HalfEdgeResult<HalfEdgeMesh> {
+): EditableMeshResult<EditableMesh> {
   const invalid = validatePolygonSoup(soup);
   if (invalid) {
     return invalid;
@@ -59,7 +61,7 @@ export function buildHalfEdgeMesh(
   }
   linkBoundaryLoops(scratch);
 
-  return halfEdgeSuccess({
+  return editableMeshSuccess({
     vertexPositions: new Float64Array(soup.positions.flat()),
     vertexIds: soup.positions.map(() => createIdentifier()),
     vertexHalfEdge: scratch.vertexHalfEdge,
@@ -78,7 +80,7 @@ export function buildHalfEdgeMesh(
   });
 }
 
-/** Build-time scratch buffers; the final record is dense TypedArrays. */
+/** Buffers mutáveis da construção; o registro final é de TypedArrays densos. */
 interface BuildScratch {
   readonly origin: number[];
   readonly twin: number[];
@@ -101,12 +103,12 @@ function directedKey(origin: number, destination: number, vertexCount: number): 
   return origin * vertexCount + destination;
 }
 
-function validatePolygonSoup(soup: PolygonSoup): HalfEdgeResult<never> | null {
+function validatePolygonSoup(soup: PolygonSoup): EditableMeshResult<never> | null {
   for (const [index, position] of soup.positions.entries()) {
-    // Widened view: runtime input may violate the static tuple type.
+    // Visão alargada: a entrada em runtime pode violar a tupla estática.
     const components: readonly number[] = position;
     if (components.length !== 3 || !components.every((component) => Number.isFinite(component))) {
-      return halfEdgeFailure(
+      return editableMeshFailure(
         "INVALID_INPUT",
         `positions[${index}]`,
         "Position must be a finite xyz triple.",
@@ -116,7 +118,7 @@ function validatePolygonSoup(soup: PolygonSoup): HalfEdgeResult<never> | null {
   for (const [faceIndex, face] of soup.faces.entries()) {
     const path = `faces[${faceIndex}]`;
     if (face.vertexIndices.length < 3) {
-      return halfEdgeFailure("INVALID_INPUT", path, "Face must have at least 3 corners.");
+      return editableMeshFailure("INVALID_INPUT", path, "Face must have at least 3 corners.");
     }
     const seen = new Set<number>();
     for (const vertexIndex of face.vertexIndices) {
@@ -125,10 +127,14 @@ function validatePolygonSoup(soup: PolygonSoup): HalfEdgeResult<never> | null {
         vertexIndex < 0 ||
         vertexIndex >= soup.positions.length
       ) {
-        return halfEdgeFailure("INVALID_INPUT", path, `Vertex index ${vertexIndex} out of range.`);
+        return editableMeshFailure(
+          "INVALID_INPUT",
+          path,
+          `Vertex index ${vertexIndex} out of range.`,
+        );
       }
       if (seen.has(vertexIndex)) {
-        return halfEdgeFailure(
+        return editableMeshFailure(
           "INVALID_INPUT",
           path,
           `Vertex index ${vertexIndex} repeated in face.`,
@@ -147,11 +153,11 @@ function validatePolygonSoup(soup: PolygonSoup): HalfEdgeResult<never> | null {
 function validateCornerAttributes(
   face: PolygonSoup["faces"][number],
   path: string,
-): HalfEdgeResult<never> | null {
+): EditableMeshResult<never> | null {
   const cornerCount = face.vertexIndices.length;
   if (face.cornerUv) {
     if (face.cornerUv.length !== cornerCount) {
-      return halfEdgeFailure("INVALID_INPUT", path, "cornerUv length must match corner count.");
+      return editableMeshFailure("INVALID_INPUT", path, "cornerUv length must match corner count.");
     }
     if (
       !face.cornerUv.every((uv) => {
@@ -159,19 +165,19 @@ function validateCornerAttributes(
         return pair.length === 2 && pair.every(Number.isFinite);
       })
     ) {
-      return halfEdgeFailure("INVALID_INPUT", path, "Corner UV must be a finite pair.");
+      return editableMeshFailure("INVALID_INPUT", path, "Corner UV must be a finite pair.");
     }
   }
   if (face.cornerMaterial) {
     if (face.cornerMaterial.length !== cornerCount) {
-      return halfEdgeFailure(
+      return editableMeshFailure(
         "INVALID_INPUT",
         path,
         "cornerMaterial length must match corner count.",
       );
     }
     if (!face.cornerMaterial.every((slot) => Number.isInteger(slot) && slot >= 0)) {
-      return halfEdgeFailure(
+      return editableMeshFailure(
         "INVALID_INPUT",
         path,
         "Corner material must be a non-negative integer slot.",
@@ -181,12 +187,12 @@ function validateCornerAttributes(
   return null;
 }
 
-/** Pass 1: one half-edge per face corner, face loops closed, directed edges registered. */
+/** Passo 1: um half-edge por corner, laços de face fechados, arestas dirigidas registradas. */
 function createFaceHalfEdges(
   soup: PolygonSoup,
   scratch: BuildScratch,
   createIdentifier: CreateIdentifier,
-): HalfEdgeResult<never> | null {
+): EditableMeshResult<never> | null {
   const vertexCount = soup.positions.length;
   for (const [faceIndex, face] of soup.faces.entries()) {
     const cornerCount = face.vertexIndices.length;
@@ -196,7 +202,7 @@ function createFaceHalfEdges(
       const destination = numberAt(face.vertexIndices, (cornerIndex + 1) % cornerCount);
       const key = directedKey(origin, destination, vertexCount);
       if (scratch.directed.has(key)) {
-        return halfEdgeFailure(
+        return editableMeshFailure(
           "NON_MANIFOLD_EDGE",
           `faces[${faceIndex}]`,
           `Directed edge ${origin}->${destination} already belongs to a face; edge would carry more than two faces.`,
@@ -222,12 +228,12 @@ function createFaceHalfEdges(
   return null;
 }
 
-/** Pass 2: twin pairing; unpaired directed edges receive a boundary half-edge. */
+/** Passo 2: pareamento de twins; arestas dirigidas sem par ganham half-edge de borda. */
 function pairTwinsAndBorders(
   scratch: BuildScratch,
   createIdentifier: CreateIdentifier,
   vertexCount: number,
-): HalfEdgeResult<never> | null {
+): EditableMeshResult<never> | null {
   const faceHalfEdgeCount = scratch.origin.length;
   for (let slot = 0; slot < faceHalfEdgeCount; slot += 1) {
     if (numberAt(scratch.twin, slot) !== -1) {
@@ -259,7 +265,7 @@ function pairTwinsAndBorders(
     scratch.previous.push(-1);
     scratch.directed.set(directedKey(destination, origin, vertexCount), boundarySlot);
     if (intAt(scratch.boundaryOutgoing, destination) !== -1) {
-      return halfEdgeFailure(
+      return editableMeshFailure(
         "NON_MANIFOLD_VERTEX",
         `vertices[${destination}]`,
         "Two boundary loops meet at this vertex (border bowtie).",
@@ -271,7 +277,7 @@ function pairTwinsAndBorders(
   return null;
 }
 
-/** Pass 3: boundary half-edges form closed loops around each border. */
+/** Passo 3: half-edges de borda formam laços fechados em volta de cada borda. */
 function linkBoundaryLoops(scratch: BuildScratch): void {
   for (let slot = 0; slot < scratch.origin.length; slot += 1) {
     if (numberAt(scratch.face, slot) !== -1) {

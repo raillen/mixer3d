@@ -1,8 +1,8 @@
 import { floatAt, intAt } from "./dense-array-access.ts";
-import type { HalfEdgeMesh } from "./half-edge-mesh.ts";
+import type { EditableMesh } from "./editable-mesh.ts";
 
-/** Half-edge slots of one face loop, in winding order. Throws on corrupt links. */
-export function faceHalfEdgeLoop(mesh: HalfEdgeMesh, faceSlot: number): number[] {
+/** Slots de half-edge de um laço de face, na ordem de winding. Lança em link corrompido. */
+export function faceHalfEdgeLoop(mesh: EditableMesh, faceSlot: number): number[] {
   const start = intAt(mesh.faceHalfEdge, faceSlot);
   const loop: number[] = [];
   let current = start;
@@ -18,15 +18,15 @@ export function faceHalfEdgeLoop(mesh: HalfEdgeMesh, faceSlot: number): number[]
   return loop;
 }
 
-export function faceVertexSlots(mesh: HalfEdgeMesh, faceSlot: number): number[] {
+export function faceVertexSlots(mesh: EditableMesh, faceSlot: number): number[] {
   return faceHalfEdgeLoop(mesh, faceSlot).map((slot) => intAt(mesh.halfEdgeOrigin, slot));
 }
 
-export function halfEdgeDestination(mesh: HalfEdgeMesh, halfEdgeSlot: number): number {
+export function halfEdgeDestination(mesh: EditableMesh, halfEdgeSlot: number): number {
   return intAt(mesh.halfEdgeOrigin, intAt(mesh.halfEdgeNext, halfEdgeSlot));
 }
 
-export function boundaryHalfEdgeSlots(mesh: HalfEdgeMesh): number[] {
+export function boundaryHalfEdgeSlots(mesh: EditableMesh): number[] {
   const slots: number[] = [];
   for (let slot = 0; slot < mesh.halfEdgeIds.length; slot += 1) {
     if (intAt(mesh.halfEdgeFace, slot) === -1) {
@@ -36,8 +36,8 @@ export function boundaryHalfEdgeSlots(mesh: HalfEdgeMesh): number[] {
   return slots;
 }
 
-/** Closed border loops as half-edge slot lists; empty for closed meshes. */
-export function boundaryLoops(mesh: HalfEdgeMesh): number[][] {
+/** Laços de borda como listas de slots de half-edge; vazio em malhas fechadas. */
+export function boundaryLoops(mesh: EditableMesh): number[][] {
   const visited = new Set<number>();
   const loops: number[][] = [];
   for (const start of boundaryHalfEdgeSlots(mesh)) {
@@ -60,11 +60,11 @@ export function boundaryLoops(mesh: HalfEdgeMesh): number[][] {
 }
 
 /**
- * Structural invariant check used after build, edit and deserialization.
- * Returns diagnostic messages; empty means the record satisfies the spike
- * invariants (twin symmetry, loop closure, valid indices, finite data, IDs).
+ * Checagem de invariantes estruturais usada após build, edição e desserialização.
+ * Devolve mensagens de diagnóstico; vazio significa twin simétrico, laços fechados,
+ * índices válidos, dados finitos e IDs únicos.
  */
-export function validateHalfEdgeMesh(mesh: HalfEdgeMesh): string[] {
+export function validateEditableMesh(mesh: EditableMesh): string[] {
   const shapeProblems = validateArrayShapes(mesh);
   if (shapeProblems.length > 0) {
     return shapeProblems;
@@ -76,7 +76,7 @@ export function validateHalfEdgeMesh(mesh: HalfEdgeMesh): string[] {
   ];
 }
 
-function validateArrayShapes(mesh: HalfEdgeMesh): string[] {
+function validateArrayShapes(mesh: EditableMesh): string[] {
   const problems: string[] = [];
   const vertexCount = mesh.vertexIds.length;
   const halfEdgeCount = mesh.halfEdgeIds.length;
@@ -118,7 +118,7 @@ function validateArrayShapes(mesh: HalfEdgeMesh): string[] {
   return problems;
 }
 
-function validateIdentifiers(mesh: HalfEdgeMesh): string[] {
+function validateIdentifiers(mesh: EditableMesh): string[] {
   const problems: string[] = [];
   for (const [name, identifiers] of [
     ["vertexIds", mesh.vertexIds],
@@ -140,7 +140,7 @@ function validateIdentifiers(mesh: HalfEdgeMesh): string[] {
   return problems;
 }
 
-function validateHalfEdgeLinks(mesh: HalfEdgeMesh): string[] {
+function validateHalfEdgeLinks(mesh: EditableMesh): string[] {
   const problems: string[] = [];
   const halfEdgeCount = mesh.halfEdgeIds.length;
   const inRange = (slot: number, count: number): boolean =>
@@ -191,7 +191,7 @@ function validateHalfEdgeLinks(mesh: HalfEdgeMesh): string[] {
   return problems;
 }
 
-function validateFaceAndBoundaryLoops(mesh: HalfEdgeMesh): string[] {
+function validateFaceAndBoundaryLoops(mesh: EditableMesh): string[] {
   const problems: string[] = [];
   for (let face = 0; face < mesh.faceIds.length; face += 1) {
     try {
@@ -222,8 +222,8 @@ function validateFaceAndBoundaryLoops(mesh: HalfEdgeMesh): string[] {
   return problems;
 }
 
-/** Stable identifier lookups; slot order is never identity. */
-export function faceSlotByIdentifier(mesh: HalfEdgeMesh, identifier: string): number {
+/** Busca por identificador estável; a ordem de slot nunca é identidade. */
+export function faceSlotByIdentifier(mesh: EditableMesh, identifier: string): number {
   const slot = mesh.faceIds.indexOf(identifier);
   if (slot === -1) {
     throw new Error(`Face identifier ${identifier} not found.`);
@@ -231,7 +231,7 @@ export function faceSlotByIdentifier(mesh: HalfEdgeMesh, identifier: string): nu
   return slot;
 }
 
-export function vertexSlotByIdentifier(mesh: HalfEdgeMesh, identifier: string): number {
+export function vertexSlotByIdentifier(mesh: EditableMesh, identifier: string): number {
   const slot = mesh.vertexIds.indexOf(identifier);
   if (slot === -1) {
     throw new Error(`Vertex identifier ${identifier} not found.`);

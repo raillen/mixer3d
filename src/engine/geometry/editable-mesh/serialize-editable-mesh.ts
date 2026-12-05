@@ -1,18 +1,18 @@
 import {
-  halfEdgeFailure,
-  halfEdgeSuccess,
-  type HalfEdgeMesh,
-  type HalfEdgeResult,
-} from "./half-edge-mesh.ts";
-import { validateHalfEdgeMesh } from "./navigate-half-edge-mesh.ts";
+  editableMeshFailure,
+  editableMeshSuccess,
+  type EditableMesh,
+  type EditableMeshResult,
+} from "./editable-mesh.ts";
+import { validateEditableMesh } from "./navigate-editable-mesh.ts";
 
 /**
- * JSON roundtrip for the spike record. The wire form is plain arrays plus a
- * schema version; TypedArrays are reconstructed on read. Deserialization
- * validates unknown input at the boundary and reuses the structural
- * invariant check — it never repairs corrupt data.
+ * Roundtrip JSON do registro de malha. A forma de wire é arrays simples mais
+ * uma versão de schema; TypedArrays são reconstruídos na leitura. A
+ * desserialização valida entrada desconhecida na fronteira e reaproveita a
+ * checagem de invariantes — nunca repara dados corrompidos.
  */
-export function serializeHalfEdgeMesh(mesh: HalfEdgeMesh): string {
+export function serializeEditableMesh(mesh: EditableMesh): string {
   return JSON.stringify({
     schemaVersion: 1,
     vertexPositions: Array.from(mesh.vertexPositions),
@@ -33,23 +33,23 @@ export function serializeHalfEdgeMesh(mesh: HalfEdgeMesh): string {
   });
 }
 
-export function deserializeHalfEdgeMesh(text: string): HalfEdgeResult<HalfEdgeMesh> {
+export function deserializeEditableMesh(text: string): EditableMeshResult<EditableMesh> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    return halfEdgeFailure(
+    return editableMeshFailure(
       "INVALID_INPUT",
       "json",
       `Not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return halfEdgeFailure("INVALID_INPUT", "json", "Serialized mesh must be a JSON object.");
+    return editableMeshFailure("INVALID_INPUT", "json", "Serialized mesh must be a JSON object.");
   }
   const record: Record<string, unknown> = { ...parsed };
   if (record.schemaVersion !== 1) {
-    return halfEdgeFailure("INVALID_INPUT", "schemaVersion", "Unsupported schema version.");
+    return editableMeshFailure("INVALID_INPUT", "schemaVersion", "Unsupported schema version.");
   }
 
   const identifiers = readIdentifierArrays(record);
@@ -65,7 +65,7 @@ export function deserializeHalfEdgeMesh(text: string): HalfEdgeResult<HalfEdgeMe
     return geometry;
   }
 
-  const mesh: HalfEdgeMesh = {
+  const mesh: EditableMesh = {
     vertexPositions: new Float64Array(geometry.value.vertexPositions),
     vertexIds: identifiers.value.vertexIds,
     vertexHalfEdge: new Int32Array(topology.value.vertexHalfEdge),
@@ -82,39 +82,39 @@ export function deserializeHalfEdgeMesh(text: string): HalfEdgeResult<HalfEdgeMe
     cornerUv: new Float64Array(geometry.value.cornerUv),
     cornerMaterial: new Int32Array(geometry.value.cornerMaterial),
   };
-  const problems = validateHalfEdgeMesh(mesh);
+  const problems = validateEditableMesh(mesh);
   if (problems.length > 0) {
-    return halfEdgeFailure("INVALID_INPUT", "mesh", problems.join(" "));
+    return editableMeshFailure("INVALID_INPUT", "mesh", problems.join(" "));
   }
-  return halfEdgeSuccess(mesh);
+  return editableMeshSuccess(mesh);
 }
 
-function expectStringArray(value: unknown, field: string): HalfEdgeResult<string[]> {
+function expectStringArray(value: unknown, field: string): EditableMeshResult<string[]> {
   if (!Array.isArray(value) || !value.every((item): item is string => typeof item === "string")) {
-    return halfEdgeFailure("INVALID_INPUT", field, "Expected an array of strings.");
+    return editableMeshFailure("INVALID_INPUT", field, "Expected an array of strings.");
   }
-  return halfEdgeSuccess(value);
+  return editableMeshSuccess(value);
 }
 
-function expectNumberArray(value: unknown, field: string): HalfEdgeResult<number[]> {
+function expectNumberArray(value: unknown, field: string): EditableMeshResult<number[]> {
   if (
     !Array.isArray(value) ||
     !value.every((item): item is number => typeof item === "number" && Number.isFinite(item))
   ) {
-    return halfEdgeFailure("INVALID_INPUT", field, "Expected an array of finite numbers.");
+    return editableMeshFailure("INVALID_INPUT", field, "Expected an array of finite numbers.");
   }
-  return halfEdgeSuccess(value);
+  return editableMeshSuccess(value);
 }
 
 /** Topology indices and material slots must be integers; Int32Array would truncate. */
-function expectIntegerArray(value: unknown, field: string): HalfEdgeResult<number[]> {
+function expectIntegerArray(value: unknown, field: string): EditableMeshResult<number[]> {
   if (
     !Array.isArray(value) ||
     !value.every((item): item is number => typeof item === "number" && Number.isInteger(item))
   ) {
-    return halfEdgeFailure("INVALID_INPUT", field, "Expected an array of integers.");
+    return editableMeshFailure("INVALID_INPUT", field, "Expected an array of integers.");
   }
-  return halfEdgeSuccess(value);
+  return editableMeshSuccess(value);
 }
 
 interface IdentifierArrays {
@@ -124,7 +124,9 @@ interface IdentifierArrays {
   readonly faceIds: string[];
 }
 
-function readIdentifierArrays(record: Record<string, unknown>): HalfEdgeResult<IdentifierArrays> {
+function readIdentifierArrays(
+  record: Record<string, unknown>,
+): EditableMeshResult<IdentifierArrays> {
   const vertexIds = expectStringArray(record.vertexIds, "vertexIds");
   if (!vertexIds.success) {
     return vertexIds;
@@ -141,7 +143,7 @@ function readIdentifierArrays(record: Record<string, unknown>): HalfEdgeResult<I
   if (!faceIds.success) {
     return faceIds;
   }
-  return halfEdgeSuccess({
+  return editableMeshSuccess({
     vertexIds: vertexIds.value,
     halfEdgeIds: halfEdgeIds.value,
     edgeIds: edgeIds.value,
@@ -162,7 +164,7 @@ interface TopologyNumberArrays {
 
 function readTopologyNumberArrays(
   record: Record<string, unknown>,
-): HalfEdgeResult<TopologyNumberArrays> {
+): EditableMeshResult<TopologyNumberArrays> {
   const vertexHalfEdge = expectIntegerArray(record.vertexHalfEdge, "vertexHalfEdge");
   if (!vertexHalfEdge.success) {
     return vertexHalfEdge;
@@ -195,7 +197,7 @@ function readTopologyNumberArrays(
   if (!faceHalfEdge.success) {
     return faceHalfEdge;
   }
-  return halfEdgeSuccess({
+  return editableMeshSuccess({
     vertexHalfEdge: vertexHalfEdge.value,
     halfEdgeOrigin: halfEdgeOrigin.value,
     halfEdgeTwin: halfEdgeTwin.value,
@@ -215,7 +217,7 @@ interface GeometryNumberArrays {
 
 function readGeometryNumberArrays(
   record: Record<string, unknown>,
-): HalfEdgeResult<GeometryNumberArrays> {
+): EditableMeshResult<GeometryNumberArrays> {
   const vertexPositions = expectNumberArray(record.vertexPositions, "vertexPositions");
   if (!vertexPositions.success) {
     return vertexPositions;
@@ -228,7 +230,7 @@ function readGeometryNumberArrays(
   if (!cornerMaterial.success) {
     return cornerMaterial;
   }
-  return halfEdgeSuccess({
+  return editableMeshSuccess({
     vertexPositions: vertexPositions.value,
     cornerUv: cornerUv.value,
     cornerMaterial: cornerMaterial.value,

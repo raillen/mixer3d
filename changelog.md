@@ -297,3 +297,20 @@
 - Uma execução da suíte falhou em teste de save/open pré-existente (flake ZIP, `versao-1`), passando nas duas seguintes — registrado como intermitente, não reproduzido.
 - NOT RUN: revisão independente (desvio autorizado — v0.2 é `implemented`, não `verified`); GPU real; leitor de tela NVDA/Orca; Firefox/WebKit; toque; benchmark de perf da v0.2.
 
+## 2026-12-04 — kernel de malha editável half-edge (MIX-018) — implemented
+### Added
+- `src/engine/geometry/editable-mesh/`: kernel half-edge de produção (`EditableMesh`) com build a partir de polygon soup, navegação/validação de invariantes, split de face com remap old→many e roundtrip JSON que valida sem reparar.
+- `tests/unit/editable-mesh.test.ts`: 15 casos (cubo do fixture, plano aberto, n-gon côncavo, non-manifold de aresta/vértice, entrada inválida, remap, atributos por corner, roundtrip, corrupção e limite de bowtie interior).
+- Split de face é o primeiro operador topológico e prova o contrato `ElementRemap` de [geometry-viewport.md](docs/10-contracts/geometry-viewport.md).
+### Changed
+- O kernel do spike MIX-012 foi **movido** para produção, não copiado: `experiments/half-edge/` guarda só corpus, adaptador da biblioteca descartada e medições.
+- `tests/unit/half-edge-spike.test.ts` passou a cobrir apenas `three-mesh-halfedge`; o benchmark agora mede o kernel de produção.
+### Docs
+- Pacote [MIX-018](docs/11-orchestration/tasks/MIX-018.md), seção de malha editável em [geometry.md](docs/01-engine/geometry.md), ponteiro em `experiments/half-edge/README.md`, contrato de geometria atualizado.
+### Verification
+- `npm run typecheck` exit 0 (engine com `lib` ES2022/`types: []`, svelte-check 0/0, node).
+- `npx vitest run tests/unit/editable-mesh.test.ts tests/unit/half-edge-spike.test.ts tests/unit/half-edge-spike-benchmark.test.ts` — 3 arquivos, **27 testes passed**.
+- `npx eslint` e Prettier limpos nos módulos e testes tocados.
+- NOT RUN: revisão independente (mesmo desvio de modelo da v0.2); documento v2, operadores de UI e renderer de malha editável ficam para MIX-019+.
+
+
